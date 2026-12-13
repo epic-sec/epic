@@ -371,7 +371,7 @@ fn scan_nodes(
         for stmt in stmts {
             if let StatementKind::Let {
                 name, initializer, ..
-            } = stmt
+            } = &stmt.kind
             {
                 if chain_contains_method(initializer, "storage", &storage_aliases) {
                     storage_aliases.insert(name.clone());
@@ -385,7 +385,7 @@ fn scan_nodes(
         let mut stmts = Vec::new();
         flatten_blocks(&node.statements, &mut stmts);
         for stmt in stmts {
-            let expr = match stmt {
+            let expr = match &stmt.kind {
                 StatementKind::Let { initializer, .. } => initializer,
                 StatementKind::Expr(e) | StatementKind::Semi(e) => e,
                 StatementKind::MacroCall { .. } | StatementKind::Block(_) => continue,
@@ -393,7 +393,7 @@ fn scan_nodes(
             walk_expr_for_sites(
                 expr,
                 *node_id,
-                stmt_line(node, expr),
+                stmt.line_number,
                 symbol_table,
                 &storage_aliases,
                 &mut auth_calls,
@@ -402,10 +402,6 @@ fn scan_nodes(
         }
     }
     (auth_calls, sinks)
-}
-
-fn stmt_line(node: &epic_core::cfg::CFGNode, _expr: &ExpressionNode) -> usize {
-    node.statements.first().map(|s| s.line_number).unwrap_or(0)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -555,11 +551,14 @@ fn chain_contains_method(expr: &ExpressionNode, target: &str, aliases: &HashSet<
     }
 }
 
-fn flatten_blocks<'a>(stmts: &'a [StatementNode], out: &mut Vec<&'a StatementKind>) {
+/// Collects the whole `StatementNode`, not just its `kind`: the sink's
+/// reported line comes from `StatementNode.line_number`, and discarding it
+/// here was why every sink in a node reported the node's first line.
+fn flatten_blocks<'a>(stmts: &'a [StatementNode], out: &mut Vec<&'a StatementNode>) {
     for s in stmts {
         match &s.kind {
             StatementKind::Block(inner) => flatten_blocks(inner, out),
-            kind => out.push(kind),
+            _ => out.push(s),
         }
     }
 }

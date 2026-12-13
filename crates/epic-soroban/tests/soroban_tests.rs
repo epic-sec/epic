@@ -98,3 +98,14 @@ fn test_g_helper_conditional_auth_flags_or_inconclusive() {
         FactConfidence::Asserted | FactConfidence::Inconclusive
     ));
 }
+
+/// Review finding #3: every sink in a straight-line handler used to report
+/// the CFG node's first statement line, because `flatten_blocks` discarded
+/// `StatementNode.line_number`. Three sinks, three distinct lines.
+#[test]
+fn test_each_sink_reports_its_own_line() {
+    let f = findings("soroban-sink-line-numbers");
+    let mut lines: Vec<usize> = f.iter().map(|d| d.location.line).collect();
+    lines.sort_unstable();
+    assert_eq!(lines, vec![14, 15, 16], "{f:#?}");
+}
