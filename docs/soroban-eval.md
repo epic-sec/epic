@@ -1,0 +1,253 @@
+# Soroban evaluation baseline
+
+Baseline for the Stellar Instaward Soroban work (EPIC-SOROBAN-001).
+Everything below was **re-measured from scratch** at the commit named
+here, not copied forward from the Round 2 write-up in
+`.claude/soroban-v0-report.md`. Where this doc disagrees with that
+report, this doc is the measurement and the discrepancy is called out
+explicitly in "Reconciliation" below.
+
+## Correction
+
+The SOW and the Round 2 report state **17** false positives. The correct
+figure is **21**. The cause is a tally error in the v0 report, not a
+change in the analyzer: it counted `__constructor` findings as **14**
+when its own itemized list names **19**.
+
+Same 30 unique findings, same 9 true positives, same analyzer output
+(reproduces bit-for-bit). Only the FP subtotal was wrong.
+
+The agreed exit criterion for Deliverable 1 is therefore:
+**0 of the 21 FPs remain, all 9 TPs remain.**
+
+## What was measured against what
+
+| | |
+|---|---|
+| EPIC commit | `59d35e1` (branch `soroban-v0`) |
+| EPIC binary | `epic 0.4.0`, release profile, **clean rebuild** |
+| Eval corpus | `stellar/soroban-examples` @ `03d42aa6b973dcf3a453a99d0c6a6e8d25a196e2` |
+| Solana corpus | `bench/corpus.toml` pins (unchanged) |
+| Date measured | 2026-12-13 |
+
+The release binary was `cargo clean`ed and rebuilt before measuring: the
+previously built artifact's mtime was ~1 minute *older* than the last
+code commit (`8264ab1`), which is too tight a margin to trust for a
+number every later phase is compared against.
+
+### Why that corpus pin
+
+The Round 2 run cloned `soroban-examples` to `/tmp` and deleted it
+without recording a commit, so the pin was not stated anywhere. It is
+recoverable with certainty regardless: `03d42aa` is the **single**
+commit covering 2026-10-05 through 2026-12-08, so it is necessarily
+what any run in mid-November saw. `soroban-examples` HEAD has since
+moved on (`53536cf`, 2026-12-08) and has gained crates, so a fresh
+clone at HEAD does **not** reproduce these numbers. Pin, don't track
+HEAD.
+
+## Phase 0 baseline
+
+### Test suite
+
+```
+cargo test --workspace
+```
+
+**121 passed, 0 failed, 1 ignored.** The ignored test is
+`validation_harness::test_historical_upgrades_harness`, which needs
+local clones under `~/epic-test-repos/*` that are neither vendored nor
+available in CI.
+
+### Solana sweep (regression guard — must not move)
+
+```
+scripts/sweep.sh
+```
+
+**Total: 248** ✓
+
+| Protocol | Findings |
+|---|---|
+| marginfi | 70 |
+| mango-v4 | 57 |
+| orca-whirlpools | 89 |
+| squads-mpl | 14 |
+| marinade | 18 |
+| **Total (5-protocol sweep)** | **248** |
+| squads-v4 (supplementary, not summed) | 1 |
+
+Per rule: EPIC-SEC-002 65, EPIC-SEC-003 41, EPIC-SEC-004 2,
+EPIC-SEC-ARITH 24, EPIC-SEC-PDA 16, EPIC-SEC-TOKEN 100.
+Per severity: Critical 139, High 56, Medium 46, Warning 7.
+
+Re-running the sweep rewrites only the wall-time / peak-RSS rows in
+`bench/results/`; every finding count is byte-identical. That churn is
+noise and was reverted, not committed.
+
+### Soroban eval (`soroban-examples`)
+
+41 contract crates, where a contract crate is a directory whose
+`Cargo.toml` depends on `soroban-sdk` **and** whose own `src/` contains
+a `#[contractimpl]`.
+
+| Metric | Value |
+|---|---|
+| Contract crates audited | 41 |
+| Crates with ≥1 finding | 18 |
+| Crates clean | 23 |
+| `.rs` parse failures | 0 |
+| **Raw findings** | **45** |
+| **Unique findings** (`file:line:message`) | **30** |
+| Confidence | all 30 `Asserted` (no `INCONCLUSIVE` on this corpus) |
+
+Canonical digest (sorted, path-relativized, for byte-identity checks in
+later phases):
+
+```
+sha256  0bfbdc19a4c531b38bd6e09a29c2dd6ccf9a24a3c9a7ec3cd99abc2b592f0fbc
+```
+
+#### The 30 unique findings, by enclosing function
+
+| Enclosing fn | Count | Class |
+|---|---|---|
+| `__constructor` | 19 | FP — deploy-time only |
+| `increment` | 6 | TP |
+| `claim` | 2 | FP — Merkle-proof auth |
+| `setup` | 1 | TP |
+| `set` | 1 | TP |
+| `inc` | 1 | TP |
+
+#### Classification
+
+| Class | Count | Verdict | Cause |
+|---|---|---|---|
+| `__constructor` writes/transfers | 19 | **FP** | Host invokes it once, atomically with deploy; never callable afterward. Leak #15. |
+| Merkle-proof claim (`merkle_distribution:119`, write + transfer) | 2 | **FP** | Proof-based auth not modeled. Leak #12. |
+| Permissionless counter/flag writes | 9 | **TP** | Genuinely public fn, writes shared storage, zero auth. |
+
+**9 TP / 21 FP out of 30 unique.**
+
+The 9 TPs, each a public fn writing shared storage with no auth of any
+kind: `custom_types:21`, `errors:32`, `events:22`, `increment:14`,
+`increment_with_fuzz:14`, `increment_with_pause:39`,
+`other_custom_types:115`, `pause:16`, `ttl:19`.
+
+Severity judgment, stated separately from the classification: these are
+`soroban-examples`' own minimal teaching demos for the storage/TTL/error
+APIs. None claims to be a secured reference implementation, and the
+state written (a visitor counter, a pause bool, a TTL demo key) has no
+value to an attacker. Correct findings; near-zero real exploitability
+*for these specific examples as shipped*.
+
+One finding is double-caused and counted once, inside the 19:
+`privacy-pools/contract/src/test.rs:22` is a `__constructor` **and**
+sits in a file-level `#![cfg(test)]` mock token contract (leak #11).
+Verified in source: the file's first line is `#![cfg(test)]`.
+
+#### Duplicate findings (leak #13)
+
+45 raw → 30 unique. Seven locations emit the identical diagnostic more
+than once:
+
+| Count | Location |
+|---|---|
+| 7× | `privacy-pools/contract/src/lib.rs:70` |
+| 4× | `privacy-pools/contract/src/test.rs:22` |
+| 3× | `bls_signature/src/lib.rs:50` |
+| 3× | `merkle_distribution/src/lib.rs:60` |
+| 3× | `ttl/src/lib.rs:19` |
+| 2× | `merkle_distribution/src/lib.rs:119` |
+| 2× | `upgradeable_contract/new_contract/src/lib.rs:22` |
+
+## Reconciliation with the Round 2 report
+
+`.claude/soroban-v0-report.md` states **9 TP / 17 FP out of 30 unique**.
+The 30 unique and the 9 TP reproduce exactly. The FP count does not, and
+the report is internally inconsistent on it:
+
+- Its summary table claims `__constructor` = **14**, but its own
+  itemized list in the same section names **19** instances (`account`,
+  `bls_signature`, `deployer/contract`, `deployer/deployer`,
+  `increment_with_pause`, `liquidity_pool` ×5, `merkle_distribution`
+  ×2, `mint-lock`, `privacy-pools`, `simple_account`, `token`,
+  `upgradeable_contract/new_contract` ×2,
+  `upgradeable_contract/old_contract`).
+- Its table sums to 14 + 1 + 9 + 2 = **26**, not the 30 unique it
+  reports in the same section.
+
+Re-measured, the enclosing-function bucketing gives `__constructor` =
+19 directly, and 19 + 9 + 2 = 30 closes exactly. The Round 2 "17 FP" is
+an arithmetic slip in the write-up, **not** a behaviour change in the
+analyzer — the analyzer's output is unchanged and reproduces
+bit-for-bit.
+
+**Consequence for Deliverable 1's exit criterion:** the target is
+eliminating **21** false positives, not 17. The work needed is
+unchanged, because the extra 4 all fall inside the `__constructor`
+class that Deliverable 1(a) addresses anyway:
+
+| Deliverable 1 item | FPs it should clear |
+|---|---|
+| (a) `__constructor` as deploy-time | 19 |
+| (b) skip test-only files | (subsumed: the 1 `#![cfg(test)]` case is one of the 19) |
+| (c) proof-based auth | 2 |
+| (d) dedupe | 0 FPs, but 45 raw → 30 |
+| | **21 of 21** |
+
+## Phase 0 exit state
+
+| Check | Expected | Measured | |
+|---|---|---|---|
+| `cargo test --workspace` | pass | 121 passed / 0 failed / 1 ignored | ✓ |
+| Solana sweep total | 248 | 248 | ✓ |
+| Soroban unique findings | 30 | 30 | ✓ |
+| Soroban TPs | 9 | 9 | ✓ |
+| Soroban FPs | 17 | **21** | ✗ see Reconciliation |
+| Soroban raw (dupes present) | >30 | 45 | ✓ |
+
+## Deferred / TODO
+
+Real issues found while establishing this baseline, deliberately **not**
+folded into the Phase 1 refactor (which must be behaviour-neutral) or into
+Deliverable 1's FP work. Recorded here so they don't get lost.
+
+### 1. SARIF output omits `EPIC-SOROBAN-001` from its rule catalog
+
+`sarif.rs`'s `generate_sarif` emits a hardcoded `rules` array of 7
+`EPIC-SEC-*` entries. `EPIC-SOROBAN-001` is not among them, but
+`epic soroban-audit --format sarif` calls the same function
+(`main.rs:398`) — so a Soroban SARIF report advertises a Solana-only rule
+catalog and describes none of the results it actually contains.
+
+Consumers that resolve `result.ruleId` against `tool.driver.rules`
+(GitHub code scanning does) will not find the rule. The `rules` array is
+also stale with respect to the Anchor side: it lists 7 entries while
+`register_standard_rules` registers 10.
+
+Belongs with Deliverable 1's output work, not the refactor.
+
+### 2. `[profile.release]` has never been applied
+
+The block lives in `crates/epic/Cargo.toml`, and cargo ignores profiles
+declared on a non-root workspace package — it prints
+`warning: profiles for the non root package will be ignored` on every
+build, which is easy to scroll past.
+
+So `lto = true`, `codegen-units = 1`, `opt-level = 3`,
+`panic = "abort"` and `strip = true` have been inert for the project's
+entire history — **including for the 248 baseline and every timing/peak-RSS
+number in `bench/results/`**. Those figures describe a non-LTO,
+non-stripped binary.
+
+Moving the block to the workspace root turns LTO and `panic = "abort"` on
+for the first time and produces a materially different binary, so it needs
+its own commit with the sweep re-run as the check — not a quiet ride-along
+in a file-move commit.
+
+### 3. `report.rs` is dead code
+
+73 lines; nothing in `src/`, `tests/` or `examples/` references
+`report::`. It is declared `pub mod report;` in `lib.rs` and never used.
+Deletion candidate for `/simplify` after Phase 2.
