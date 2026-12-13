@@ -78,6 +78,40 @@ impl SorobanCfgBuilder {
         }
     }
 
+    /// Helper calls also appear in statement positions `scan_helper_calls`
+    /// was never reached from: a `let` initializer (`syn::Stmt::Local`) and
+    /// a `return`/tail expression. Review finding #1 -- an auth helper bound
+    /// with `let` was invisible, so the handler read as unauthenticated and
+    /// produced a false positive, while a sink *inside* a `let`-bound helper
+    /// was missed entirely.
+    ///
+    /// Deliberately **not** extended to loops, nor to a branching `let`
+    /// initializer: a helper called inside a `for`/`while` that may iterate
+    /// zero times, or in only one arm of `let x = if .. {} else {}`, must
+    /// not count as confirmed auth for the whole node. Those stay opaque
+    /// (leak #9) -- a missed sink is acceptable, a wrongly-confirmed guard
+    /// is not.
+    fn scan_stmt_helper_calls(&mut self, node: usize, stmt: &syn::Stmt) {
+        match stmt {
+            syn::Stmt::Local(local) => {
+                if let Some(init) = &local.init {
+                    if !matches!(
+                        &*init.expr,
+                        syn::Expr::If(_)
+                            | syn::Expr::Match(_)
+                            | syn::Expr::Loop(_)
+                            | syn::Expr::While(_)
+                            | syn::Expr::ForLoop(_)
+                    ) {
+                        self.scan_helper_calls(node, &init.expr);
+                    }
+                }
+            }
+            syn::Stmt::Expr(e, _) => self.scan_helper_calls(node, e),
+            _ => {}
+        }
+    }
+
     fn new_node(&mut self) -> usize {
         let id = self.next_id;
         self.next_id += 1;
@@ -128,6 +162,7 @@ impl SorobanCfgBuilder {
     pub fn compile(&mut self, stmts: &[syn::Stmt], mut current: usize) -> usize {
         for stmt in stmts {
             if let Some(is_abort) = terminal_kind(stmt) {
+                self.scan_stmt_helper_calls(current, stmt);
                 let converted = convert_stmt(stmt);
                 self.push_stmt(current, converted);
                 self.mark_exit(current, is_abort);
@@ -151,9 +186,7 @@ impl SorobanCfgBuilder {
                     self.push_stmt(current, converted);
                 }
                 _ => {
-                    if let syn::Stmt::Expr(e, _) = stmt {
-                        self.scan_helper_calls(current, e);
-                    }
+                    self.scan_stmt_helper_calls(current, stmt);
                     let converted = convert_stmt(stmt);
                     self.push_stmt(current, converted);
                 }

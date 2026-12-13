@@ -109,3 +109,20 @@ fn test_each_sink_reports_its_own_line() {
     lines.sort_unstable();
     assert_eq!(lines, vec![14, 15, 16], "{f:#?}");
 }
+
+/// Review finding #1, false-positive direction: an auth helper bound with
+/// `let` was never scanned, so the handler read as unauthenticated.
+#[test]
+fn test_let_bound_auth_helper_is_clean() {
+    let f = findings("soroban-let-bound-auth-helper");
+    assert!(f.is_empty(), "{f:#?}");
+}
+
+/// Review finding #1, false-negative direction: a sink inside a helper
+/// reached through a `let` binding was never exposed at the call site.
+#[test]
+fn test_let_bound_sink_helper_flags() {
+    let f = findings("soroban-let-bound-sink-helper");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(f[0].confidence, FactConfidence::Asserted);
+}
