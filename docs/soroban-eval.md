@@ -252,3 +252,145 @@ in a file-move commit.
 73 lines; nothing in `src/`, `tests/` or `examples/` references
 `report::`. It is declared `pub mod report;` in `lib.rs` and never used.
 Deletion candidate for `/simplify` after Phase 2.
+
+## Soroban v0 review findings
+
+Eight issues raised by a `/code-review high` pass over the Soroban v0
+commits (`3e80108`..`59d35e1`), run against the post-crate-split tree.
+All eight are **pre-existing in Soroban v0** — none was introduced by the
+crate split, which the same review cleared.
+
+Status column is honest about what was actually tested: `verified` means
+reproduced here with a scratch contract and the real release binary,
+`unverified` means a code-reading claim that was not independently
+reproduced, `not reproduced` means tested and did **not** occur.
+
+| # | Issue | Location | Status | Phase 2 |
+|---|---|---|---|---|
+| 1 | Helper calls in `let` initializers are never scanned | `cfg_builder.rs:154` | **verified** | in scope |
+| 2 | `compile_if` returns an unreachable merge node as live continuation | `cfg_builder.rs:195` | unverified | fixture first |
+| 3 | `stmt_line` reports the node's first statement line for every sink | `analysis.rs:407` | **verified** | in scope |
+| 4 | Storage-alias pass also matches reads | `analysis.rs:376` | **not reproduced** | dropped |
+| 5 | `parse_failures` discarded — parse failure looks clean | `lib.rs:183` | unverified | in scope |
+| 6 | Unfiltered `WalkDir` makes duplicated helper names ambiguous | `lib.rs:150` | unverified | fixture first |
+| 7 | N exposed sinks in one helper emit N identical diagnostics | `analysis.rs:119` | unverified | in scope, item (d) |
+| 8 | `is_cfg_test` misses `cfg(all(test,..))` / `cfg(any(test,..))` | `lib.rs:120` | unverified | in scope, item (b) |
+
+### 1. Helper calls in `let` initializers (verified)
+
+`scan_helper_calls` is reached only under
+`if let syn::Stmt::Expr(e, _) = stmt`. A `let` is `syn::Stmt::Local`, so
+nothing is scanned, and `ExpressionKind` has no `Call` variant for the
+converted IR to recover it from.
+
+Reproduced with two contracts differing only in how the auth helper is
+called:
+
+```rust
+// FALSE POSITIVE: 1 Asserted Critical
+let balance = read_and_auth(&env, &user);     // helper calls user.require_auth()
+env.storage().instance().set(&key, &(balance - amount));
+
+// same contract, bare-statement call: 0 findings
+just_auth(&env, &user);
+env.storage().instance().set(&key, &amount);
+```
+
+The mirror case (`let _ = utils::write_it(..)`, sink inside the helper)
+is silently missed, since `exposed_sinks` are only harvested from
+`helper_call_sites`. Also applies to helper calls in `return`/tail
+position and inside loop statements.
+
+**This is a false-positive class that the 21 do not cover** — it does not
+occur on `soroban-examples`, so the Deliverable 1 exit criterion is blind
+to it, but ordinary `let x = helper(..)` code hits it immediately.
+
+### 3. Sink line numbers (verified)
+
+`flatten_blocks` collects `&StatementKind` and discards
+`StatementNode.line_number`, so `stmt_line` falls back to the CFG node's
+first statement. A straight-line entrypoint is one node, so every finding
+in it reports the same line.
+
+Observed twice while testing #1: a `.set` on line 8 reported as line 7,
+and a `.set` on line 10 reported as line 7. It also degrades the
+`nearest_auth` message, which picks by `a.line.abs_diff(sink.line)` —
+with all lines collapsed, "nearest `require_auth`" is effectively
+arbitrary. The in-repo fixtures are too small to expose this.
+
+### 4. Storage-alias pass (not reproduced)
+
+The claim was that `chain_contains_method(initializer, "storage", ..)`
+matches a *read*, so
+
+```rust
+let mut balances: Map<Address, i128> =
+    env.storage().instance().get(&key).unwrap_or(Map::new(&env));
+balances.set(to, amount);          // purely in-memory
+env.storage().instance().set(&key, &balances);
+```
+
+would report the in-memory `balances.set` as a second storage write.
+Tested in exactly that shape, with and without a dominating
+`require_auth`: **one** finding, not two. Either the alias pass does not
+match a `.get(..)`-terminated chain or same-node dedup suppresses it;
+distinguishing those needs a code read. Dropped from Phase 2, not
+refuted — if a future change touches the alias pass, re-test this shape.
+
+### 5. Parse failures are silently clean (highest beta risk)
+
+`run_soroban_audit` does
+`let (entrypoints, helper_index, _parse_failures) = discover(root_path);`
+and drops the list; `main.rs` never calls `count_entrypoints`. A crate
+whose `lib.rs` fails `syn::parse_file` returns an empty diagnostic vector,
+and the human, JSON and SARIF output are all indistinguishable from
+"audited, nothing found". `count_entrypoints`' own doc comment states the
+invariant this breaks: *"A 0 here means a blind spot … not a
+verified-clean crate."*
+
+For a tool about to go to external testers this is the costliest silent
+failure in the frontend. Phase 2 must surface it in all three output
+formats and via a non-zero exit code.
+
+### 7. Duplicate diagnostics — root cause for leak #13
+
+`docs/soroban-core-leaks.md` leak #13 records the duplicates (worst:
+`privacy-pools/contract/src/lib.rs:70`, 7×) as *"root cause not yet
+investigated — candidates include the one-hop helper's sink-exposure
+path."* The review names it: `report.exposed_sinks` is a
+`Vec<SinkKind>`, and each element is pushed as its own `Sink` at the same
+`(node, line)`, so a helper with N unguarded sinks yields N byte-identical
+diagnostics. Leak #13 can be closed by item (d) rather than reopened as
+an investigation.
+
+### 8. `is_cfg_test` is too narrow — folds into item (b)
+
+`a.parse_args::<syn::Ident>()` succeeds only for a single-ident argument,
+so `#[cfg(all(test, feature = "x"))]`, `#[cfg(any(test, ..))]` and
+`#[cfg(feature = "testutils")]` are not recognized. Those modules are
+walked and their functions enter `HelperIndex`, where a test fn sharing a
+name with a production helper marks the real one ambiguous and downgrades
+its findings to Inconclusive — exactly the `set-contract-storage-4`
+failure the function was added to fix (leak #5).
+
+Deliverable 1 item (b) therefore fixes existing code as well as adding
+file-level `#![cfg(test)]` awareness.
+
+## Deliverable 1 scope, as agreed
+
+| Item | Covers | FPs cleared |
+|---|---|---|
+| (a) `__constructor` reported separately as deploy-time | leak #15 | 19 |
+| (b) skip test-only files + `cfg(test)` mod blocks, incl. `all`/`any` | leaks #11, #5; review #8 | (subsumed in 19) |
+| (c) proof-based auth as a guard, binding the recipient | leak #12 | 2 |
+| (d) dedupe findings by rule + function + location | leak #13; review #7 | 0 (45 raw → 30) |
+| review #1 | `let`-bound helper calls | not in the 21 |
+| review #3 | correct per-sink line numbers | not in the 21 |
+| review #5 | parse failures must never read as clean | not in the 21 |
+| review #2, #6 | failing fixture first; fix only if it reproduces | — |
+| review #4 | dropped (not reproduced) | — |
+
+Every fix gets a regression fixture, positive and negative.
+
+**Exit criteria:** 0 of the 21 false positives remain, all 9 true
+positives remain, Solana sweep still 248, all fixtures pass.
