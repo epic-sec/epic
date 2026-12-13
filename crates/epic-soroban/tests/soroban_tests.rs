@@ -126,3 +126,49 @@ fn test_let_bound_sink_helper_flags() {
     assert_eq!(f.len(), 1, "{f:#?}");
     assert_eq!(f[0].confidence, FactConfidence::Asserted);
 }
+
+/// Probe for review finding #2: a helper whose `if` authenticates and
+/// returns on one branch and panics on the other always authenticates on
+/// any completing path, so the caller's write is guarded.
+#[test]
+fn test_if_both_branches_exit_helper_is_clean() {
+    let f = findings("soroban-if-both-branches-exit");
+    assert!(f.is_empty(), "{f:#?}");
+}
+
+/// Probe for review finding #6: an unfiltered `WalkDir` indexes a second
+/// copy of the tree (as `cargo package` leaves under `target/`), making
+/// every helper name ambiguous and silently downgrading a real Asserted
+/// finding to Inconclusive. Built at runtime because `**/target/` is
+/// gitignored.
+#[test]
+fn test_duplicate_tree_under_target_does_not_downgrade() {
+    let src = fixture_path("soroban-helper-delegates-sink");
+    let tmp = std::env::temp_dir().join("epic-soroban-dup-tree-probe");
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(tmp.join("src")).unwrap();
+    let lib = std::fs::read_to_string(format!("{src}/src/lib.rs")).unwrap();
+    std::fs::write(tmp.join("src/lib.rs"), &lib).unwrap();
+
+    let baseline = run_soroban_audit(tmp.to_str().unwrap());
+    assert_eq!(baseline.len(), 1, "baseline: {baseline:#?}");
+    assert_eq!(baseline[0].confidence, FactConfidence::Asserted);
+
+    // a second copy of the same tree, exactly where `cargo package` puts it
+    let dup = tmp.join("target/package/counter-0.1.0/src");
+    std::fs::create_dir_all(&dup).unwrap();
+    std::fs::write(dup.join("lib.rs"), &lib).unwrap();
+
+    let after = run_soroban_audit(tmp.to_str().unwrap());
+    let _ = std::fs::remove_dir_all(&tmp);
+    assert_eq!(
+        after.len(),
+        1,
+        "a vendored copy under target/ changed the finding count: {after:#?}"
+    );
+    assert_eq!(
+        after[0].confidence,
+        FactConfidence::Asserted,
+        "a vendored copy under target/ downgraded a real finding: {after:#?}"
+    );
+}

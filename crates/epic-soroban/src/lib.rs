@@ -135,6 +135,22 @@ fn param_name(arg: &syn::FnArg) -> Option<String> {
     }
 }
 
+/// Build-output and hidden directories hold second copies of the same
+/// sources -- `cargo package` leaves one at
+/// `target/package/<crate>-<ver>/src/lib.rs`. Indexing it makes every
+/// helper name in the crate ambiguous, and because an unresolvable helper
+/// never has its `exposed_sinks` harvested, a real Asserted finding does
+/// not merely downgrade to Inconclusive: it disappears. Depth 0 is never
+/// skipped, so auditing a directory that is itself named `target` (or a
+/// relative `.`) still works.
+fn is_build_artifact_dir(entry: &walkdir::DirEntry) -> bool {
+    if entry.depth() == 0 || !entry.file_type().is_dir() {
+        return false;
+    }
+    let name = entry.file_name().to_string_lossy();
+    name == "target" || name.starts_with('.')
+}
+
 /// Walks every `.rs` file under `root_path`, discovering entrypoints and
 /// building the same-crate helper index -- shared by `run_soroban_audit`
 /// and `count_entrypoints` so the two can never see a different set of
@@ -147,7 +163,11 @@ fn discover(root_path: &str) -> (Vec<SorobanEntrypoint>, HelperIndex, Vec<String
     let mut helper_index = HelperIndex::default();
     let mut parse_failures = Vec::new();
 
-    for entry in WalkDir::new(root).into_iter().filter_map(|e| e.ok()) {
+    for entry in WalkDir::new(root)
+        .into_iter()
+        .filter_entry(|e| !is_build_artifact_dir(e))
+        .filter_map(|e| e.ok())
+    {
         if entry.path().extension().is_some_and(|e| e == "rs") {
             let Ok(content) = std::fs::read_to_string(entry.path()) else {
                 continue;

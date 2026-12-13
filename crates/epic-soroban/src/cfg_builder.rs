@@ -225,11 +225,23 @@ impl SorobanCfgBuilder {
             },
         };
 
+        let mut any_branch_continues = false;
         if !self.graph.exit_nodes.contains(&then_end) {
             self.add_edge(then_end, merge_id);
+            any_branch_continues = true;
         }
         if !self.graph.exit_nodes.contains(&else_end) {
             self.add_edge(else_end, merge_id);
+            any_branch_continues = true;
+        }
+        if !any_branch_continues {
+            // Both branches already exited, so nothing links to merge_id.
+            // Left unmarked it is a predecessor-less node that
+            // `analyze_helper` then adopts as a *normal* exit, where no
+            // auth node can dominate it -- which misclassified an
+            // always-authenticating helper as `NotAGuard`. Same handling
+            // `compile_match` already applies when every arm aborts.
+            self.mark_exit(merge_id, true);
         }
         merge_id
     }
