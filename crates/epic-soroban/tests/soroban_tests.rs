@@ -172,3 +172,25 @@ fn test_duplicate_tree_under_target_does_not_downgrade() {
         "a vendored copy under target/ downgraded a real finding: {after:#?}"
     );
 }
+
+/// Review finding #8: `cfg(all(test, ..))` was not recognized, so a
+/// same-named test fn made the real helper ambiguous and downgraded the
+/// finding to Inconclusive.
+#[test]
+fn test_cfg_all_test_helper_stays_resolvable() {
+    let f = findings("soroban-cfg-all-test-helper");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(
+        f[0].confidence,
+        FactConfidence::Asserted,
+        "helper went ambiguous, so the finding downgraded: {f:#?}"
+    );
+}
+
+/// Leak #11: a file-level `#![cfg(test)]` mock contract is not a
+/// deployable entrypoint.
+#[test]
+fn test_file_level_cfg_test_is_not_an_entrypoint() {
+    let f = findings("soroban-file-level-cfg-test");
+    assert!(f.is_empty(), "{f:#?}");
+}

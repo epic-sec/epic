@@ -67,6 +67,10 @@ struct EntrypointVisitor {
 
 impl<'ast> Visit<'ast> for EntrypointVisitor {
     fn visit_item_impl(&mut self, i: &'ast syn::ItemImpl) {
+        // Test-only impl blocks are not deployable entrypoints.
+        if is_cfg_test(&i.attrs) {
+            return;
+        }
         let is_contractimpl = i.attrs.iter().any(|a| a.path().is_ident("contractimpl"));
         let outer = self.in_contractimpl;
         if is_contractimpl {
@@ -74,6 +78,13 @@ impl<'ast> Visit<'ast> for EntrypointVisitor {
         }
         syn::visit::visit_item_impl(self, i);
         self.in_contractimpl = outer;
+    }
+
+    fn visit_item_mod(&mut self, i: &'ast syn::ItemMod) {
+        if is_cfg_test(&i.attrs) {
+            return;
+        }
+        syn::visit::visit_item_mod(self, i);
     }
 
     fn visit_impl_item_fn(&mut self, i: &'ast syn::ImplItemFn) {
@@ -120,9 +131,42 @@ impl<'ast> Visit<'ast> for FreeFnVisitor<'_> {
 fn is_cfg_test(attrs: &[syn::Attribute]) -> bool {
     attrs.iter().any(|a| {
         a.path().is_ident("cfg")
-            && a.parse_args::<syn::Ident>()
-                .is_ok_and(|ident| ident == "test")
+            && matches!(&a.meta, syn::Meta::List(l) if cfg_is_test_only(l.tokens.clone()))
     })
+}
+
+/// Does this `cfg(..)` predicate make the item test-only?
+///
+/// The previous check was `parse_args::<syn::Ident>()`, which only succeeds
+/// for a lone ident, so `cfg(all(test, feature = "x"))` and
+/// `cfg(any(test, ..))` were not recognized and their test functions
+/// re-entered the helper index -- recreating the exact name ambiguity this
+/// was added to prevent (leak #5).
+///
+/// Scans idents only, so `cfg(feature = "test")` does not match on the
+/// string literal. `not(..)` is skipped rather than descended into:
+/// `cfg(not(test))` is production code, not test code.
+fn cfg_is_test_only(tokens: proc_macro2::TokenStream) -> bool {
+    let mut found = false;
+    let mut iter = tokens.into_iter().peekable();
+    while let Some(tt) = iter.next() {
+        match tt {
+            proc_macro2::TokenTree::Ident(id) => {
+                if id == "test" {
+                    found = true;
+                } else if id == "not"
+                    && matches!(iter.peek(), Some(proc_macro2::TokenTree::Group(_)))
+                {
+                    iter.next();
+                }
+            }
+            proc_macro2::TokenTree::Group(g) if cfg_is_test_only(g.stream()) => {
+                found = true;
+            }
+            _ => {}
+        }
+    }
+    found
 }
 
 fn param_name(arg: &syn::FnArg) -> Option<String> {
@@ -177,6 +221,16 @@ fn discover(root_path: &str) -> (Vec<SorobanEntrypoint>, HelperIndex, Vec<String
                 parse_failures.push(file_path);
                 continue;
             };
+
+            // A file-level `#![cfg(test)]` inner attribute makes the whole
+            // file test-only -- a different construct from an outer
+            // `#[cfg(test)]` on one item, and the cause of the single
+            // false positive at privacy-pools/contract/src/test.rs:22
+            // (leak #11). Skipped for entrypoints and the helper index
+            // alike, since none of it is deployable.
+            if is_cfg_test(&file.attrs) {
+                continue;
+            }
 
             let mut ev = EntrypointVisitor {
                 file_path: file_path.clone(),
