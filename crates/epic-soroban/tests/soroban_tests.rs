@@ -194,3 +194,28 @@ fn test_file_level_cfg_test_is_not_an_entrypoint() {
     let f = findings("soroban-file-level-cfg-test");
     assert!(f.is_empty(), "{f:#?}");
 }
+
+/// Item (a) / leak #15: a `__constructor` write is deploy-time
+/// informational, while the same write in an ordinary entrypoint stays
+/// Critical. Both directions in one fixture.
+#[test]
+fn test_constructor_is_deploy_time_info() {
+    use epic_core::findings::RuleSeverity;
+    let f = findings("soroban-constructor-deploy-time");
+    assert_eq!(f.len(), 2, "{f:#?}");
+
+    let ctor: Vec<_> = f
+        .iter()
+        .filter(|d| d.message.contains("__constructor"))
+        .collect();
+    assert_eq!(ctor.len(), 1, "{f:#?}");
+    assert_eq!(ctor[0].severity, RuleSeverity::Info, "{f:#?}");
+    assert!(ctor[0].message.contains("deploy-time only"), "{f:#?}");
+
+    let ordinary: Vec<_> = f
+        .iter()
+        .filter(|d| d.message.contains("`set_admin`"))
+        .collect();
+    assert_eq!(ordinary.len(), 1, "{f:#?}");
+    assert_eq!(ordinary[0].severity, RuleSeverity::Critical, "{f:#?}");
+}

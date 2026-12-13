@@ -394,3 +394,26 @@ Every fix gets a regression fixture, positive and negative.
 
 **Exit criteria:** 0 of the 21 false positives remain, all 9 true
 positives remain, Solana sweep still 248, all fixtures pass.
+
+## `__constructor` semantics, verified
+
+Deliverable 1 item (a) rests on `__constructor` being a one-shot
+deploy-time form. Leak #15 recorded that as read from SDK documentation
+and explicitly *not* re-verified. It is now verified the same way leak #14
+was: a throwaway crate outside this workspace against real
+`soroban-sdk = "29.0.1"`, run natively via `testutils`.
+
+| Test | Result |
+|---|---|
+| constructor runs once at deployment | pass — `env.register(C, (7u32,))`, client reads back `7` |
+| `__constructor` invocable after deployment | **no** — `try_invoke_contract` on `Symbol::new(&env, "__constructor")` returns `Err`, state still `7` |
+
+Not vendored: adding `soroban-sdk` to this workspace for one test would
+pull the wasm toolchain into every build.
+
+This settles the caveat the baseline carried. The highest-stakes
+constructor on the corpus, `merkle_distribution/src/lib.rs:60` — which
+transfers funds from a caller-supplied `funding_source` with no auth on
+that address — is genuinely unreachable by an attacker. It is still
+surfaced at INFO rather than suppressed, exactly because it would be a
+real fund-drain bug if that semantics ever changed.

@@ -233,15 +233,23 @@ findings (`account`, `bls_signature`, `deployer/contract`,
 `token`, `upgradeable_contract` x3) -- classified false positive as a
 class, on the documented one-shot-at-deployment semantics above.
 
-**Caveat, stated plainly (unlike leak #14, this is not independently
-re-verified with a test):** if that documented semantics is ever wrong
-for some deployment path, the highest-stakes instance on the corpus is
-`merkle_distribution/src/lib.rs:60`, whose constructor *transfers funds*
-from a caller-supplied `funding_source` address with no auth on that
-address at all -- if `__constructor` were ever re-invocable, or
-invocable by a non-deployer, that specific case would be a real
-fund-drain bug, not a false positive.
+**Now verified empirically** (this entry previously carried a caveat that
+the semantics was documentation-only, unlike leak #14). Against a real
+`soroban-sdk = "29.0.1"` scratch crate, two tests:
 
-**Not fixed.** Would need `EntrypointVisitor` to recognize `__constructor`
-as its own category and suppress or down-rank ordinary unauthenticated-
-write findings on it.
+- the constructor runs once at deployment (`env.register(C, (7u32,))`,
+  then the client reads back `7`)
+- `env.try_invoke_contract` with `Symbol::new(&env, "__constructor")`
+  after deployment **returns an error**, and contract state is unchanged
+
+The documented one-shot-at-deployment behavior holds, which settles the
+caveat that used to sit here: the highest-stakes instance on the corpus,
+`merkle_distribution/src/lib.rs:60`, whose constructor *transfers funds*
+from a caller-supplied `funding_source`, is genuinely not reachable by an
+attacker. It is still surfaced, at INFO, precisely because it would be a
+fund-drain bug if this ever changed.
+
+**Fixed.** `EntrypointVisitor` records `is_constructor`, and
+`analyze_entrypoint` reports a constructor sink at `RuleSeverity::Info`
+with a deploy-time message (SARIF level `note`), excluded from the
+vulnerability count and shown in its own human-output section.

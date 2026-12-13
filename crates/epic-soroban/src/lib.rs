@@ -28,6 +28,14 @@ pub struct SorobanEntrypoint {
     pub file_path: String,
     pub stmts: Vec<syn::Stmt>,
     pub sig_params: Vec<String>,
+    /// `__constructor` is a soroban-sdk special form: the host invokes it
+    /// automatically, exactly once, atomically with contract deployment,
+    /// and it is never callable as an ordinary contract function
+    /// afterward. The pattern EPIC-SOROBAN-001 targets -- a public
+    /// entrypoint anyone can call reaching a write with no auth -- cannot
+    /// apply to it, so its sinks are reported as deploy-time
+    /// informational rather than as bypasses (leak #15).
+    pub is_constructor: bool,
 }
 
 /// Crate-wide index of free (non-`#[contractimpl]`) functions, for one-hop
@@ -90,8 +98,10 @@ impl<'ast> Visit<'ast> for EntrypointVisitor {
     fn visit_impl_item_fn(&mut self, i: &'ast syn::ImplItemFn) {
         if self.in_contractimpl && matches!(i.vis, syn::Visibility::Public(_)) {
             let sig_params = i.sig.inputs.iter().filter_map(param_name).collect();
+            let name = i.sig.ident.to_string();
             self.entrypoints.push(SorobanEntrypoint {
-                name: i.sig.ident.to_string(),
+                is_constructor: name == "__constructor",
+                name,
                 file_path: self.file_path.clone(),
                 stmts: i.block.stmts.clone(),
                 sig_params,

@@ -60,6 +60,7 @@ pub fn generate_sarif(diagnostics: &[RuleDiagnostic]) -> String {
             let level = match d.severity {
                 RuleSeverity::Critical | RuleSeverity::High => "error",
                 RuleSeverity::Medium | RuleSeverity::Warning => "warning",
+                RuleSeverity::Info => "note",
             };
 
             // Calculate startLine ensuring it is >= 1 as required by SARIF

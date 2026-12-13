@@ -101,6 +101,7 @@ pub fn print_diagnostics_report(path: &str, diagnostics: &[RuleDiagnostic]) {
                 epic_core::findings::RuleSeverity::High => "HIGH".red().bold(),
                 epic_core::findings::RuleSeverity::Medium => "MEDIUM".yellow().bold(),
                 epic_core::findings::RuleSeverity::Warning => "WARNING".cyan().bold(),
+                epic_core::findings::RuleSeverity::Info => "INFO".blue().bold(),
             };
 
             println!("        Severity: {}", severity_color);
@@ -192,4 +193,30 @@ pub fn print_doc_card(card: &DocCard) {
         "{}",
         "╰──────────────────────────────────────".bold().magenta()
     );
+}
+
+/// Deploy-time observations, kept out of the vulnerability count. A
+/// `__constructor` is invoked once by the host atomically with deployment
+/// and is never callable afterward, so an unauthenticated write in one is
+/// not the bypass EPIC-SOROBAN-001 targets. Still shown, because a
+/// constructor that moves funds from a caller-supplied address is worth a
+/// human's eyes even when it is not a finding.
+pub fn print_deploy_time_section(diagnostics: &[RuleDiagnostic]) {
+    println!();
+    println!("{}", "▌ Deploy-time (informational)".bold().blue());
+    println!(
+        "  {} constructor write(s). Runs once at deployment, not callable",
+        diagnostics.len()
+    );
+    println!("  afterward. Not counted as a vulnerability.");
+    for diag in diagnostics {
+        println!();
+        println!("    {} {}", "INFO".blue().bold(), diag.rule_id.dimmed());
+        println!("        Message:  {}", diag.message);
+        println!(
+            "        Location: {}:{}",
+            diag.location.file.cyan(),
+            diag.location.line.to_string().yellow()
+        );
+    }
 }

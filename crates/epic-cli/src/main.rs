@@ -7,8 +7,8 @@ use colored::Colorize;
 use std::time::Duration;
 
 use crate::ui::{
-    create_spinner, print_banner, print_diagnostics_report, print_doc_card, print_footer,
-    print_info, print_section_header, print_success,
+    create_spinner, print_banner, print_deploy_time_section, print_diagnostics_report,
+    print_doc_card, print_footer, print_info, print_section_header, print_success,
 };
 use epic_solana::{
     compare_workspaces, format_impact_terminal, generate_aggregated_impact, Workspace,
@@ -414,9 +414,19 @@ fn run_soroban_audit(path: &str, format: OutputFormat) -> anyhow::Result<()> {
             println!("{}", sarif_output);
         }
         OutputFormat::Human => {
+            // Deploy-time constructor writes are informational, so they are
+            // shown in their own section and kept out of the vulnerability
+            // count rather than inflating it.
+            let (deploy_time, findings): (Vec<_>, Vec<_>) = diagnostics
+                .iter()
+                .cloned()
+                .partition(|d| d.severity == epic_core::findings::RuleSeverity::Info);
             print_banner();
             print_info(&format!("Target: {} (Soroban v0)", path));
-            print_diagnostics_report(path, &diagnostics);
+            print_diagnostics_report(path, &findings);
+            if !deploy_time.is_empty() {
+                print_deploy_time_section(&deploy_time);
+            }
             print_footer();
         }
     }

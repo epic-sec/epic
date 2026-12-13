@@ -236,16 +236,35 @@ fn check_sink(
         }
     });
 
+    // A `__constructor` sink is not a bypass: the host runs it once at
+    // deployment and it is never callable afterward (leak #15). Reported,
+    // but as deploy-time informational, so it neither counts as a finding
+    // nor drives the exit code.
+    let (severity, message) = if ep.is_constructor {
+        (
+            RuleSeverity::Info,
+            format!(
+                "{} in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+                sink.kind.label()
+            ),
+        )
+    } else {
+        (
+            RuleSeverity::Critical,
+            format!(
+                "{} in `{}` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.{}{}",
+                sink.kind.label(),
+                ep.name,
+                auth_desc,
+                message_suffix
+            ),
+        )
+    };
+
     Some(RuleDiagnostic {
         rule_id: RULE_ID.to_string(),
-        severity: RuleSeverity::Critical,
-        message: format!(
-            "{} in `{}` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.{}{}",
-            sink.kind.label(),
-            ep.name,
-            auth_desc,
-            message_suffix
-        ),
+        severity,
+        message,
         location: FindingLocation {
             file: ep.file_path.clone(),
             line: sink.line,
