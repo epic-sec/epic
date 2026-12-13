@@ -142,6 +142,38 @@ Published deliberately including the misses: 7 of the 11 classes (account-data-m
 
 ---
 
+## Soroban support (preview)
+
+`epic soroban-audit` applies the same CFG + dominance analysis to Stellar
+Soroban contracts, as `EPIC-SOROBAN-001`: a state write or token transfer
+reachable on a path that never calls `require_auth` /
+`require_auth_for_args`.
+
+```bash
+epic soroban-audit ./my-contract
+epic soroban-audit ./my-contract --format json --fail-on critical
+```
+
+It recognises two authorization mechanisms. `require_auth` must dominate
+the write; a cryptographic proof check counts when it both **gates** the
+write (its failing branch aborts) and **binds** the recipient (the funds
+move only to the address the proof attests to) — the Merkle-airdrop
+pattern, which has no caller to authenticate. When a path cannot be
+followed, the finding is `INCONCLUSIVE` rather than a guess.
+
+`__constructor` writes are reported at `INFO` as deploy-time only: the
+host invokes it once, atomically with deployment, and it is never callable
+afterward (verified against `soroban-sdk` 29). They are kept out of the
+vulnerability count.
+
+Unlike `epic audit`, this command signals its verdict through its exit
+status — `0` clean, `1` findings at or above `--fail-on` (default `high`),
+`2` incomplete run, `3` tool error — and its JSON is an envelope carrying
+`status` and `parse_failures`, so a crate that failed to parse can never
+read as clean. See [docs/cli-reference.md](docs/cli-reference.md) for the
+full table and [docs/soroban-eval.md](docs/soroban-eval.md) for the
+measured precision baseline.
+
 ## Known Limitations
 
 Full detail: [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md). Three systemic false-positive classes were found and fixed in past releases:

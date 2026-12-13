@@ -265,12 +265,42 @@ fn discover(root_path: &str) -> (Vec<SorobanEntrypoint>, HelperIndex, Vec<String
 /// Anchor rule engine uses, so output tooling (JSON/SARIF) doesn't need a
 /// separate code path.
 pub fn run_soroban_audit(root_path: &str) -> Vec<RuleDiagnostic> {
-    let (entrypoints, helper_index, _parse_failures) = discover(root_path);
-    let mut diagnostics = Vec::new();
-    for ep in &entrypoints {
-        diagnostics.extend(analysis::analyze_entrypoint(ep, &helper_index));
+    audit(root_path).findings
+}
+
+/// What the audit saw, not just what it found. A crate whose `lib.rs`
+/// fails to parse yields zero findings, and zero findings from zero
+/// entrypoints is a blind spot rather than a clean result -- the
+/// distinction `count_entrypoints`' own doc comment insists on, which
+/// `run_soroban_audit` could not express because it threw
+/// `parse_failures` away.
+pub struct SorobanReport {
+    /// Entrypoints discovered. Zero means nothing was analyzed.
+    pub entrypoints: usize,
+    /// Paths of `.rs` files that failed to parse.
+    pub parse_failures: Vec<String>,
+    pub findings: Vec<RuleDiagnostic>,
+}
+
+impl SorobanReport {
+    /// Was this analysis incomplete? Either something failed to parse, or
+    /// nothing was found to analyze at all.
+    pub fn is_partial(&self) -> bool {
+        !self.parse_failures.is_empty() || self.entrypoints == 0
     }
-    diagnostics
+}
+
+pub fn audit(root_path: &str) -> SorobanReport {
+    let (entrypoints, helper_index, parse_failures) = discover(root_path);
+    let mut findings = Vec::new();
+    for ep in &entrypoints {
+        findings.extend(analysis::analyze_entrypoint(ep, &helper_index));
+    }
+    SorobanReport {
+        entrypoints: entrypoints.len(),
+        parse_failures,
+        findings,
+    }
 }
 
 /// Reporting-only accessor added for the Round 2 held-out precision run:

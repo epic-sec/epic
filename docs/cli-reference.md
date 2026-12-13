@@ -56,3 +56,49 @@ epic explain <rule_id>
 *   **Arguments**:
     *   `<rule_id>`: The rule identifier (e.g. `EPIC-SEC-004`).
 
+
+### 7. `epic soroban-audit` (Soroban Authorization Audit)
+
+Audits a Soroban contract for a state write or token transfer reachable
+without a dominating `require_auth` (`EPIC-SOROBAN-001`).
+
+```bash
+epic soroban-audit ./my-contract
+epic soroban-audit ./my-contract --format json
+epic soroban-audit ./my-contract --fail-on critical
+```
+
+| Flag | Values | Default |
+|---|---|---|
+| `--format` | `human`, `json`, `sarif` | `human` |
+| `--fail-on` | `critical`, `high`, `medium`, `low`, `never` | `high` |
+
+`low` is an alias for the `Warning` level, the lowest real severity.
+Deploy-time `INFO` findings never cause a non-zero exit.
+
+**Exit codes** (this command only — `epic audit` always exits 0):
+
+| Code | Meaning |
+|---|---|
+| 0 | analysed; nothing at or above the threshold |
+| 1 | findings at or above `--fail-on` |
+| 2 | incomplete run: a file failed to parse, or 0 entrypoints found |
+| 3 | tool error (e.g. the path does not exist) |
+
+Code 2 takes precedence over 1: an analysis that did not fully run must
+not report a clean pass/fail verdict. **0 entrypoints is a blind spot, not
+a verified-clean crate.**
+
+`--format json` prints an envelope, not a bare array:
+
+```json
+{
+  "schema_version": 1,
+  "status": "ok",
+  "entrypoints": 12,
+  "parse_failures": [],
+  "findings": [ ... ]
+}
+```
+
+`status` is `ok`, `partial` or `error`.

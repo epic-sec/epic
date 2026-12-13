@@ -7,6 +7,52 @@ All notable changes to the EPIC project will be documented in this file. This pr
 ## [Unreleased]
 
 ### Added
+*   **`epic soroban-audit` exit codes and `--fail-on`.** The command now
+    reports its verdict through its exit status: `0` analysed with nothing
+    at or above the threshold, `1` findings at or above `--fail-on`, `2`
+    the run was incomplete (a file failed to parse, or zero entrypoints
+    were found), `3` tool error. `--fail-on <critical|high|medium|low|never>`
+    sets the threshold and defaults to `high`; `low` is an alias for the
+    `Warning` level, the bottom of the severity ladder. Deploy-time `INFO`
+    findings never trigger a non-zero exit. Incompleteness outranks
+    findings — a run that did not fully execute must not report a clean
+    pass/fail verdict. **Scoped to `soroban-audit`**; `epic audit` keeps
+    its existing always-zero exit behaviour.
+*   **Deploy-time severity.** `RuleSeverity::Info` (SARIF level `note`),
+    used for `__constructor` writes, which the host runs once at
+    deployment and which are never callable afterward. Shown in their own
+    "Deploy-time (informational)" section and excluded from the
+    vulnerability count and the exit code.
+*   **Proof-based authorization.** `EPIC-SOROBAN-001` recognises a
+    cryptographic proof check as a guard when it both gates the write (its
+    failing branch aborts) and binds the recipient (the sink's recipient
+    fed the attested leaf). Both are required; gating alone would let any
+    valid proof authorise a transfer to an arbitrary address. Anything
+    unfollowable reports `INCONCLUSIVE`.
+
+### Changed
+*   **Breaking, `epic soroban-audit --format json` only.** The output was
+    a bare array of findings, which could not express whether the run was
+    complete — a crate that failed to parse produced `[]`, identical to a
+    clean one. It is now an envelope:
+
+    ```json
+    { "schema_version": 1, "status": "ok", "entrypoints": 12,
+      "parse_failures": [], "findings": [ ... ] }
+    ```
+
+    `status` is `ok`, `partial` (parse failure or zero entrypoints) or
+    `error` (path unreadable). Findings moved under `.findings`. **`epic
+    audit --format json` is unchanged** and still prints a bare array; the
+    5-protocol sweep remains 248 with byte-identical per-protocol output.
+*   `soroban-audit --format sarif` marks an incomplete run with
+    `invocations[].executionSuccessful: false` and lists unparsed files as
+    `toolExecutionNotifications` at level `error`.
+*   Each Soroban sink now reports its own source line. Previously every
+    sink in a straight-line handler reported the handler's first statement
+    line, which also made the "nearest `require_auth`" hint arbitrary.
+
+### Added
 *   **`EPIC-SEC-006` (Duplicate Mutable Accounts)**: new rule. Flags two `Accounts` struct fields of the same program-defined `#[account]` type with no constraint proving they can't alias to the same pubkey — the sealevel-attacks `duplicate-mutable-accounts` class. Cleared by a struct-level `constraint = a.key() != b.key()` *or* an equivalent early-return guard in the handler body (`if a.key() == b.key() { return Err(..) }`); PDA fields are skipped on the assumption that distinct seeds already make same-type PDAs structurally distinct (seed collision itself is `EPIC-SEC-004`'s job).
 *   **`EPIC-SEC-007` (Unsafe Manual Account Close)**: new rule. Flags an account manually drained of lamports with neither Anchor's `close = <dest>` constraint nor a manual `CLOSED_ACCOUNT_DISCRIMINATOR` write/read — the sealevel-attacks `closing-accounts` class. Zeroing lamports (even zeroing all data bytes too) doesn't stop revival within the same transaction; only the discriminator sentinel reliably marks an account closed.
 *   Both rules close 2 of the 7 previously-`NOT COVERED` classes in `benchmarks/sealevel/RESULTS.md` (now 5 uncovered, not 7). `cfg::guards::parse_anchor_attribute_string`/`ParsedAttributeMeta` made `pub(crate)` so both rules reuse the existing precise attribute parser instead of re-deriving text heuristics.

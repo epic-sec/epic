@@ -14,6 +14,31 @@ use epic_solana::{
     compare_workspaces, format_impact_terminal, generate_aggregated_impact, Workspace,
 };
 
+/// Severity threshold for a non-zero exit. `Low` maps to `RuleSeverity::
+/// Warning`, the lowest real severity -- `Info` is deliberately
+/// unreachable, so deploy-time constructor notes never fail a build.
+#[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Debug, ValueEnum)]
+enum FailOn {
+    Critical,
+    High,
+    Medium,
+    Low,
+    Never,
+}
+
+impl FailOn {
+    fn threshold(self) -> Option<epic_core::findings::RuleSeverity> {
+        use epic_core::findings::RuleSeverity as S;
+        match self {
+            FailOn::Critical => Some(S::Critical),
+            FailOn::High => Some(S::High),
+            FailOn::Medium => Some(S::Medium),
+            FailOn::Low => Some(S::Warning),
+            FailOn::Never => None,
+        }
+    }
+}
+
 fn cli_styles() -> Styles {
     use clap::builder::styling::AnsiColor;
     Styles::styled()
@@ -81,6 +106,11 @@ enum Commands {
     /// Audit a Soroban contract for a state-write/token-transfer reachable
     /// without a dominating require_auth (v0, separate frontend)
     SorobanAudit {
+        /// Lowest severity that makes the command exit 1. `low` is an alias
+        /// for the Warning level, the bottom of the severity ladder.
+        /// Deploy-time INFO findings never trigger it.
+        #[arg(long, value_enum, default_value_t = FailOn::High)]
+        fail_on: FailOn,
         /// Path to the Soroban contract crate
         #[arg(default_value = ".")]
         path: String,
@@ -108,7 +138,17 @@ fn main() -> anyhow::Result<()> {
         Commands::Check { path } => run_check(&path),
         Commands::Diff { old_path, new_path } => run_diff(&old_path, &new_path),
         Commands::Coverage { path, format } => run_coverage(&path, format),
-        Commands::SorobanAudit { path, format } => run_soroban_audit(&path, format),
+        Commands::SorobanAudit {
+            path,
+            format,
+            fail_on,
+        } => match run_soroban_audit(&path, format, fail_on) {
+            Ok(code) => std::process::exit(code),
+            Err(e) => {
+                eprintln!("error: {e:#}");
+                std::process::exit(EXIT_TOOL_ERROR);
+            }
+        },
     }
 }
 
@@ -402,35 +442,115 @@ fn run_coverage(path: &str, format: OutputFormat) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn run_soroban_audit(path: &str, format: OutputFormat) -> anyhow::Result<()> {
-    let diagnostics = epic_soroban::run_soroban_audit(path);
+/// Exit codes, `soroban-audit` only. The Solana `audit` path keeps its
+/// existing always-zero behaviour.
+const EXIT_CLEAN: i32 = 0;
+const EXIT_FINDINGS: i32 = 1;
+const EXIT_PARTIAL: i32 = 2;
+const EXIT_TOOL_ERROR: i32 = 3;
+
+/// JSON envelope version. The bare array this used to print could not say
+/// whether a run was complete, so a crate that failed to parse was
+/// indistinguishable from a clean one.
+const SOROBAN_SCHEMA_VERSION: u32 = 1;
+
+fn run_soroban_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyhow::Result<i32> {
+    use epic_core::findings::RuleSeverity;
+
+    if !std::path::Path::new(path).exists() {
+        if matches!(format, OutputFormat::Json) {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "schema_version": SOROBAN_SCHEMA_VERSION,
+                    "status": "error",
+                    "entrypoints": 0,
+                    "parse_failures": [],
+                    "findings": [],
+                }))?
+            );
+        } else {
+            eprintln!("error: no such path: {path}");
+        }
+        return Ok(EXIT_TOOL_ERROR);
+    }
+
+    let report = epic_soroban::audit(path);
+    let partial = report.is_partial();
+    let status = if partial { "partial" } else { "ok" };
+
+    let fails = fail_on.threshold().is_some_and(|t| {
+        report
+            .findings
+            .iter()
+            .any(|d| d.severity >= t && d.severity != RuleSeverity::Info)
+    });
 
     match format {
         OutputFormat::Json => {
-            println!("{}", serde_json::to_string_pretty(&diagnostics)?);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "schema_version": SOROBAN_SCHEMA_VERSION,
+                    "status": status,
+                    "entrypoints": report.entrypoints,
+                    "parse_failures": report.parse_failures,
+                    "findings": report.findings,
+                }))?
+            );
         }
         OutputFormat::Sarif => {
-            let sarif_output = epic_core::sarif::generate_sarif(&diagnostics);
-            println!("{}", sarif_output);
+            println!(
+                "{}",
+                epic_core::sarif::generate_sarif_with_failures(
+                    &report.findings,
+                    &report.parse_failures
+                )
+            );
         }
         OutputFormat::Human => {
-            // Deploy-time constructor writes are informational, so they are
-            // shown in their own section and kept out of the vulnerability
-            // count rather than inflating it.
-            let (deploy_time, findings): (Vec<_>, Vec<_>) = diagnostics
+            // Deploy-time constructor writes are informational, so they get
+            // their own section and stay out of the vulnerability count.
+            let (deploy_time, findings): (Vec<_>, Vec<_>) = report
+                .findings
                 .iter()
                 .cloned()
-                .partition(|d| d.severity == epic_core::findings::RuleSeverity::Info);
+                .partition(|d| d.severity == RuleSeverity::Info);
             print_banner();
             print_info(&format!("Target: {} (Soroban v0)", path));
             print_diagnostics_report(path, &findings);
             if !deploy_time.is_empty() {
                 print_deploy_time_section(&deploy_time);
             }
+            if !report.parse_failures.is_empty() {
+                eprintln!();
+                eprintln!(
+                    "ERROR: {} file(s) failed to parse. This run is INCOMPLETE -- any",
+                    report.parse_failures.len()
+                );
+                eprintln!("entrypoint or helper they define was not analyzed:");
+                for f in &report.parse_failures {
+                    eprintln!("  {f}");
+                }
+            }
+            if report.entrypoints == 0 {
+                eprintln!();
+                eprintln!("ERROR: 0 entrypoints found. This is a blind spot, not a");
+                eprintln!("verified-clean crate -- nothing was analyzed.");
+            }
             print_footer();
         }
     }
-    Ok(())
+
+    // Incompleteness outranks findings: an analysis that did not fully run
+    // must not report a clean pass/fail verdict.
+    Ok(if partial {
+        EXIT_PARTIAL
+    } else if fails {
+        EXIT_FINDINGS
+    } else {
+        EXIT_CLEAN
+    })
 }
 
 fn run_diff(old_path: &str, new_path: &str) -> anyhow::Result<()> {

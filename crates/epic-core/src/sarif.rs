@@ -2,6 +2,25 @@ use crate::findings::{RuleDiagnostic, RuleSeverity};
 use serde_json::{json, Value};
 
 pub fn generate_sarif(diagnostics: &[RuleDiagnostic]) -> String {
+    sarif_with_invocation(diagnostics, None)
+}
+
+/// SARIF for a run that may have been incomplete. Files that failed to
+/// parse become `toolExecutionNotifications` at level `error` and the run
+/// is marked `executionSuccessful: false` -- SARIF's own mechanism for
+/// "this analysis did not fully succeed", so a consumer cannot read an
+/// incomplete run as a clean one.
+pub fn generate_sarif_with_failures(
+    diagnostics: &[RuleDiagnostic],
+    parse_failures: &[String],
+) -> String {
+    sarif_with_invocation(diagnostics, Some(parse_failures))
+}
+
+fn sarif_with_invocation(
+    diagnostics: &[RuleDiagnostic],
+    parse_failures: Option<&[String]>,
+) -> String {
     let rules = vec![
         json!({
             "id": "EPIC-SEC-001",
@@ -118,22 +137,45 @@ pub fn generate_sarif(diagnostics: &[RuleDiagnostic]) -> String {
         })
         .collect();
 
+    let mut run = json!({
+        "tool": {
+            "driver": {
+                "name": "EPIC Engine",
+                "informationUri": "https://github.com/epic-sec/epic",
+                "semanticVersion": env!("CARGO_PKG_VERSION"),
+                "rules": rules
+            }
+        },
+        "results": results
+    });
+
+    if let Some(failures) = parse_failures {
+        let notifications: Vec<Value> = failures
+            .iter()
+            .map(|f| {
+                json!({
+                    "level": "error",
+                    "message": {
+                        "text": format!(
+                            "failed to parse `{f}`: any entrypoint or helper it defines was not analyzed, so this run is incomplete"
+                        )
+                    },
+                    "locations": [
+                        { "physicalLocation": { "artifactLocation": { "uri": f } } }
+                    ]
+                })
+            })
+            .collect();
+        run["invocations"] = json!([{
+            "executionSuccessful": failures.is_empty(),
+            "toolExecutionNotifications": notifications
+        }]);
+    }
+
     let sarif = json!({
         "version": "2.1.0",
         "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
-        "runs": [
-            {
-                "tool": {
-                    "driver": {
-                        "name": "EPIC Engine",
-                        "informationUri": "https://github.com/epic-sec/epic",
-                        "semanticVersion": env!("CARGO_PKG_VERSION"),
-                        "rules": rules
-                    }
-                },
-                "results": results
-            }
-        ]
+        "runs": [run]
     });
 
     serde_json::to_string_pretty(&sarif).unwrap_or_else(|_| "{}".to_string())

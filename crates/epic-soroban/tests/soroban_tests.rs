@@ -292,3 +292,35 @@ fn test_storage_read_into_local_reports_only_the_writeback() {
         f[0].location.line
     );
 }
+
+/// Review finding #5: a crate that fails to parse must be reported as an
+/// incomplete run, not a clean one. `run_soroban_audit` threw
+/// `parse_failures` away, so zero findings from a crate that never parsed
+/// was indistinguishable from zero findings from a clean one.
+#[test]
+fn test_parse_failure_is_reported_as_partial() {
+    let report = epic_soroban::audit(&fixture_path("soroban-parse-failure"));
+    assert_eq!(report.findings.len(), 0);
+    assert_eq!(report.entrypoints, 0);
+    assert_eq!(
+        report.parse_failures.len(),
+        1,
+        "{:?}",
+        report.parse_failures
+    );
+    assert!(
+        report.is_partial(),
+        "a parse failure must mark the run partial"
+    );
+}
+
+/// The other side of #5: a crate that really is clean must not be reported
+/// as partial, or the signal is worthless.
+#[test]
+fn test_clean_crate_is_not_partial() {
+    let report = epic_soroban::audit(&fixture_path("soroban-set-admin-fixed"));
+    assert!(report.findings.is_empty(), "{:#?}", report.findings);
+    assert!(report.entrypoints > 0);
+    assert!(report.parse_failures.is_empty());
+    assert!(!report.is_partial());
+}
