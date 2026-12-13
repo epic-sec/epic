@@ -502,9 +502,10 @@ fn run_soroban_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyho
         OutputFormat::Sarif => {
             println!(
                 "{}",
-                epic_core::sarif::generate_sarif_with_failures(
+                epic_core::sarif::generate_sarif_with_status(
                     &report.findings,
-                    &report.parse_failures
+                    &report.parse_failures,
+                    report.entrypoints == 0,
                 )
             );
         }

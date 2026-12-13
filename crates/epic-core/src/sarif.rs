@@ -10,16 +10,23 @@ pub fn generate_sarif(diagnostics: &[RuleDiagnostic]) -> String {
 /// is marked `executionSuccessful: false` -- SARIF's own mechanism for
 /// "this analysis did not fully succeed", so a consumer cannot read an
 /// incomplete run as a clean one.
-pub fn generate_sarif_with_failures(
+///
+/// `blind_spot` covers the other way a run can be incomplete: nothing was
+/// found to analyze at all. Without it a 0-entrypoint run emitted
+/// `executionSuccessful: true` with no notifications while the process
+/// exited 2, so a CI consumer reading SARIF -- the whole point of the
+/// format -- saw a blind spot as a clean pass.
+pub fn generate_sarif_with_status(
     diagnostics: &[RuleDiagnostic],
     parse_failures: &[String],
+    blind_spot: bool,
 ) -> String {
-    sarif_with_invocation(diagnostics, Some(parse_failures))
+    sarif_with_invocation(diagnostics, Some((parse_failures, blind_spot)))
 }
 
 fn sarif_with_invocation(
     diagnostics: &[RuleDiagnostic],
-    parse_failures: Option<&[String]>,
+    status: Option<(&[String], bool)>,
 ) -> String {
     let rules = vec![
         json!({
@@ -149,8 +156,8 @@ fn sarif_with_invocation(
         "results": results
     });
 
-    if let Some(failures) = parse_failures {
-        let notifications: Vec<Value> = failures
+    if let Some((failures, blind_spot)) = status {
+        let mut notifications: Vec<Value> = failures
             .iter()
             .map(|f| {
                 json!({
@@ -166,8 +173,16 @@ fn sarif_with_invocation(
                 })
             })
             .collect();
+        if blind_spot {
+            notifications.push(json!({
+                "level": "error",
+                "message": {
+                    "text": "0 entrypoints found: nothing was analyzed. This is a blind spot, not a verified-clean contract."
+                }
+            }));
+        }
         run["invocations"] = json!([{
-            "executionSuccessful": failures.is_empty(),
+            "executionSuccessful": failures.is_empty() && !blind_spot,
             "toolExecutionNotifications": notifications
         }]);
     }

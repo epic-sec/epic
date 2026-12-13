@@ -324,3 +324,30 @@ fn test_clean_crate_is_not_partial() {
     assert!(report.parse_failures.is_empty());
     assert!(!report.is_partial());
 }
+
+/// Review finding #1: `Self::f(..)` must not bind to a same-named free
+/// function. `HelperIndex` holds only free fns, so matching on the last
+/// path segment alone laundered a genuinely unguarded write.
+#[test]
+fn test_self_qualified_call_does_not_bind_to_free_fn() {
+    let f = findings("soroban-self-qualified-helper");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(f[0].confidence, FactConfidence::Asserted, "{f:#?}");
+}
+
+/// Review finding #2: `env` is an ambient handle, not data, and must never
+/// satisfy the proof binding requirement.
+#[test]
+fn test_proof_binding_ignores_ambient_env() {
+    let f = findings("soroban-proof-ambient-recipient");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(f[0].confidence, FactConfidence::Asserted, "{f:#?}");
+}
+
+/// Review finding #3: a chained zero-arg accessor such as `.to_bytes()`
+/// must not make the whole function's proof analysis unfollowable.
+#[test]
+fn test_chained_accessor_does_not_force_inconclusive() {
+    let f = findings("soroban-proof-chained-accessor");
+    assert!(f.is_empty(), "{f:#?}");
+}

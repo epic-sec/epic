@@ -154,18 +154,61 @@ fn is_storage_read(expr: &syn::Expr) -> bool {
 #[derive(Default)]
 struct CryptoArgCollector<'ast> {
     args: Vec<&'ast syn::Expr>,
-    /// a crypto call taking no arguments we can follow
-    unfollowable: bool,
 }
 
 impl<'ast> Visit<'ast> for CryptoArgCollector<'ast> {
     fn visit_expr_method_call(&mut self, i: &'ast syn::ExprMethodCall) {
+        // Deliberately does *not* flag a zero-arg call as unfollowable.
+        // `.to_bytes()`, `.to_array()` and `.clone()` chained onto a hash
+        // all have a receiver mentioning `.crypto()` and take no
+        // arguments; treating each as unfollowable downgraded every proof
+        // gate in the function to INCONCLUSIVE because one incidental
+        // accessor appeared. Unfollowability is decided once, below, from
+        // whether *any* crypto call yielded arguments at all.
         if mentions_crypto(&i.receiver) {
-            if i.args.is_empty() {
-                self.unfollowable = true;
-            }
             for a in &i.args {
                 self.args.push(a);
+            }
+        }
+        syn::visit::visit_expr_method_call(self, i);
+    }
+}
+
+/// The base identifier a method chain hangs off: `env` in
+/// `env.storage().instance().get(..)`.
+fn chain_root_ident(expr: &syn::Expr) -> Option<String> {
+    match expr {
+        syn::Expr::Path(p) => p.path.get_ident().map(|i| i.to_string()),
+        syn::Expr::MethodCall(m) => chain_root_ident(&m.receiver),
+        syn::Expr::Field(f) => chain_root_ident(&f.base),
+        syn::Expr::Reference(r) => chain_root_ident(&r.expr),
+        syn::Expr::Unary(u) => chain_root_ident(&u.expr),
+        syn::Expr::Try(t) => chain_root_ident(&t.expr),
+        syn::Expr::Call(c) => chain_root_ident(&c.func),
+        _ => None,
+    }
+}
+
+/// Ambient handles: the identifiers that `.crypto()` and `.storage()` hang
+/// off, i.e. the contract `Env`. These carry no data and must never count
+/// as a binding.
+///
+/// Without this, `env` lands in both `attested` (from a crypto argument
+/// like `&leaf.to_xdr(&env)`) and in a sink's binding expansion (any
+/// recipient bound from an expression mentioning `env`), so
+/// `binds()` returned true for a transfer to an attacker-chosen address --
+/// `let dest = pick(&env, &caller)` was reported clean. That defeats the
+/// binding requirement entirely.
+#[derive(Default)]
+struct AmbientCollector {
+    names: HashSet<String>,
+}
+
+impl<'ast> Visit<'ast> for AmbientCollector {
+    fn visit_expr_method_call(&mut self, i: &'ast syn::ExprMethodCall) {
+        if i.method == "crypto" || i.method == "storage" {
+            if let Some(root) = chain_root_ident(&i.receiver) {
+                self.names.insert(root);
             }
         }
         syn::visit::visit_expr_method_call(self, i);
@@ -221,7 +264,10 @@ pub(crate) fn analyze(stmts: &[syn::Stmt]) -> ProofContext {
     for stmt in stmts {
         collector.visit_stmt(stmt);
     }
-    ctx.unfollowable = collector.unfollowable;
+    let mut ambient = AmbientCollector::default();
+    for stmt in stmts {
+        ambient.visit_stmt(stmt);
+    }
     let mut frontier: Vec<String> = Vec::new();
     for arg in &collector.args {
         for n in idents_of(arg) {
@@ -262,6 +308,15 @@ pub(crate) fn analyze(stmts: &[syn::Stmt]) -> ProofContext {
             }
         }
         ctx.sink_bindings.entry(line).or_default().extend(seen);
+    }
+
+    // Ambient handles carry no data: drop them from both sides so a
+    // recipient merely derived from `env` cannot pass as bound.
+    for name in &ambient.names {
+        ctx.attested.remove(name);
+        for refs in ctx.sink_bindings.values_mut() {
+            refs.remove(name);
+        }
     }
 
     ctx

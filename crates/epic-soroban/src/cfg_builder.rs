@@ -302,6 +302,33 @@ impl SorobanCfgBuilder {
     }
 }
 
+/// Is this call path one that could name a free function in this crate?
+///
+/// `HelperIndex` only ever contains `syn::ItemFn` -- free functions. An
+/// inherent associated fn is an `ImplItemFn` and is never indexed, so
+/// matching on the last segment alone let `Self::check(..)` or
+/// `Counter::check(..)` bind to an unrelated free `fn check` that happens
+/// to call `require_auth`, reporting a genuinely unguarded write as clean.
+/// That is a false negative on the exact pattern this rule exists to
+/// catch, so the leading segment must look like a module, not a type:
+/// `check(..)` and `utils::check(..)` are accepted, `Self::check(..)` and
+/// `Counter::check(..)` are not.
+///
+/// Rejecting is the safe direction: an unmatched call contributes no
+/// confirmed auth, so the sink keeps its finding.
+fn is_free_fn_path(path: &syn::Path) -> bool {
+    let Some(first) = path.segments.first() else {
+        return false;
+    };
+    if path.segments.len() == 1 {
+        return true;
+    }
+    let head = first.ident.to_string();
+    // `Self::f` / `Type::f` name an associated fn; module paths are
+    // snake_case by convention, types are CamelCase.
+    head != "Self" && !head.starts_with(|c: char| c.is_uppercase())
+}
+
 /// `Some(is_abort)` when this statement unconditionally stops execution in
 /// this block -- `Some(true)` for panic!/unreachable!/panic_with_error!,
 /// `Some(false)` for an explicit `return`. `None` for anything else
@@ -374,13 +401,14 @@ impl<'ast> Visit<'ast> for HelperCallVisitor<'_> {
         // segment only) -- a same-crate helper is routinely called through
         // a module-qualified path (`utils::increment(..)`), confirmed
         // against a real scout-soroban fixture that uses exactly this
-        // shape. Same bare-name convention the rest of this crate's call
-        // resolution already uses; `HelperIndex` still refuses an
-        // ambiguous name, so this doesn't trade safety for recall.
+        // shape. `is_free_fn_path` keeps that from reaching across into
+        // associated functions, which `HelperIndex` does not contain.
         if let syn::Expr::Path(p) = &*call.func {
-            if let Some(name) = p.path.segments.last().map(|s| s.ident.to_string()) {
-                if self.helper_names.contains(&name) {
-                    self.found.push((name, call.span().start().line));
+            if is_free_fn_path(&p.path) {
+                if let Some(name) = p.path.segments.last().map(|s| s.ident.to_string()) {
+                    if self.helper_names.contains(&name) {
+                        self.found.push((name, call.span().start().line));
+                    }
                 }
             }
         }
