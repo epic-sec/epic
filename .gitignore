@@ -15,3 +15,6 @@ coverage/
 !bench/results/coverage/
 audit-output-*.txt
 bench/corpus/
+
+# Soroban eval clones (pinned in bench/soroban-corpus.toml)
+bench/soroban-corpus/

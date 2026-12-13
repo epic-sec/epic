@@ -1,0 +1,48 @@
+# Pinned corpora for the Soroban evaluation (EPIC-SOROBAN-001).
+#
+# Phase 0 of this work could not reproduce the Round 2 numbers from the
+# write-up alone: that run cloned both repos to /tmp, deleted them, and
+# recorded no commit. soroban-examples was recoverable by luck -- one
+# commit spans 2026-10-05 to 2026-12-08, so any run in mid-November
+# necessarily saw it. scout-audit was not recoverable at all. This file
+# exists so that never happens again: pin, do not track HEAD.
+#
+# Parsed line by line by scripts/soroban-eval.sh, same fixed-shape
+# convention bench/corpus.toml uses -- the schema is small and owned by
+# that script, so a real TOML parser would be dead weight.
+#
+# role = "precision": every contract crate under the clone is audited and
+#   the findings are classified by hand (see docs/soroban-eval.md). This is
+#   what the false-positive and true-positive counts are measured against.
+#
+# role = "recall": a detector test-case corpus with known-good answers.
+#   Each `vulnerable-N` must produce at least one finding and each
+#   `remediated-N` must produce none. Counted separately from precision --
+#   never summed into it.
+
+[[corpus]]
+name = "soroban-examples"
+repo = "https://github.com/stellar/soroban-examples.git"
+# The single commit covering 2026-10-05 through 2026-12-08. Upstream HEAD
+# has since moved on and gained crates, so a fresh clone at HEAD does not
+# reproduce these numbers.
+commit = "03d42aa6b973dcf3a453a99d0c6a6e8d25a196e2"
+role = "precision"
+
+[[corpus]]
+name = "scout-audit"
+repo = "https://github.com/CoinFabrik/scout-audit.git"
+# Pinned at HEAD as of 2026-12-13. Stated plainly: this is a *fresh*
+# baseline, not a reproduction of the Round 2 run -- that clone was deleted
+# without a recorded commit and, unlike soroban-examples, there is no
+# single-commit window to recover it from. Re-pin deliberately; do not
+# treat a later pin as the same measurement.
+commit = "7d92dc8e58417d2231d1cfb69ddf485029c9cfa8"
+role = "recall"
+subdir = "test-cases/soroban"
+# Only the detectors whose subject matter overlaps EPIC-SOROBAN-001
+# (authorization of a state write or transfer). The other ~35 detectors in
+# that repo target unrelated classes -- panics, arithmetic, TTL, lints --
+# and EPIC is not expected to fire on them, so including them would
+# measure nothing.
+detectors = "set-contract-storage unprotected-mapping-operation missing-new-admin-auth"

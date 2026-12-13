@@ -462,3 +462,93 @@ Two candidate fixes, both outside Phase 2:
    mentioning `.storage()`
 2. teach `convert_stmt` to unwrap `Pat::Type` — shared with the Anchor
    pipeline, so it needs the sweep as its check
+
+## Deliverable 1: before / after
+
+Both corpora are pinned in `bench/soroban-corpus.toml` and reproduced by
+`scripts/soroban-eval.sh`.
+
+### Precision — `stellar/soroban-examples` @ `03d42aa`
+
+41 contract crates, unchanged between the two columns.
+
+| | Before (`59d35e1`) | After (`Deliverable 1`) |
+|---|---|---|
+| Raw findings | 45 | 39 |
+| Unique findings | 30 | 39 |
+| Reported as vulnerabilities | 30 | **11** |
+| Deploy-time INFO | — | 28 |
+| **False positives** | **34** | **0** |
+| **True positives** | **11** | **11** |
+| INCONCLUSIVE | 0 | 0 |
+
+The before column's "unique 30 / FP 34" needs its own explanation, and it
+is the single most important correction in this phase. The 30 was an
+undercount: distinct sinks were being collapsed onto one line by the
+`stmt_line` bug, and deduping by `(file, line, message)` then merged them
+into one. `ttl/setup` writes persistent, instance and temporary storage on
+three consecutive lines and was counted once. `privacy-pools` had seven
+constructor writes counted once. Fixing the line numbers (commit
+`0e1b6ca`) raised the honest total to 45 distinct sinks — 34 false
+positives and 11 true positives, where the SOW said 17 and 9.
+
+### How the false positives were cleared
+
+| Commit | Change | FPs cleared |
+|---|---|---|
+| `0e1b6ca` | per-sink line numbers (#3) | — (revealed 34) |
+| `47f738b` | helper calls in `let`/`return` (#1) | 0 on corpus, 1 class off it |
+| `879db96` | unreachable if-merge (#2), duplicated trees (#6) | 0 on corpus |
+| `46daeeb` | `cfg(test)` incl. `all`/`any`, file-level `#![cfg(test)]` | 4 |
+| `e3d3ae8` | `__constructor` as deploy-time INFO | 28 |
+| `a6d9742` | proof-based authorization | 2 |
+| `7bda7b6` | dedupe by rule + function + location | 0 on corpus |
+| **total** | | **34 of 34** |
+
+The 11 true positives are unchanged throughout and still Critical:
+`custom_types:21`, `errors:32`, `events:22`, `increment:14`,
+`increment_with_fuzz:14`, `increment_with_pause:39`,
+`other_custom_types:115`, `pause:16`, and `ttl:19`, `:20`, `:21`.
+
+### Recall — `CoinFabrik/scout-audit` @ `7d92dc8`
+
+22 detector test cases. Judged per detector by whether the verdict
+*discriminates* between a vulnerable case and its remediated twin —
+firing on an unrelated unguarded function in the same crate is not
+detection, so the harness records which function was flagged.
+
+| Detector | Cases | Verdict |
+|---|---|---|
+| `set-contract-storage` | 4 vuln / 4 rem | **DISCRIMINATED** — 4/4 fire, 4/4 clean |
+| `unprotected-mapping-operation` | 2 vuln / 2 rem | **DISCRIMINATED** — 2/2 fire, 2/2 clean |
+| `missing-new-admin-auth` | 6 vuln / 4 rem | **NO SIGNAL** |
+
+`missing-new-admin-auth` deserves to be stated plainly rather than scored.
+EPIC flags `initialize` in **all ten** cases, vulnerable and remediated
+alike. `initialize` genuinely writes the admin key with no `require_auth`,
+so each of those findings is correct — but it is not the bug the detector
+is about, and the verdict is identical on both sides, so EPIC has zero
+discriminating power on this class.
+
+A naive pass/fail harness would have scored this 6 of 6 vulnerable cases
+"caught" and 4 remediated cases as "false positives". Both readings would
+be wrong: the 6 pass for the wrong reason and the 4 are true positives on
+a different function.
+
+The cause is leak #10: v0 records *which* address a `require_auth` call
+authorized (`GuardTarget`) but never checks it against the sink's own
+target, so `set_admin` authenticating the *old* admin while writing a
+*new* one reads as guarded. Closing this is what `EPIC-SOROBAN-002` is
+for, and it is deliberately out of scope here.
+
+### INCONCLUSIVE
+
+**None on either corpus** — all 39 precision findings and every recall
+finding are `Asserted`. The INCONCLUSIVE path is exercised only by
+fixtures, deliberately:
+
+| Fixture | Why |
+|---|---|
+| `soroban-second-hop-inconclusive` | auth would be two hops deep; only one hop is followed |
+| `soroban-helper-conditional-auth` | helper authenticates on only some paths |
+| `soroban-proof-unfollowable-binding` | a proof gates the write but what it attests to cannot be traced to the recipient |
