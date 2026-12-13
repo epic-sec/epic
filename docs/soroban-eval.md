@@ -417,3 +417,48 @@ transfers funds from a caller-supplied `funding_source` with no auth on
 that address — is genuinely unreachable by an attacker. It is still
 surfaced at INFO rather than suppressed, exactly because it would be a
 real fund-drain bug if that semantics ever changed.
+
+## Review finding #4, re-opened: verified, out of scope
+
+#4 (the storage-alias pass also matching reads) was recorded as **not
+reproduced** and dropped from Phase 2. While pinning the shape with a
+fixture during item (d), it did reproduce — the first test simply used the
+wrong half of the idiom.
+
+**It is real, for an untyped `let`:**
+
+```rust
+pub fn credit(env: Env, to: Address, amount: i128) {
+    let mut balances = env.storage().instance().get(&Symbol::new(&env, "b")).unwrap();
+    balances.set(to, amount);                                  // line 8  -- in memory only
+    env.storage().instance().set(&Symbol::new(&env, "b"), &balances);  // line 9 -- real write
+}
+```
+
+Measured: **two** Critical findings, at lines 8 and 9. Line 8 is the
+purely in-memory `Map::set` on a local, reported as an unauthenticated
+storage write. A genuine false positive, and
+read-into-local-then-write-back is a standard Soroban idiom.
+
+**Why the first probe missed it:** that one annotated the binding
+(`let mut balances: Map<Address, i128> = ..`). An annotated `let` is
+`syn::Pat::Type` wrapping `Pat::Ident`, and `epic_core`'s `convert_stmt`
+reads only `Pat::Ident` — so it names the binding `"destructured"`, the
+alias registers under that wrong name, and `balances.set(..)` is never
+matched. One bug masks the other. (The same `Pat::Type` omission was
+fixed inside `proof.rs` for item (c); `convert_stmt` itself is untouched,
+since it is shared with the Anchor pipeline.)
+
+Fixture `soroban-storage-read-into-local` pins the annotated case as it
+behaves today — 1 finding, the real write-back — so a future change to
+either the alias pass or `convert_stmt` cannot move it silently. The
+untyped variant is deliberately **not** fixed: #4 was dropped from this
+phase's scope.
+
+Two candidate fixes, both outside Phase 2:
+
+1. require the alias chain to be a storage *handle*
+   (`.storage().instance()` with no terminal `.get(..)`), not any chain
+   mentioning `.storage()`
+2. teach `convert_stmt` to unwrap `Pat::Type` — shared with the Anchor
+   pipeline, so it needs the sweep as its check

@@ -189,6 +189,21 @@ pub(crate) fn analyze_entrypoint(
             diagnostics.push(diag);
         }
     }
+
+    // (d) Dedupe by rule + function + location. `rule_id` is constant here
+    // and the function name is in the message, so the message+location key
+    // is that tuple.
+    //
+    // After the #3 line fix there are no duplicates left on the eval
+    // corpus: the seven "duplicate" groups recorded in leak #13 were
+    // distinct sinks collapsed onto one line, not repeated diagnostics. So
+    // this is a guard, and it still has one real case to catch -- a helper
+    // with several unguarded sinks of the same kind, whose `exposed_sinks`
+    // all surface at the same call-site line and are genuinely
+    // indistinguishable to a reader.
+    let mut seen: HashSet<(String, usize, String)> = HashSet::new();
+    diagnostics
+        .retain(|d| seen.insert((d.location.file.clone(), d.location.line, d.message.clone())));
     diagnostics
 }
 

@@ -258,3 +258,37 @@ fn test_proof_unfollowable_binding_is_inconclusive() {
     assert_eq!(f.len(), 1, "{f:#?}");
     assert_eq!(f[0].confidence, FactConfidence::Inconclusive, "{f:#?}");
 }
+
+/// Item (d): a helper with two unguarded writes of the same kind surfaces
+/// both at the same call-site line, with identical rule, function,
+/// location and message. Deduped to one.
+#[test]
+fn test_duplicate_exposed_sinks_are_deduped() {
+    let f = findings("soroban-dedupe-exposed-sinks");
+    assert_eq!(f.len(), 1, "{f:#?}");
+}
+
+/// Pins the type-annotated half of review finding #4. One real write-back,
+/// and the in-memory `balances.set(..)` is not reported -- because
+/// `convert_stmt` names a `Pat::Type` binding "destructured", so the
+/// storage alias never registers under `balances`. The untyped variant
+/// does produce a spurious finding and is recorded as a known false
+/// positive in docs/soroban-eval.md.
+#[test]
+fn test_storage_read_into_local_reports_only_the_writeback() {
+    let f = findings("soroban-storage-read-into-local");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    // Check which statement it landed on by source text, not a hardcoded
+    // line, so editing the fixture's comment cannot break this.
+    let src = std::fs::read_to_string(format!(
+        "{}/src/lib.rs",
+        fixture_path("soroban-storage-read-into-local")
+    ))
+    .unwrap();
+    let reported = src.lines().nth(f[0].location.line - 1).unwrap();
+    assert!(
+        reported.contains("env.storage()"),
+        "expected the real write-back, got line {}: {reported:?}",
+        f[0].location.line
+    );
+}
