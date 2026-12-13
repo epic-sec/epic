@@ -1,5 +1,8 @@
 # Soroban evaluation baseline
 
+**SOW baseline said 17 FP / 9 TP; corrected count after the line-number
+fix is 34 FP / 11 TP. All 34 cleared, all 11 kept.**
+
 Baseline for the Stellar Instaward Soroban work (EPIC-SOROBAN-001).
 Everything below was **re-measured from scratch** at the commit named
 here, not copied forward from the Round 2 write-up in
