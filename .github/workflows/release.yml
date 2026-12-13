@@ -35,7 +35,7 @@ jobs:
 
       - name: Build Release
         run: cargo build --release --target ${{ matrix.target }}
-        working-directory: crates/epic
+        working-directory: crates/epic-cli
 
       - name: Rename Artifact
         run: |

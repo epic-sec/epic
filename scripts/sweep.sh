@@ -20,7 +20,7 @@ MANIFEST="$REPO_ROOT/bench/corpus.toml"
 mkdir -p "$CORPUS_DIR" "$RAW_DIR" "$COVERAGE_DIR"
 
 echo "Building epic (release)..."
-cargo build --release --manifest-path "$REPO_ROOT/Cargo.toml" -p epic >/dev/null
+cargo build --release --manifest-path "$REPO_ROOT/Cargo.toml" -p epic-cli >/dev/null
 EPIC_BIN="$REPO_ROOT/target/release/epic"
 
 # Parses bench/corpus.toml's fixed [[protocol]] / name / repo / commit / role

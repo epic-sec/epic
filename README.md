@@ -63,7 +63,7 @@ cargo install epic
 ```bash
 git clone https://github.com/epic-sec/epic.git
 cd epic
-cargo install --path crates/epic
+cargo install --path crates/epic-cli
 ```
 
 Verify your installation:
@@ -197,7 +197,7 @@ Size      40 → 48 bytes (+8)
 WHY       Field inserted in the middle — every field after it shifts on disk.
 ```
 
-**This is a secondary feature, not the main thing this project does, and its accuracy validation currently does not run.** `crates/epic/tests/validation_harness.rs::test_historical_upgrades_harness` — which checks the diff engine's verdicts against real historical upgrade commits from Squads-v4, Marginfi, and Drift — is `#[ignore]`d in CI: it depends on local clones (`/Users/aksh/epic-test-repos/*`) that aren't vendored in this repo, so every case fails to load and the harness fails closed rather than validating anything. It can be run manually with those clones present via `cargo test -- --ignored test_historical_upgrades_harness`, but until it's made self-contained and turned back on in CI, treat `epic diff`'s accuracy as unverified rather than measured — unlike the audit engine above, which has a checked-in, reproducible scorecard.
+**This is a secondary feature, not the main thing this project does, and its accuracy validation currently does not run.** `crates/epic-solana/tests/validation_harness.rs::test_historical_upgrades_harness` — which checks the diff engine's verdicts against real historical upgrade commits from Squads-v4, Marginfi, and Drift — is `#[ignore]`d in CI: it depends on local clones (`/Users/aksh/epic-test-repos/*`) that aren't vendored in this repo, so every case fails to load and the harness fails closed rather than validating anything. It can be run manually with those clones present via `cargo test -- --ignored test_historical_upgrades_harness`, but until it's made self-contained and turned back on in CI, treat `epic diff`'s accuracy as unverified rather than measured — unlike the audit engine above, which has a checked-in, reproducible scorecard.
 
 ---
 

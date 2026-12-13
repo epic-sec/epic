@@ -1,7 +1,7 @@
 # EPIC Rules Reference
 
 The rules below are the ones actually wired up in `register_standard_rules`
-(`crates/epic/src/rules/mod.rs`) — this list is sourced from that function
+(`crates/epic-solana/src/rules/mod.rs`) — this list is sourced from that function
 directly, not from the set of rule source files on disk (see note at the
 bottom).
 
@@ -59,8 +59,8 @@ bottom).
 
 ## Dead rule files, not registered
 
-`EPIC-SEC-009` (`TokenMintRule`, `crates/epic/src/rules/epic_sec_009.rs`) and
-`EPIC-SEC-010` (`VaultAuthorityRule`, `crates/epic/src/rules/epic_sec_010.rs`)
+`EPIC-SEC-009` (`TokenMintRule`, `crates/epic-solana/src/rules/epic_sec_009.rs`) and
+`EPIC-SEC-010` (`VaultAuthorityRule`, `crates/epic-solana/src/rules/epic_sec_010.rs`)
 still exist as source files but are commented out in
 `register_standard_rules` — superseded by `EPIC-SEC-TOKEN`, which covers the
 same mint/authority-constraint ground in one rule. They do not run and do not

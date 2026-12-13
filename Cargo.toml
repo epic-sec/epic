@@ -1,14 +1,15 @@
 [workspace]
 members = [
-    "crates/epic",
-    "crates/epic-ir"
+    "crates/epic-core",
+    "crates/epic-solana",
+    "crates/epic-soroban",
+    "crates/epic-cli",
 ]
 resolver = "2"
 
 [workspace.package]
 version = "0.4.0"
 edition = "2021"
-description = "Semantic static analysis engine for Solana Anchor protocols."
 license = "MIT"
 repository = "https://github.com/epic-sec/epic"
 authors = ["EPIC Contributors"]

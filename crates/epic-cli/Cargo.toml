@@ -1,0 +1,35 @@
+[package]
+name = "epic-cli"
+description = "Semantic static analysis engine for Solana Anchor and Stellar Soroban protocols."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme.workspace = true
+
+[[bin]]
+name = "epic"
+path = "src/main.rs"
+
+[dependencies]
+epic-core = { version = "0.4.0", path = "../epic-core" }
+epic-solana = { version = "0.4.0", path = "../epic-solana" }
+epic-soroban = { version = "0.4.0", path = "../epic-soroban" }
+serde_json = "1.0"
+walkdir = "2.5"
+anyhow = "1.0"
+clap = { version = "4.4", features = ["derive"] }
+colored = "2.0"
+indicatif = "0.17"
+
+# NOTE: cargo ignores profiles on non-root packages, so this block has never
+# taken effect (see docs/soroban-eval.md, "Deferred / TODO" #2). Carried here
+# verbatim so the refactor changes nothing; moving it to the workspace root
+# would enable LTO and panic=abort for the first time and needs its own commit.
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+panic = "abort"
+strip = true

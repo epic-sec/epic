@@ -230,7 +230,8 @@ Belongs with Deliverable 1's output work, not the refactor.
 
 ### 2. `[profile.release]` has never been applied
 
-The block lives in `crates/epic/Cargo.toml`, and cargo ignores profiles
+The block lives in `crates/epic-cli/Cargo.toml` (`crates/epic/Cargo.toml`
+before the crate split), and cargo ignores profiles
 declared on a non-root workspace package — it prints
 `warning: profiles for the non root package will be ignored` on every
 build, which is easy to scroll past.

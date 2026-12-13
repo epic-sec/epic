@@ -184,29 +184,55 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "34aa73646ffb006b8f5147f3dc182bd4bcb190227ce861fc4a4844bf8e3cb2c0"
 
 [[package]]
-name = "epic"
+name = "epic-cli"
 version = "0.4.0"
 dependencies = [
  "anyhow",
  "clap",
  "colored",
- "epic-ir",
- "hex",
+ "epic-core",
+ "epic-solana",
+ "epic-soroban",
  "indicatif",
+ "serde_json",
+ "walkdir",
+]
+
+[[package]]
+name = "epic-core"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
  "proc-macro2",
  "quote",
  "serde",
  "serde_json",
+ "syn",
+]
+
+[[package]]
+name = "epic-solana"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "epic-core",
+ "hex",
+ "proc-macro2",
+ "quote",
+ "serde",
  "sha2",
  "syn",
  "walkdir",
 ]
 
 [[package]]
-name = "epic-ir"
+name = "epic-soroban"
 version = "0.4.0"
 dependencies = [
- "serde",
+ "epic-core",
+ "proc-macro2",
+ "syn",
+ "walkdir",
 ]
 
 [[package]]
