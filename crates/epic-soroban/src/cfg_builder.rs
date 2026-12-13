@@ -40,6 +40,15 @@ pub(crate) struct SorobanCfgBuilder {
     /// walking the converted `CFGNode.statements`.
     pub helper_call_sites: Vec<(usize, String, usize)>,
     helper_names: HashSet<String>,
+    /// CFG nodes holding an `if` whose condition is a cryptographic proof
+    /// comparison and at least one of whose branches aborts -- so passing
+    /// the node implies the proof matched. Fed into the same
+    /// avoid-set dominance check `require_auth` uses (item (c)).
+    pub proof_gate_sites: Vec<usize>,
+    /// `(crypto-derived locals, storage-read locals)`, when proof-shaped
+    /// code was found in this body. `None` means ordinary code, and the
+    /// gate check is skipped entirely.
+    proof_locals: Option<(HashSet<String>, HashSet<String>)>,
     next_id: usize,
 }
 
@@ -60,8 +69,14 @@ impl SorobanCfgBuilder {
             abort_nodes: HashSet::new(),
             helper_call_sites: Vec::new(),
             helper_names,
+            proof_gate_sites: Vec::new(),
+            proof_locals: None,
             next_id: 1,
         }
+    }
+
+    pub fn set_proof_locals(&mut self, crypto: HashSet<String>, storage_read: HashSet<String>) {
+        self.proof_locals = Some((crypto, storage_read));
     }
 
     fn scan_helper_calls(&mut self, node: usize, expr: &syn::Expr) {
@@ -234,6 +249,16 @@ impl SorobanCfgBuilder {
             self.add_edge(else_end, merge_id);
             any_branch_continues = true;
         }
+        // A proof comparison whose failing branch aborts gates everything
+        // after it: execution only continues when the proof matched.
+        if let Some((crypto, storage_read)) = &self.proof_locals {
+            if crate::proof::cond_is_proof(&expr_if.cond, crypto, storage_read)
+                && (self.abort_nodes.contains(&then_end) || self.abort_nodes.contains(&else_end))
+            {
+                self.proof_gate_sites.push(current);
+            }
+        }
+
         if !any_branch_continues {
             // Both branches already exited, so nothing links to merge_id.
             // Left unmarked it is a predecessor-less node that

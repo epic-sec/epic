@@ -16,6 +16,7 @@
 
 mod analysis;
 mod cfg_builder;
+mod proof;
 
 use epic_core::findings::RuleDiagnostic;
 use std::collections::{HashMap, HashSet};

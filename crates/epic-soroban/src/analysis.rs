@@ -69,7 +69,17 @@ pub(crate) fn analyze_entrypoint(
     let symbol_table = build_symbol_table(ep);
     let helper_names = helper_index.names();
 
+    // Item (c): proof-based authorization. Read from raw syn, since the
+    // leaf is built with a struct literal the IR cannot represent.
+    let proof_ctx = crate::proof::analyze(&ep.stmts);
+
     let mut builder = SorobanCfgBuilder::new(helper_names.clone());
+    if !proof_ctx.is_empty() {
+        builder.set_proof_locals(
+            proof_ctx.crypto_locals.clone(),
+            proof_ctx.storage_read_locals.clone(),
+        );
+    }
     let end = builder.compile(&ep.stmts, 0);
     if !builder.graph.exit_nodes.contains(&end) {
         builder.graph.exit_nodes.push(end);
@@ -136,14 +146,44 @@ pub(crate) fn analyze_entrypoint(
 
     let mut diagnostics = Vec::new();
     for sink in &sinks {
+        // A proof gate authorizes this sink only if it also *binds* it --
+        // the sink must name a value that fed the attested leaf. Gating
+        // alone would let `if stored == computed` launder an arbitrary
+        // transfer, so a gate that binds nothing is deliberately left out
+        // of the guard set and the finding still stands.
+        //
+        // ponytail: clones the guard sets per sink. Both are a handful of
+        // node ids; switch to a per-sink overlay if a function ever has
+        // enough sinks for this to matter.
+        let mut confirmed = confirmed_auth.clone();
+        let mut sink_uncertain = uncertain.clone();
+        let mut sink_reasons = uncertain_reasons.clone();
+        if !builder.proof_gate_sites.is_empty() {
+            if proof_ctx.unfollowable || proof_ctx.attested.is_empty() {
+                // The gate exists but what it attests to could not be
+                // followed. Never a guess in either direction.
+                for &gate in &builder.proof_gate_sites {
+                    sink_uncertain.insert(gate);
+                    sink_reasons.insert(
+                        gate,
+                        "a cryptographic proof check gates this write, but the value it attests to could not be followed to the write's own arguments -- cannot confirm the write is bound to the proof".to_string(),
+                    );
+                }
+            } else if proof_ctx.binds(sink.line) {
+                for &gate in &builder.proof_gate_sites {
+                    confirmed.insert(gate);
+                }
+            }
+        }
+
         if let Some(diag) = check_sink(
             ep,
             graph,
             sink,
             &auth_calls,
-            &confirmed_auth,
-            &uncertain,
-            &uncertain_reasons,
+            &confirmed,
+            &sink_uncertain,
+            &sink_reasons,
             &normal_exits,
         ) {
             diagnostics.push(diag);

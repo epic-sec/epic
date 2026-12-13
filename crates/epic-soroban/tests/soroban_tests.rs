@@ -219,3 +219,42 @@ fn test_constructor_is_deploy_time_info() {
     assert_eq!(ordinary.len(), 1, "{f:#?}");
     assert_eq!(ordinary[0].severity, RuleSeverity::Critical, "{f:#?}");
 }
+
+/// Item (c) / leak #12, positive case: a Merkle-proof claim gates the
+/// transfer and binds the recipient, so it is authorized without any
+/// `require_auth`.
+#[test]
+fn test_proof_gated_and_bound_is_clean() {
+    let f = findings("soroban-proof-gated-and-bound");
+    assert!(f.is_empty(), "{f:#?}");
+}
+
+/// Item (c), negative case: gating without binding must still fire. The
+/// proof is valid but the funds go to `caller`, whom it attests nothing
+/// about. `amount` is attested, which is why the binding test looks at the
+/// recipient argument specifically.
+#[test]
+fn test_proof_gated_but_not_bound_still_flags() {
+    let f = findings("soroban-proof-gated-not-bound");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(f[0].confidence, FactConfidence::Asserted, "{f:#?}");
+}
+
+/// Item (c), negative case: a proof comparison whose failing branch does
+/// not abort gates nothing, so the write is still reachable unguarded.
+#[test]
+fn test_proof_without_abort_still_flags() {
+    let f = findings("soroban-proof-no-abort");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(f[0].confidence, FactConfidence::Asserted, "{f:#?}");
+}
+
+/// Item (c), inconclusive case: when the attested value cannot be followed
+/// to any identifier, whether the recipient is bound is unanswerable --
+/// INCONCLUSIVE, never a guess in either direction.
+#[test]
+fn test_proof_unfollowable_binding_is_inconclusive() {
+    let f = findings("soroban-proof-unfollowable-binding");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(f[0].confidence, FactConfidence::Inconclusive, "{f:#?}");
+}
