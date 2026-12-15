@@ -575,7 +575,10 @@
     "severity": "Medium",
     "target_symbol": 0,
     "witness": {
-      "check": null,
+      "check": {
+        "line": 58,
+        "text": "require_auth at line 58 is on a different address, not on `new_admin`"
+      },
       "path": [
         {
           "label": "node 0",
@@ -867,7 +870,10 @@
     "severity": "Medium",
     "target_symbol": 0,
     "witness": {
-      "check": null,
+      "check": {
+        "line": 67,
+        "text": "require_auth at line 67 is on `admin`, not on `new_admin`"
+      },
       "path": [
         {
           "label": "node 0",

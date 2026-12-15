@@ -6,6 +6,21 @@ All notable changes to the EPIC project will be documented in this file. This pr
 
 ## [Unreleased]
 
+### Fixed
+*   **Soroban witnesses name the check that was found.** A `require_auth`
+    that exists but does not guard the write on every path is now
+    recorded as the finding's `witness.check`, as the Witness type
+    documents. 001 records the nearest one; 002 records the one on the
+    other address. Before, `check` was always `null`, so the human report
+    said "no signer check found in this function" even when one existed.
+    The report now prints, for example, "require_auth at line 14 does not
+    guard this write on every path". JSON consumers see the new non-null
+    `check`.
+*   The human report's footer was the old "Know your upgrade before
+    mainnet." tagline. It now reads `EPIC v<version> ·
+    github.com/epic-sec/epic`. "No signer check found" became "no
+    authorization check found".
+
 ## [0.5.0] - 2026-12-15
 
 Soroban release: EPIC-SOROBAN-001 hardened to 0 false positives on the

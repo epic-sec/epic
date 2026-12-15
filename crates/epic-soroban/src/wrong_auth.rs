@@ -39,7 +39,7 @@ use crate::cfg_builder::{CallPath, HelperCallSite, SorobanCfgBuilder};
 use crate::{pat_ident_name, syn_root_ident, Helper, HelperIndex, SorobanEntrypoint};
 use epic_core::ast::{ExpressionKind, ExpressionNode};
 use epic_core::cfg::{ControlFlowGraph, FactConfidence, SymbolId};
-use epic_core::findings::{FindingLocation, RuleDiagnostic, RuleSeverity, Witness};
+use epic_core::findings::{FindingLocation, RuleDiagnostic, RuleSeverity, Witness, WitnessCheck};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use syn::visit::Visit;
 
@@ -503,18 +503,41 @@ pub(crate) fn analyze_entrypoint(
         } else {
             None
         };
+        let nearest_other = auths
+            .iter()
+            .filter(|a| a.subject.as_deref().map(|s| root(&aliases, s)) != Some(w.param))
+            .min_by_key(|a| a.line.abs_diff(w.line));
+        // The check that was found, and why it does not count: it
+        // authorizes someone else.
+        let check = WitnessCheck {
+            line: nearest_other.map_or(w.line, |a| a.line),
+            text: match nearest_other {
+                Some(a) if !a.address_text.contains("<expr>") => format!(
+                    "require_auth at line {} is on `{}`, not on `{}`",
+                    a.line, a.address_text, w.param
+                ),
+                Some(a) => format!(
+                    "require_auth at line {} is on a different address, not on `{}`",
+                    a.line, w.param
+                ),
+                None => format!(
+                    "the authorization on this path is of a different address, not `{}`",
+                    w.param
+                ),
+            },
+        };
         let (confidence, witness): (FactConfidence, Option<Witness>) = match (&reason, strict) {
             (None, Some((to_sink, to_exit))) => (
                 FactConfidence::Asserted,
-                Some(witness(graph, &to_sink, &to_exit)),
+                Some(Witness {
+                    check: Some(check),
+                    ..witness(graph, &to_sink, &to_exit)
+                }),
             ),
             _ => (FactConfidence::Inconclusive, None),
         };
 
-        let other = auths
-            .iter()
-            .filter(|a| a.subject.as_deref().map(|s| root(&aliases, s)) != Some(w.param))
-            .min_by_key(|a| a.line.abs_diff(w.line))
+        let other = nearest_other
             .map(|a| {
                 // The IR has no form for a plain call, so an authorizer
                 // like `Self::admin(env)` renders with `<expr>` in it.

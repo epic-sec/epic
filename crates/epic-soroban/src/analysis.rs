@@ -12,7 +12,9 @@ use super::{HelperIndex, SorobanEntrypoint};
 use epic_core::ast::{ExpressionKind, ExpressionNode, StatementKind, StatementNode};
 use epic_core::cfg::{ControlFlowGraph, FactConfidence, SymbolId};
 use epic_core::dominance::DominanceChecker;
-use epic_core::findings::{FindingLocation, RuleDiagnostic, RuleSeverity, Witness, WitnessStep};
+use epic_core::findings::{
+    FindingLocation, RuleDiagnostic, RuleSeverity, Witness, WitnessCheck, WitnessStep,
+};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 pub(crate) const RULE_ID: &str = "EPIC-SOROBAN-001";
@@ -273,8 +275,19 @@ fn check_sink(
         })
         .unwrap_or_default();
 
-    let witness =
-        witness_path.map(|(entry_path, exit_path)| witness(graph, &entry_path, &exit_path));
+    // `Witness.check` is "the non-dominating check that was found". A
+    // `require_auth` that exists but sits off the bypassing path is exactly
+    // that; leaving it `None` told readers no check existed at all.
+    let witness = witness_path.map(|(entry_path, exit_path)| Witness {
+        check: nearest_auth.map(|a| WitnessCheck {
+            line: a.line,
+            text: format!(
+                "require_auth at line {} does not guard this write on every path",
+                a.line
+            ),
+        }),
+        ..witness(graph, &entry_path, &exit_path)
+    });
 
     // A `__constructor` sink is not a bypass: the host runs it once at
     // deployment and it is never callable afterward (leak #15). Reported,

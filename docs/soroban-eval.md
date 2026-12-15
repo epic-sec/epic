@@ -143,7 +143,7 @@ network access for the first clone. Measured on Darwin arm64.
 
 ```bash
 git clone git@github.com:epic-sec/epic.git && cd epic
-git checkout soroban-v0           # or the v0.5.0 tag once cut
+git checkout v0.5.0               # the digests below are the v0.5.0 tag's
 cargo test --workspace            # 173 passed, 1 ignored
 scripts/sweep.sh                  # Solana regression guard: Total 248
 scripts/soroban-eval.sh           # clones + pins both Soroban corpora
@@ -159,6 +159,14 @@ soroban-001       baf189b209e3bdf060db8f72eacc253a43548db80d043dddb665ba8c8a464f
 soroban-002       d363f49c44be5481229c93aba576efede7bc4715f163cde1e054a6ceb8f5ecd5
 scout-recall      c5fd659a63d31ca6efd1e136e5ddb8c6daa915a47106e0ce78c76976f1a3fbe1
 ```
+
+**After v0.5.0, on `soroban-v0` (for v0.5.1):** `soroban-002` becomes
+`083fbaddbbd45a4e5e9ed112e3b56f0ffae490e80ef0d31c0370f1ad32f43bd6`. The
+only change is that each finding's `witness.check` now names the
+`require_auth` that was found but does not guard the write: here, the
+one on the outgoing admin. Same 2 findings at the same lines with the
+same messages. The other three digests are unchanged, because none of
+the 11 001 TPs has a `require_auth` anywhere in its function.
 
 `soroban-001` is identical to its value at the end of Deliverable 1: the
 D1 review fixes, 002 and the grant exclusion changed no 001 output on the

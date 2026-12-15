@@ -47,7 +47,16 @@ pub fn print_section_header(title: &str) {
 
 pub fn print_footer() {
     println!("\n{}", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".dimmed());
-    println!("{}", "Know your upgrade before mainnet.".dimmed().italic());
+    println!(
+        "{}",
+        concat!(
+            "EPIC v",
+            env!("CARGO_PKG_VERSION"),
+            " · github.com/epic-sec/epic"
+        )
+        .dimmed()
+        .italic()
+    );
 }
 
 pub fn print_success(message: &str) {
@@ -152,7 +161,9 @@ pub fn print_diagnostics_report(path: &str, diagnostics: &[RuleDiagnostic], inco
                     }
                     None => {
                         println!();
-                        println!("        Check found at:  no signer check found in this function");
+                        println!(
+                            "        Check found at:  no authorization check found in this function"
+                        );
                     }
                 }
             }
