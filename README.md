@@ -21,7 +21,7 @@ That lets EPIC answer a question a text-matching linter can't: not just *"does a
 
 When `EPIC-SEC-002` (signer verification) reports a finding, it doesn't just assert a bypass — it attaches a **witness**: the concrete control-flow path from function entry to the flagged write, and, when a check exists at all, where it sits relative to that path. SARIF output carries this as a real `codeFlows` entry, not text appended to a message.
 
-**Current state:** v0.5.0, `cargo install epic`, 10 Solana rules plus 2 Soroban rules (`EPIC-SOROBAN-001`, `EPIC-SOROBAN-002`), 248 findings across a pinned 5-protocol production sweep (Marginfi, Mango-v4, Orca Whirlpools, Squads-mpl, Marinade), deterministically reproducible end to end via `bench/corpus.toml` + `scripts/sweep.sh`, and a vendored, pinned, publicly checked-in scorecard against the `coral-xyz/sealevel-attacks` benchmark (4 of 11 vulnerability classes caught — see [Benchmarks](#benchmarks) below, false negatives and coverage gaps included, not just the wins).
+**Current state:** v0.5.0, installed from git (crates.io publishing comes later), 10 Solana rules plus 2 Soroban rules (`EPIC-SOROBAN-001`, `EPIC-SOROBAN-002`), 248 findings across a pinned 5-protocol production sweep (Marginfi, Mango-v4, Orca Whirlpools, Squads-mpl, Marinade), deterministically reproducible end to end via `bench/corpus.toml` + `scripts/sweep.sh`, and a vendored, pinned, publicly checked-in scorecard against the `coral-xyz/sealevel-attacks` benchmark (4 of 11 vulnerability classes caught — see [Benchmarks](#benchmarks) below, false negatives and coverage gaps included, not just the wins).
 
 ---
 
@@ -53,11 +53,15 @@ EPIC-SEC-002 [CRITICAL] programs/vault/src/lib.rs:41
 
 ## Installation
 
-Install the EPIC CLI via Cargo:
+Install the EPIC CLI via Cargo, from the tagged release on GitHub:
 
 ```bash
-cargo install epic
+cargo install --git https://github.com/epic-sec/epic --tag v0.5.0 epic-cli
 ```
+
+EPIC is not on crates.io yet; publishing there comes in a later release.
+Prebuilt binaries for Linux, macOS and Windows are attached to each
+GitHub release.
 
 **Build from source (alternative):**
 ```bash
@@ -150,7 +154,7 @@ Soroban contracts, as two rules:
 | Rule | Severity | Flags |
 |---|---|---|
 | [`EPIC-SOROBAN-001`](docs/rules/EPIC-SOROBAN-001.md) | Critical | a state write or token transfer reachable on a path that never calls `require_auth` / `require_auth_for_args` |
-| [`EPIC-SOROBAN-002`](docs/rules/EPIC-SOROBAN-002.md) | Medium | an admin/owner slot replaced by an address that never authorized, while only a different address did |
+| [`EPIC-SOROBAN-002`](docs/rules/EPIC-SOROBAN-002.md) | Medium | an admin slot (admin, owner, governance, authority) replaced by an address that never authorized, while only a different address did |
 
 ```bash
 epic soroban-audit ./my-contract

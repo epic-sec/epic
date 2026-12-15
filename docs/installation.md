@@ -2,11 +2,11 @@
 
 The EPIC Semantic Engine is now a standalone Rust binary, providing massive performance improvements and stronger static analysis guarantees for Solana Anchor programs.
 
-## Option 1: Install from crates.io (Recommended)
-You can install EPIC directly using Cargo:
+## Option 1: Install with Cargo from GitHub (Recommended)
 ```bash
-cargo install epic
+cargo install --git https://github.com/epic-sec/epic --tag v0.5.0 epic-cli
 ```
+EPIC is not on crates.io yet; publishing there comes in a later release.
 
 ## Option 2: Pre-compiled Binaries
 You can download the pre-compiled binaries from the GitHub Releases page.
@@ -22,7 +22,7 @@ Extract the binary and place it in your `$PATH`.
 ```bash
 git clone https://github.com/epic-sec/epic.git
 cd epic
-cargo install --path crates/epic
+cargo install --path crates/epic-cli
 ```
 
 ## Verifying Installation
