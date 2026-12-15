@@ -12,6 +12,12 @@
 //! - the address is an entrypoint parameter typed `Address`/`&Address`,
 //!   stored as the *value* of a storage `.set`. A key alone is not a role
 //!   assignment: crediting `to`'s balance needs no consent from `to`.
+//! - the slot written is an admin/owner slot: its key names `admin` or
+//!   `owner` (`DataKey::Admin`, `DataKey::NewOwner`, `const OWNER`,
+//!   `Symbol::new(&env, "admin")`). A third-party role grant -- the admin
+//!   installing a minter -- changes someone else's role, not the
+//!   authorizer's, and is not reported. A key that cannot be read makes the
+//!   finding INCONCLUSIVE.
 //! - followed through `let` aliases (`let c: Address = new_admin.clone()`)
 //!   and one hop into a same-crate helper (free fn or `Self::f`) that
 //!   stores or authorizes the parameter it was handed.
@@ -28,6 +34,7 @@ use crate::analysis::{
 };
 use crate::cfg_builder::{CallPath, HelperCallSite, SorobanCfgBuilder};
 use crate::{pat_ident_name, syn_root_ident, Helper, HelperIndex, SorobanEntrypoint};
+use epic_core::ast::{ExpressionKind, ExpressionNode};
 use epic_core::cfg::{ControlFlowGraph, FactConfidence, SymbolId};
 use epic_core::findings::{FindingLocation, RuleDiagnostic, RuleSeverity, Witness};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -134,14 +141,95 @@ fn bypass(
     Some((to_sink, to_exit))
 }
 
+/// Which kind of slot a storage key names.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum KeyRole {
+    /// Some other slot: a balance, a minter, a config.
+    Other,
+    /// Not readable here (an inline macro, a tuple key, ..).
+    Unknown,
+    /// An admin/owner slot.
+    Role,
+}
+
+/// ponytail: a name match on the key, not a model of which slot holds
+/// whose authority. It is what separates `set_admin` from `set_minter`
+/// when the outgoing holder is read through a helper (`read_administrator`)
+/// and written through another (`write_administrator`). Upgrade to
+/// tracking the key the authorizer was read from if a role is ever named
+/// otherwise in practice (`Gov`, `Authority`).
+fn names_role(word: &str) -> bool {
+    let w = word.to_ascii_lowercase();
+    w.contains("admin") || w.contains("owner")
+}
+
+/// Classifies a key: its own path's last segment (`DataKey::Admin`,
+/// `OWNER`), a variant constructor (`DataKey::Owner(x)`, by the variant,
+/// not its argument), a string literal argument (`Symbol::new(&env,
+/// "admin")`), or -- for a local -- what it was bound to.
+fn key_role(key: &ExpressionNode, key_lets: &HashMap<String, &syn::Expr>) -> KeyRole {
+    let yes = |b: bool| if b { KeyRole::Role } else { KeyRole::Other };
+    match &key.kind {
+        ExpressionKind::Reference { expression, .. } | ExpressionKind::Dereference(expression) => {
+            key_role(expression, key_lets)
+        }
+        ExpressionKind::Identifier(name) => match key_lets.get(name) {
+            Some(init) => syn_key_role(init),
+            None => yes(names_role(name.rsplit("::").next().unwrap_or(name))),
+        },
+        ExpressionKind::Literal(l) => yes(names_role(l)),
+        ExpressionKind::MethodCall {
+            method, arguments, ..
+        } => yes(names_role(method.rsplit("::").next().unwrap_or(method))
+            || arguments
+                .iter()
+                .any(|a| matches!(&a.kind, ExpressionKind::Literal(l) if names_role(l)))),
+        _ => KeyRole::Unknown,
+    }
+}
+
+/// `key_role` on the raw tree, for a key bound to a local.
+fn syn_key_role(expr: &syn::Expr) -> KeyRole {
+    let yes = |b: bool| if b { KeyRole::Role } else { KeyRole::Other };
+    let last = |p: &syn::Path| {
+        p.segments
+            .last()
+            .is_some_and(|s| names_role(&s.ident.to_string()))
+    };
+    let lit = |e: &syn::Expr| matches!(e, syn::Expr::Lit(l) if matches!(&l.lit, syn::Lit::Str(s) if names_role(&s.value())));
+    match expr {
+        syn::Expr::Reference(r) => syn_key_role(&r.expr),
+        syn::Expr::Paren(p) => syn_key_role(&p.expr),
+        syn::Expr::Path(p) => yes(last(&p.path)),
+        syn::Expr::Lit(_) => yes(lit(expr)),
+        syn::Expr::Call(c) => {
+            yes(matches!(&*c.func, syn::Expr::Path(p) if last(&p.path)) || c.args.iter().any(lit))
+        }
+        syn::Expr::Macro(m) => yes(names_role(&m.mac.tokens.to_string())),
+        _ => KeyRole::Unknown,
+    }
+}
+
+/// Top-level `let NAME = <init>;` in a body, for resolving a local key.
+fn let_inits(stmts: &[syn::Stmt]) -> HashMap<String, &syn::Expr> {
+    stmts
+        .iter()
+        .filter_map(|s| match s {
+            syn::Stmt::Local(l) => Some((pat_ident_name(&l.pat)?, &*l.init.as_ref()?.expr)),
+            _ => None,
+        })
+        .collect()
+}
+
 /// What a one-hop helper does with each of its parameters.
 struct Summary {
     /// Every completing path through it authorizes something.
     guards: bool,
     /// Per parameter: every completing path authorizes it.
     authorizes: Vec<bool>,
-    /// Per parameter: some completing path stores it unauthorized.
-    writes: Vec<bool>,
+    /// Per parameter: some completing path stores it unauthorized, and the
+    /// most role-like slot it lands in.
+    writes: Vec<Option<KeyRole>>,
     /// Per parameter: its authorization cannot be judged here -- it is
     /// handed one hop further, or authorized where the CFG cannot place it.
     uncertain: Vec<bool>,
@@ -155,6 +243,7 @@ fn summarize(h: &Helper, free_names: &HashSet<String>) -> Summary {
     let aliases = alias_roots(&h.stmts);
     let raw = raw_auth_counts(&h.stmts, &aliases);
     let (auths, sinks) = scan_nodes(graph);
+    let key_lets = let_inits(&h.stmts);
     // A helper that never completes authorizes nothing and exposes nothing.
     let always = |avoid: &HashSet<usize>| {
         !exits.is_empty() && reach_any_avoiding(graph, avoid, graph.entry_node, &exits).is_none()
@@ -170,17 +259,27 @@ fn summarize(h: &Helper, free_names: &HashSet<String>) -> Summary {
     for p in &h.params {
         let Some(p) = p.as_deref() else {
             s.authorizes.push(false);
-            s.writes.push(false);
+            s.writes.push(None);
             s.uncertain.push(false);
             continue;
         };
         let p_auth = auth_nodes_for(&auths, &aliases, p);
         s.authorizes.push(always(&p_auth));
-        s.writes.push(sinks.iter().any(|k| {
-            k.kind == SinkKind::StorageSet
-                && k.value.as_deref().map(|v| root(&aliases, v)) == Some(p)
-                && bypass(graph, &p_auth, k.node, &exits).is_some()
-        }));
+        s.writes.push(
+            sinks
+                .iter()
+                .filter(|k| {
+                    k.kind == SinkKind::StorageSet
+                        && k.value.as_deref().map(|v| root(&aliases, v)) == Some(p)
+                        && bypass(graph, &p_auth, k.node, &exits).is_some()
+                })
+                .map(|k| {
+                    k.key
+                        .as_ref()
+                        .map_or(KeyRole::Unknown, |key| key_role(key, &key_lets))
+                })
+                .max(),
+        );
         let passed_on = b
             .calls
             .iter()
@@ -197,6 +296,7 @@ struct Write<'a> {
     line: usize,
     param: &'a str,
     kind: SinkKind,
+    role: KeyRole,
     via: Option<String>,
 }
 
@@ -219,6 +319,7 @@ pub(crate) fn analyze_entrypoint(
     let aliases = alias_roots(&ep.stmts);
     let raw = raw_auth_counts(&ep.stmts, &aliases);
     let (auths, sinks) = scan_nodes(graph);
+    let key_lets = let_inits(&ep.stmts);
     let param_of = |name: &str| -> Option<&str> {
         let r = root(&aliases, name);
         ep.address_params
@@ -239,6 +340,10 @@ pub(crate) fn analyze_entrypoint(
                 line: s.line,
                 param: param_of(s.value.as_deref()?)?,
                 kind: s.kind,
+                role: s
+                    .key
+                    .as_ref()
+                    .map_or(KeyRole::Unknown, |k| key_role(k, &key_lets)),
                 via: None,
             })
         })
@@ -274,12 +379,13 @@ pub(crate) fn analyze_entrypoint(
             };
             let could_authorize = match summary {
                 Some(s) => {
-                    if s.writes.get(i) == Some(&true) {
+                    if let Some(Some(role)) = s.writes.get(i) {
                         writes.push(Write {
                             node: *node,
                             line: *line,
                             param,
                             kind: SinkKind::StorageSet,
+                            role: *role,
                             via: Some(name.clone()),
                         });
                     }
@@ -310,7 +416,8 @@ pub(crate) fn analyze_entrypoint(
     let mut seen: HashSet<(usize, &str)> = HashSet::new();
     let mut diagnostics = Vec::new();
     for w in &writes {
-        if !seen.insert((w.line, w.param)) {
+        // A third-party grant: the authorizer's own slot is untouched.
+        if w.role == KeyRole::Other || !seen.insert((w.line, w.param)) {
             continue;
         }
         // No authorization of anyone on some route: 001's finding.
@@ -329,7 +436,9 @@ pub(crate) fn analyze_entrypoint(
         let unplaced =
             raw.get(w.param).copied().unwrap_or(0) > auth_count_for(&auths, &aliases, w.param);
 
-        let reason = if unplaced {
+        let reason = if w.role == KeyRole::Unknown {
+            Some(format!("the storage key `{}` is written to could not be read, so whether this replaces an admin/owner slot or grants a third-party role cannot be told", w.param))
+        } else if unplaced {
             Some(format!("`{}.require_auth()` appears where the CFG cannot place it (a closure or loop body), so whether it always runs cannot be confirmed", w.param))
         } else if strict.is_none() {
             doubts.and_then(|d| d.values().next().cloned())

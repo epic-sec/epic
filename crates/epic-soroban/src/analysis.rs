@@ -41,6 +41,8 @@ pub(crate) struct Sink {
     /// For a `.set(key, value)`, the local `value` is just another name
     /// for, if any -- what EPIC-SOROBAN-002 checks was authorized.
     pub value: Option<String>,
+    /// For a `.set(key, ..)`, the key expression -- which slot is written.
+    pub key: Option<ExpressionNode>,
 }
 
 pub(crate) struct AuthCall {
@@ -135,6 +137,7 @@ pub(crate) fn analyze_entrypoint(
                         line: *line,
                         kind,
                         value: None,
+                        key: None,
                     });
                 }
             }
@@ -513,16 +516,20 @@ fn walk_expr_for_sites(
                 } else {
                     SinkKind::StorageRemove
                 };
-                let value = if kind == SinkKind::StorageSet {
-                    arguments.get(1).and_then(root_ident)
+                let (value, key) = if kind == SinkKind::StorageSet {
+                    (
+                        arguments.get(1).and_then(root_ident),
+                        arguments.first().cloned(),
+                    )
                 } else {
-                    None
+                    (None, None)
                 };
                 sinks.push(Sink {
                     node,
                     line,
                     kind,
                     value,
+                    key,
                 });
             }
         } else if method == "transfer" {
@@ -531,6 +538,7 @@ fn walk_expr_for_sites(
                 line,
                 kind: SinkKind::Transfer,
                 value: None,
+                key: None,
             });
         }
         walk_expr_for_sites(object, node, line, storage_aliases, auth_calls, sinks);

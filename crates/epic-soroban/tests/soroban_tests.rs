@@ -559,3 +559,24 @@ fn test_002_constant_branch() {
     assert_eq!(f.len(), 1, "{f:#?}");
     assert!(f[0].message.contains("`dead_auth`"), "{f:#?}");
 }
+
+/// A third-party role grant (the admin installs a minter) is not a
+/// wrong-address write: the authorizer's own role does not change.
+#[test]
+fn test_002_role_grant_is_not_flagged() {
+    let f = findings_002("soroban-002-role-grant");
+    assert!(f.is_empty(), "{f:#?}");
+}
+
+/// Replacing the owner slot itself, keyed through a `const`, is flagged.
+#[test]
+fn test_002_self_replacement_flags() {
+    assert_one_002("soroban-002-self-replacement", FactConfidence::Asserted);
+}
+
+/// A key the IR cannot read (an inline macro) makes the slot unknown:
+/// INCONCLUSIVE, not a guess either way.
+#[test]
+fn test_002_unreadable_key_is_inconclusive() {
+    assert_one_002("soroban-002-unreadable-key", FactConfidence::Inconclusive);
+}
