@@ -24,14 +24,31 @@ use std::collections::HashSet;
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 
+#[derive(Clone)]
 pub(crate) struct HelperCallSite {
     pub node: usize,
+    /// The callee's last path segment.
     pub name: String,
     pub line: usize,
     /// The call may not run even when its node does: it sits right of
     /// `&&`/`||`, inside a closure, an `if`/`match` arm or a loop body.
     /// Its sinks are still exposed, but it can never confirm auth.
     pub conditional: bool,
+    /// How the callee was named, which decides the index it resolves in.
+    pub path: CallPath,
+    /// Per argument, the local it is just another name for (`&x`,
+    /// `x.clone()`), if any.
+    pub args: Vec<Option<String>>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum CallPath {
+    /// `f(..)` / `module::f(..)`: a free fn.
+    Free,
+    /// `Self::f(..)`: an associated fn of this contract.
+    SelfAssoc,
+    /// `Type::f(..)`: an associated fn of some type, often external.
+    TypeAssoc,
 }
 
 pub(crate) struct SorobanCfgBuilder {
@@ -49,6 +66,11 @@ pub(crate) struct SorobanCfgBuilder {
     /// shared IR -- so this can only be found by scanning raw syn, not by
     /// walking the converted `CFGNode.statements`.
     pub helper_call_sites: Vec<HelperCallSite>,
+    /// Every function-shaped call (callee's last segment is snake_case, so
+    /// not a tuple-struct or variant constructor), helper or not, with its
+    /// arguments. EPIC-SOROBAN-002 needs to know where an address is
+    /// handed to code that might authorize or store it.
+    pub calls: Vec<HelperCallSite>,
     helper_names: HashSet<String>,
     /// CFG nodes holding an `if` whose condition is a cryptographic proof
     /// comparison and at least one of whose branches aborts -- so passing
@@ -78,6 +100,7 @@ impl SorobanCfgBuilder {
             graph,
             abort_nodes: HashSet::new(),
             helper_call_sites: Vec::new(),
+            calls: Vec::new(),
             helper_names,
             proof_gate_sites: Vec::new(),
             proof_locals: None,
@@ -90,23 +113,14 @@ impl SorobanCfgBuilder {
     }
 
     fn scan_helper_calls(&mut self, node: usize, expr: &syn::Expr) {
-        if self.helper_names.is_empty() {
-            return;
-        }
         let mut visitor = HelperCallVisitor {
+            node,
             helper_names: &self.helper_names,
-            found: Vec::new(),
+            helper_sites: &mut self.helper_call_sites,
+            calls: &mut self.calls,
             conditional: 0,
         };
         visitor.visit_expr(expr);
-        for (name, line, conditional) in visitor.found {
-            self.helper_call_sites.push(HelperCallSite {
-                node,
-                name,
-                line,
-                conditional,
-            });
-        }
     }
 
     /// Helper calls also appear in statement positions `scan_helper_calls`
@@ -218,16 +232,30 @@ impl SorobanCfgBuilder {
         let merge_id = self.new_node();
 
         self.scan_helper_calls(current, &expr_if.cond);
-        let cond = convert_expr(&expr_if.cond);
-        self.graph.edges.push(CFGEdge {
-            from: current,
-            to: then_id,
-            condition: Some(cond),
-            ir_condition: None,
-            is_early_return: false,
-            line: None,
-        });
-        self.add_edge(current, else_id);
+        // `if true` / `if false`: the dead branch is still compiled (so what
+        // it contains stays visible) but gets no edge, so nothing in it can
+        // count as having run.
+        let literal = match &*expr_if.cond {
+            syn::Expr::Lit(syn::ExprLit {
+                lit: syn::Lit::Bool(b),
+                ..
+            }) => Some(b.value),
+            _ => None,
+        };
+        if literal != Some(false) {
+            let cond = convert_expr(&expr_if.cond);
+            self.graph.edges.push(CFGEdge {
+                from: current,
+                to: then_id,
+                condition: Some(cond),
+                ir_condition: None,
+                is_early_return: false,
+                line: None,
+            });
+        }
+        if literal != Some(true) {
+            self.add_edge(current, else_id);
+        }
 
         let then_end = self.compile(&expr_if.then_branch.stmts, then_id);
         let else_end = match &expr_if.else_branch {
@@ -396,9 +424,10 @@ fn is_abort_macro(mac: &syn::Macro) -> bool {
 /// name in `helper_names`, anywhere in the visited subtree (`Visit`
 /// recurses through `?`, references, parens, nested calls, etc. for free).
 struct HelperCallVisitor<'a> {
+    node: usize,
     helper_names: &'a HashSet<String>,
-    /// `(name, line, conditional)`
-    found: Vec<(String, usize, bool)>,
+    helper_sites: &'a mut Vec<HelperCallSite>,
+    calls: &'a mut Vec<HelperCallSite>,
     /// Depth of enclosing positions that may not run: the right side of
     /// `&&`/`||`, a closure body, an `if`/`match` arm, a loop body.
     conditional: usize,
@@ -421,12 +450,27 @@ impl<'ast> Visit<'ast> for HelperCallVisitor<'_> {
         // shape. `is_free_fn_path` keeps that from reaching across into
         // associated functions, which `HelperIndex` does not contain.
         if let syn::Expr::Path(p) = &*call.func {
-            if is_free_fn_path(&p.path) {
-                if let Some(name) = p.path.segments.last().map(|s| s.ident.to_string()) {
-                    if self.helper_names.contains(&name) {
-                        self.found
-                            .push((name, call.span().start().line, self.conditional > 0));
-                    }
+            if let Some(name) = p.path.segments.last().map(|s| s.ident.to_string()) {
+                let path = if is_free_fn_path(&p.path) {
+                    CallPath::Free
+                } else if p.path.segments.first().is_some_and(|s| s.ident == "Self") {
+                    CallPath::SelfAssoc
+                } else {
+                    CallPath::TypeAssoc
+                };
+                let site = HelperCallSite {
+                    node: self.node,
+                    line: call.span().start().line,
+                    conditional: self.conditional > 0,
+                    path,
+                    args: call.args.iter().map(crate::syn_root_ident).collect(),
+                    name,
+                };
+                if path == CallPath::Free && self.helper_names.contains(&site.name) {
+                    self.helper_sites.push(site.clone());
+                }
+                if !site.name.starts_with(|c: char| c.is_uppercase()) {
+                    self.calls.push(site);
                 }
             }
         }

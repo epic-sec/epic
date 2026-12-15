@@ -5,8 +5,21 @@ fn fixture_path(name: &str) -> String {
     format!("{}/tests/fixtures/{}", env!("CARGO_MANIFEST_DIR"), name)
 }
 
-fn findings(name: &str) -> Vec<epic_core::findings::RuleDiagnostic> {
+fn rule_findings(name: &str, rule: &str) -> Vec<epic_core::findings::RuleDiagnostic> {
     run_soroban_audit(&fixture_path(name))
+        .into_iter()
+        .filter(|d| d.rule_id == rule)
+        .collect()
+}
+
+/// EPIC-SOROBAN-001 findings only: several 001 fixtures (`set-admin-fixed`
+/// among them) are, correctly, 002's wrong-address shape too.
+fn findings(name: &str) -> Vec<epic_core::findings::RuleDiagnostic> {
+    rule_findings(name, "EPIC-SOROBAN-001")
+}
+
+fn findings_002(name: &str) -> Vec<epic_core::findings::RuleDiagnostic> {
+    rule_findings(name, "EPIC-SOROBAN-002")
 }
 
 #[test]
@@ -339,7 +352,7 @@ fn test_parse_failure_is_reported_as_partial() {
 /// as partial, or the signal is worthless.
 #[test]
 fn test_clean_crate_is_not_partial() {
-    let report = epic_soroban::audit(&fixture_path("soroban-set-admin-fixed"));
+    let report = epic_soroban::audit(&fixture_path("soroban-002-both-authorized"));
     assert!(report.findings.is_empty(), "{:#?}", report.findings);
     assert!(report.entrypoints > 0);
     assert!(report.parse_failures.is_empty());
@@ -464,4 +477,85 @@ fn test_src_module_named_target_is_analyzed() {
     let _ = std::fs::remove_dir_all(&tmp);
     assert_eq!(report.entrypoints, 1, "{:#?}", report.findings);
     assert_eq!(report.findings.len(), 1, "{:#?}", report.findings);
+}
+
+// ---- EPIC-SOROBAN-002: authorization on the wrong address ----
+
+fn assert_one_002(name: &str, confidence: FactConfidence) {
+    let f = findings_002(name);
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(f[0].confidence, confidence, "{f:#?}");
+    if confidence == FactConfidence::Asserted {
+        let w = f[0]
+            .witness
+            .as_ref()
+            .expect("Asserted 002 carries a witness");
+        assert!(!w.path.is_empty(), "{f:#?}");
+    }
+}
+
+#[test]
+fn test_002_old_admin_only_flags() {
+    assert_one_002("soroban-002-old-admin-only", FactConfidence::Asserted);
+    assert!(findings("soroban-002-old-admin-only").is_empty());
+}
+
+#[test]
+fn test_002_alias_written_flags() {
+    assert_one_002("soroban-002-alias-written", FactConfidence::Asserted);
+}
+
+#[test]
+fn test_002_helper_writes_param_flags() {
+    assert_one_002("soroban-002-helper-writes-param", FactConfidence::Asserted);
+    let f = findings_002("soroban-002-helper-writes-param");
+    assert!(f[0].message.contains("through `write_admin`"), "{f:#?}");
+}
+
+#[test]
+fn test_002_conditional_new_auth_flags() {
+    assert_one_002("soroban-002-conditional-new-auth", FactConfidence::Asserted);
+}
+
+#[test]
+fn test_002_both_authorized_is_clean() {
+    let f = run_soroban_audit(&fixture_path("soroban-002-both-authorized"));
+    assert!(f.is_empty(), "{f:#?}");
+}
+
+#[test]
+fn test_002_alias_authorized_is_clean() {
+    let f = run_soroban_audit(&fixture_path("soroban-002-alias-authorized"));
+    assert!(f.is_empty(), "{f:#?}");
+}
+
+#[test]
+fn test_002_assoc_helper_authorizes_is_clean() {
+    let f = run_soroban_audit(&fixture_path("soroban-002-assoc-helper-authorizes"));
+    assert!(f.is_empty(), "{f:#?}");
+}
+
+/// Storing the address that authorized is not a wrong-address write, and a
+/// write with no auth at all is 001's alone.
+#[test]
+fn test_002_stores_authorizer_and_defers_to_001() {
+    let f = run_soroban_audit(&fixture_path("soroban-002-stores-authorizer"));
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(f[0].rule_id, "EPIC-SOROBAN-001", "{f:#?}");
+    assert!(f[0].message.contains("`unguarded`"), "{f:#?}");
+}
+
+#[test]
+fn test_002_closure_auth_is_inconclusive() {
+    assert_one_002(
+        "soroban-002-closure-auth-inconclusive",
+        FactConfidence::Inconclusive,
+    );
+}
+
+#[test]
+fn test_002_constant_branch() {
+    let f = findings_002("soroban-002-constant-branch");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert!(f[0].message.contains("`dead_auth`"), "{f:#?}");
 }

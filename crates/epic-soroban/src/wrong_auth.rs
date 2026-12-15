@@ -1,0 +1,400 @@
+//! EPIC-SOROBAN-002: authorization on the wrong address.
+//!
+//! EPIC-SOROBAN-001 asks whether *any* `require_auth` guards a write. This
+//! asks whether the *right* one does. A caller-supplied `Address` stored
+//! into contract state must itself authorize, or the role it is installed
+//! into changes hands without its holder ever proving control of it. The
+//! canonical shape is `set_admin` authorizing the outgoing admin but never
+//! `new_admin` (scout-audit's `missing-new-admin-auth`): one typo or one
+//! wrong paste and admin control is gone for good.
+//!
+//! Scope, deliberately narrow:
+//! - the address is an entrypoint parameter typed `Address`/`&Address`,
+//!   stored as the *value* of a storage `.set`. A key alone is not a role
+//!   assignment: crediting `to`'s balance needs no consent from `to`.
+//! - followed through `let` aliases (`let c: Address = new_admin.clone()`)
+//!   and one hop into a same-crate helper (free fn or `Self::f`) that
+//!   stores or authorizes the parameter it was handed.
+//! - reported only when *some* other authorization guards the write. With
+//!   none at all it is 001's finding, and is not reported twice.
+//!
+//! An authorization of the address that the CFG cannot place -- inside a
+//! closure or loop body, or in a call that could not be followed -- makes
+//! the finding INCONCLUSIVE, never a guess in either direction.
+
+use crate::analysis::{
+    find_bypassing_path_avoiding_set, finish, normal_exits, reach_any_avoiding, scan_nodes,
+    witness, AuthCall, SinkKind,
+};
+use crate::cfg_builder::{CallPath, HelperCallSite, SorobanCfgBuilder};
+use crate::{pat_ident_name, syn_root_ident, Helper, HelperIndex, SorobanEntrypoint};
+use epic_core::cfg::{ControlFlowGraph, FactConfidence, SymbolId};
+use epic_core::findings::{FindingLocation, RuleDiagnostic, RuleSeverity, Witness};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use syn::visit::Visit;
+
+pub(crate) const RULE_ID: &str = "EPIC-SOROBAN-002";
+
+/// `let` aliases, each resolved to the name at the end of its chain:
+/// `let a = b.clone(); let c = &a;` maps both `a` and `c` to `b`.
+///
+/// ponytail: flow-insensitive and name-keyed, so a later shadowing `let`
+/// rebinds the name for the whole body. Upgrade to per-statement scopes if
+/// shadowed address parameters turn up in practice.
+fn alias_roots(stmts: &[syn::Stmt]) -> HashMap<String, String> {
+    struct V(HashMap<String, String>);
+    impl<'ast> Visit<'ast> for V {
+        fn visit_local(&mut self, l: &'ast syn::Local) {
+            if let (Some(name), Some(init)) = (pat_ident_name(&l.pat), &l.init) {
+                if let Some(src) = syn_root_ident(&init.expr) {
+                    let root = self.0.get(&src).cloned().unwrap_or(src);
+                    if root != name {
+                        self.0.insert(name, root);
+                    }
+                }
+            }
+            syn::visit::visit_local(self, l);
+        }
+    }
+    let mut v = V(HashMap::new());
+    for s in stmts {
+        v.visit_stmt(s);
+    }
+    v.0
+}
+
+fn root<'a>(aliases: &'a HashMap<String, String>, name: &'a str) -> &'a str {
+    aliases.get(name).map_or(name, String::as_str)
+}
+
+/// Every `x.require_auth()`/`.require_auth_for_args(..)` in the raw body,
+/// counted per root name -- closures and loop bodies included, which the
+/// CFG scan does not see. More here than in the CFG means an authorization
+/// exists somewhere its reachability cannot be judged.
+fn raw_auth_counts(
+    stmts: &[syn::Stmt],
+    aliases: &HashMap<String, String>,
+) -> HashMap<String, usize> {
+    struct V<'a> {
+        aliases: &'a HashMap<String, String>,
+        counts: HashMap<String, usize>,
+    }
+    impl<'ast> Visit<'ast> for V<'_> {
+        fn visit_expr_method_call(&mut self, m: &'ast syn::ExprMethodCall) {
+            if m.method == "require_auth" || m.method == "require_auth_for_args" {
+                if let Some(r) = syn_root_ident(&m.receiver) {
+                    *self
+                        .counts
+                        .entry(root(self.aliases, &r).to_string())
+                        .or_default() += 1;
+                }
+            }
+            syn::visit::visit_expr_method_call(self, m);
+        }
+    }
+    let mut v = V {
+        aliases,
+        counts: HashMap::new(),
+    };
+    for s in stmts {
+        v.visit_stmt(s);
+    }
+    v.counts
+}
+
+/// How many `require_auth` calls the CFG scan placed on `who`.
+fn auth_count_for(auths: &[AuthCall], aliases: &HashMap<String, String>, who: &str) -> usize {
+    auths
+        .iter()
+        .filter(|a| a.subject.as_deref().map(|s| root(aliases, s)) == Some(who))
+        .count()
+}
+
+fn auth_nodes_for(
+    auths: &[AuthCall],
+    aliases: &HashMap<String, String>,
+    who: &str,
+) -> HashSet<usize> {
+    auths
+        .iter()
+        .filter(|a| a.subject.as_deref().map(|s| root(aliases, s)) == Some(who))
+        .map(|a| a.node)
+        .collect()
+}
+
+/// Is there an entry -> `sink` -> normal-exit route avoiding `avoid`?
+fn bypass(
+    graph: &ControlFlowGraph,
+    avoid: &HashSet<usize>,
+    sink: usize,
+    exits: &[usize],
+) -> Option<(Vec<usize>, Vec<usize>)> {
+    let to_sink = find_bypassing_path_avoiding_set(graph, avoid, sink)?;
+    let to_exit = reach_any_avoiding(graph, avoid, sink, exits)?;
+    Some((to_sink, to_exit))
+}
+
+/// What a one-hop helper does with each of its parameters.
+struct Summary {
+    /// Every completing path through it authorizes something.
+    guards: bool,
+    /// Per parameter: every completing path authorizes it.
+    authorizes: Vec<bool>,
+    /// Per parameter: some completing path stores it unauthorized.
+    writes: Vec<bool>,
+    /// Per parameter: its authorization cannot be judged here -- it is
+    /// handed one hop further, or authorized where the CFG cannot place it.
+    uncertain: Vec<bool>,
+}
+
+fn summarize(h: &Helper, free_names: &HashSet<String>) -> Summary {
+    let mut b = SorobanCfgBuilder::new(free_names.clone());
+    finish(&mut b, &h.stmts);
+    let graph = &b.graph;
+    let exits = normal_exits(&b);
+    let aliases = alias_roots(&h.stmts);
+    let raw = raw_auth_counts(&h.stmts, &aliases);
+    let (auths, sinks) = scan_nodes(graph);
+    // A helper that never completes authorizes nothing and exposes nothing.
+    let always = |avoid: &HashSet<usize>| {
+        !exits.is_empty() && reach_any_avoiding(graph, avoid, graph.entry_node, &exits).is_none()
+    };
+
+    let all_auth: HashSet<usize> = auths.iter().map(|a| a.node).collect();
+    let mut s = Summary {
+        guards: always(&all_auth),
+        authorizes: Vec::new(),
+        writes: Vec::new(),
+        uncertain: Vec::new(),
+    };
+    for p in &h.params {
+        let Some(p) = p.as_deref() else {
+            s.authorizes.push(false);
+            s.writes.push(false);
+            s.uncertain.push(false);
+            continue;
+        };
+        let p_auth = auth_nodes_for(&auths, &aliases, p);
+        s.authorizes.push(always(&p_auth));
+        s.writes.push(sinks.iter().any(|k| {
+            k.kind == SinkKind::StorageSet
+                && k.value.as_deref().map(|v| root(&aliases, v)) == Some(p)
+                && bypass(graph, &p_auth, k.node, &exits).is_some()
+        }));
+        let passed_on = b
+            .calls
+            .iter()
+            .any(|c| c.args.iter().flatten().any(|a| root(&aliases, a) == p));
+        let unplaced = raw.get(p).copied().unwrap_or(0) > auth_count_for(&auths, &aliases, p);
+        s.uncertain.push(passed_on || unplaced);
+    }
+    s
+}
+
+/// A storage write of an address parameter, direct or through a helper.
+struct Write<'a> {
+    node: usize,
+    line: usize,
+    param: &'a str,
+    kind: SinkKind,
+    via: Option<String>,
+}
+
+pub(crate) fn analyze_entrypoint(
+    ep: &SorobanEntrypoint,
+    free: &HelperIndex,
+    assoc: &HelperIndex,
+) -> Vec<RuleDiagnostic> {
+    // `__constructor` runs once at deployment (leak #15); its writes are
+    // 001's deploy-time INFO, not a role change anyone can trigger later.
+    if ep.is_constructor || ep.address_params.is_empty() {
+        return Vec::new();
+    }
+    let free_names = free.names();
+    let assoc_names = assoc.names();
+    let mut b = SorobanCfgBuilder::new(free_names.clone());
+    finish(&mut b, &ep.stmts);
+    let graph = &b.graph;
+    let exits = normal_exits(&b);
+    let aliases = alias_roots(&ep.stmts);
+    let raw = raw_auth_counts(&ep.stmts, &aliases);
+    let (auths, sinks) = scan_nodes(graph);
+    let param_of = |name: &str| -> Option<&str> {
+        let r = root(&aliases, name);
+        ep.address_params
+            .iter()
+            .find(|p| *p == r)
+            .map(String::as_str)
+    };
+
+    let mut any_auth: HashSet<usize> = auths.iter().map(|a| a.node).collect();
+    let mut p_auth: HashMap<&str, HashSet<usize>> = HashMap::new();
+    let mut uncertain: HashMap<&str, BTreeMap<usize, String>> = HashMap::new();
+    let mut writes: Vec<Write> = sinks
+        .iter()
+        .filter(|s| s.kind == SinkKind::StorageSet)
+        .filter_map(|s| {
+            Some(Write {
+                node: s.node,
+                line: s.line,
+                param: param_of(s.value.as_deref()?)?,
+                kind: s.kind,
+                via: None,
+            })
+        })
+        .collect();
+
+    let mut summaries: HashMap<(CallPath, &str), Option<Summary>> = HashMap::new();
+    for site in &b.calls {
+        let HelperCallSite {
+            node,
+            line,
+            name,
+            path,
+            conditional,
+            args,
+        } = site;
+        let helper = match path {
+            CallPath::Free => free.resolve(name),
+            CallPath::SelfAssoc => assoc.resolve(name),
+            // `Type::f` names some type; binding it to a same-named fn of
+            // this contract by bare name would be a guess.
+            CallPath::TypeAssoc => None,
+        };
+        let summary = summaries
+            .entry((*path, name.as_str()))
+            .or_insert_with(|| helper.map(|h| summarize(h, &free_names)))
+            .as_ref();
+        if !conditional && summary.is_some_and(|s| s.guards) {
+            any_auth.insert(*node);
+        }
+        for (i, arg) in args.iter().enumerate() {
+            let Some(param) = arg.as_deref().and_then(param_of) else {
+                continue;
+            };
+            let could_authorize = match summary {
+                Some(s) => {
+                    if s.writes.get(i) == Some(&true) {
+                        writes.push(Write {
+                            node: *node,
+                            line: *line,
+                            param,
+                            kind: SinkKind::StorageSet,
+                            via: Some(name.clone()),
+                        });
+                    }
+                    if s.authorizes.get(i) == Some(&true) && !conditional {
+                        p_auth.entry(param).or_default().insert(*node);
+                        any_auth.insert(*node);
+                        false
+                    } else {
+                        s.authorizes.get(i) == Some(&true) || s.uncertain.get(i) == Some(&true)
+                    }
+                }
+                None => match path {
+                    CallPath::Free | CallPath::SelfAssoc => true,
+                    // Only worth doubting if this crate has an associated
+                    // fn of that name at all.
+                    CallPath::TypeAssoc => assoc_names.contains(name),
+                },
+            };
+            if could_authorize {
+                uncertain.entry(param).or_default().insert(
+                    *node,
+                    format!("`{param}` is passed to `{name}` at line {line}, which could not be followed to confirm whether it always authorizes it"),
+                );
+            }
+        }
+    }
+
+    let mut seen: HashSet<(usize, &str)> = HashSet::new();
+    let mut diagnostics = Vec::new();
+    for w in &writes {
+        if !seen.insert((w.line, w.param)) {
+            continue;
+        }
+        // No authorization of anyone on some route: 001's finding.
+        if bypass(graph, &any_auth, w.node, &exits).is_some() {
+            continue;
+        }
+        let mut own = auth_nodes_for(&auths, &aliases, w.param);
+        own.extend(p_auth.get(w.param).into_iter().flatten());
+        if bypass(graph, &own, w.node, &exits).is_none() {
+            continue;
+        }
+        let doubts = uncertain.get(w.param);
+        let mut avoid = own.clone();
+        avoid.extend(doubts.into_iter().flat_map(|d| d.keys()));
+        let strict = bypass(graph, &avoid, w.node, &exits);
+        let unplaced =
+            raw.get(w.param).copied().unwrap_or(0) > auth_count_for(&auths, &aliases, w.param);
+
+        let reason = if unplaced {
+            Some(format!("`{}.require_auth()` appears where the CFG cannot place it (a closure or loop body), so whether it always runs cannot be confirmed", w.param))
+        } else if strict.is_none() {
+            doubts.and_then(|d| d.values().next().cloned())
+        } else {
+            None
+        };
+        let (confidence, witness): (FactConfidence, Option<Witness>) = match (&reason, strict) {
+            (None, Some((to_sink, to_exit))) => (
+                FactConfidence::Asserted,
+                Some(witness(graph, &to_sink, &to_exit)),
+            ),
+            _ => (FactConfidence::Inconclusive, None),
+        };
+
+        let other = auths
+            .iter()
+            .filter(|a| a.subject.as_deref().map(|s| root(&aliases, s)) != Some(w.param))
+            .min_by_key(|a| a.line.abs_diff(w.line))
+            .map(|a| {
+                // The IR has no form for a plain call, so an authorizer
+                // like `Self::admin(env)` renders with `<expr>` in it.
+                if a.address_text.contains("<expr>") {
+                    format!(
+                        "the `require_auth` guarding it (line {}) is on a different address",
+                        a.line
+                    )
+                } else {
+                    format!(
+                        "the `require_auth` guarding it is on `{}` (line {})",
+                        a.address_text, a.line
+                    )
+                }
+            })
+            .unwrap_or_else(|| {
+                "the only authorization guarding it is of a different address".to_string()
+            });
+        let via = w
+            .via
+            .as_ref()
+            .map(|h| format!(" through `{h}`"))
+            .unwrap_or_default();
+        let suffix = reason
+            .map(|r| format!(" INCONCLUSIVE: {r}."))
+            .unwrap_or_default();
+        diagnostics.push(RuleDiagnostic {
+            rule_id: RULE_ID.to_string(),
+            severity: RuleSeverity::Medium,
+            message: format!(
+                "{} in `{}` stores caller-supplied address `{}`{via}, but `{}` never authorizes on this path: {other}. The role or record it lands in changes hands without the new holder proving control of it.{suffix}",
+                w.kind.label(),
+                ep.name,
+                w.param,
+                w.param,
+            ),
+            location: FindingLocation {
+                file: ep.file_path.clone(),
+                line: w.line,
+                column: 0,
+                node_id: w.node,
+                statement_index: None,
+            },
+            confidence,
+            target_symbol: SymbolId(0),
+            witness,
+        });
+    }
+    diagnostics
+}

@@ -10,7 +10,7 @@
 use super::cfg_builder::SorobanCfgBuilder;
 use super::{HelperIndex, SorobanEntrypoint};
 use epic_core::ast::{ExpressionKind, ExpressionNode, StatementKind, StatementNode};
-use epic_core::cfg::{ControlFlowGraph, FactConfidence, GuardTarget, SSAVersionId, SymbolId};
+use epic_core::cfg::{ControlFlowGraph, FactConfidence, SymbolId};
 use epic_core::dominance::DominanceChecker;
 use epic_core::findings::{FindingLocation, RuleDiagnostic, RuleSeverity, Witness, WitnessStep};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -18,14 +18,14 @@ use std::collections::{HashMap, HashSet, VecDeque};
 pub(crate) const RULE_ID: &str = "EPIC-SOROBAN-001";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum SinkKind {
+pub(crate) enum SinkKind {
     StorageSet,
     StorageRemove,
     Transfer,
 }
 
 impl SinkKind {
-    fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> &'static str {
         match self {
             SinkKind::StorageSet => "storage write (.set)",
             SinkKind::StorageRemove => "storage write (.remove)",
@@ -34,22 +34,24 @@ impl SinkKind {
     }
 }
 
-struct Sink {
-    node: usize,
-    line: usize,
-    kind: SinkKind,
+pub(crate) struct Sink {
+    pub node: usize,
+    pub line: usize,
+    pub kind: SinkKind,
+    /// For a `.set(key, value)`, the local `value` is just another name
+    /// for, if any -- what EPIC-SOROBAN-002 checks was authorized.
+    pub value: Option<String>,
 }
 
-struct AuthCall {
-    node: usize,
-    line: usize,
-    /// Recorded per the review's point 5 (Account(sym) for params,
-    /// Variable(ssa) for locals) -- not yet consumed by v0's bypass logic,
-    /// which doesn't check *which* address was authorized, only that some
-    /// require_auth call exists on the path. Kept for a v1 that does.
-    #[allow(dead_code)]
-    target: GuardTarget,
-    address_text: String,
+pub(crate) struct AuthCall {
+    pub node: usize,
+    pub line: usize,
+    /// The local the authorized address is just another name for
+    /// (`admin`, `&admin`, `admin.clone()`), if any. EPIC-SOROBAN-001 only
+    /// asks whether *some* `require_auth` is on the path; 002 asks which
+    /// address it was.
+    pub subject: Option<String>,
+    pub address_text: String,
 }
 
 /// One hop's worth of resolution for a helper call site: whether calling it
@@ -66,7 +68,6 @@ pub(crate) fn analyze_entrypoint(
     ep: &SorobanEntrypoint,
     helper_index: &HelperIndex,
 ) -> Vec<RuleDiagnostic> {
-    let symbol_table = build_symbol_table(ep);
     let helper_names = helper_index.names();
 
     // Item (c): proof-based authorization. Read from raw syn, since the
@@ -80,13 +81,10 @@ pub(crate) fn analyze_entrypoint(
             proof_ctx.storage_read_locals.clone(),
         );
     }
-    let end = builder.compile(&ep.stmts, 0);
-    if !builder.graph.exit_nodes.contains(&end) {
-        builder.graph.exit_nodes.push(end);
-    }
+    finish(&mut builder, &ep.stmts);
     let graph = &builder.graph;
 
-    let (auth_calls, mut sinks) = scan_nodes(graph, &symbol_table);
+    let (auth_calls, mut sinks) = scan_nodes(graph);
     let mut confirmed_auth: HashSet<usize> = auth_calls.iter().map(|a| a.node).collect();
     let mut uncertain: HashSet<usize> = HashSet::new();
     let mut uncertain_reasons: HashMap<usize, String> = HashMap::new();
@@ -106,8 +104,8 @@ pub(crate) fn analyze_entrypoint(
                     ),
                 );
             }
-            Some(stmts) => {
-                let report = analyze_helper(stmts, &helper_names);
+            Some(helper) => {
+                let report = analyze_helper(&helper.stmts, &helper_names);
                 match report.result {
                     _ if site.conditional => {}
                     HelperAuthResult::AlwaysGuards => {
@@ -136,18 +134,14 @@ pub(crate) fn analyze_entrypoint(
                         node: *node,
                         line: *line,
                         kind,
+                        value: None,
                     });
                 }
             }
         }
     }
 
-    let normal_exits: Vec<usize> = graph
-        .exit_nodes
-        .iter()
-        .copied()
-        .filter(|n| !builder.abort_nodes.contains(n))
-        .collect();
+    let normal_exits = normal_exits(&builder);
 
     let mut diagnostics = Vec::new();
     for sink in &sinks {
@@ -276,25 +270,8 @@ fn check_sink(
         })
         .unwrap_or_default();
 
-    let witness = witness_path.map(|(entry_path, exit_path)| {
-        let mut steps: Vec<WitnessStep> = entry_path
-            .iter()
-            .map(|&n| WitnessStep {
-                line: node_line(graph, n).unwrap_or(0),
-                label: format!("node {n}"),
-            })
-            .collect();
-        for &n in exit_path.iter().skip(1) {
-            steps.push(WitnessStep {
-                line: node_line(graph, n).unwrap_or(0),
-                label: format!("node {n}"),
-            });
-        }
-        Witness {
-            check: None,
-            path: steps,
-        }
-    });
+    let witness =
+        witness_path.map(|(entry_path, exit_path)| witness(graph, &entry_path, &exit_path));
 
     // A `__constructor` sink is not a bypass: the host runs it once at
     // deployment and it is never callable afterward (leak #15). Reported,
@@ -338,6 +315,42 @@ fn check_sink(
     })
 }
 
+/// The concrete entry -> sink -> normal-exit route, one step per CFG node.
+pub(crate) fn witness(
+    graph: &ControlFlowGraph,
+    entry_path: &[usize],
+    exit_path: &[usize],
+) -> Witness {
+    let path = entry_path
+        .iter()
+        .chain(exit_path.iter().skip(1))
+        .map(|&n| WitnessStep {
+            line: node_line(graph, n).unwrap_or(0),
+            label: format!("node {n}"),
+        })
+        .collect();
+    Witness { check: None, path }
+}
+
+/// Compiles a body and registers its fall-through end as an exit.
+pub(crate) fn finish(builder: &mut SorobanCfgBuilder, stmts: &[syn::Stmt]) {
+    let end = builder.compile(stmts, 0);
+    if !builder.graph.exit_nodes.contains(&end) {
+        builder.graph.exit_nodes.push(end);
+    }
+}
+
+/// Exits that complete the invocation (not a panic or `Err` return).
+pub(crate) fn normal_exits(builder: &SorobanCfgBuilder) -> Vec<usize> {
+    builder
+        .graph
+        .exit_nodes
+        .iter()
+        .copied()
+        .filter(|n| !builder.abort_nodes.contains(n))
+        .collect()
+}
+
 fn node_line(graph: &ControlFlowGraph, node: usize) -> Option<usize> {
     graph
         .nodes
@@ -362,7 +375,6 @@ struct HelperReport {
 }
 
 fn analyze_helper(stmts: &[syn::Stmt], helper_names: &HashSet<String>) -> HelperReport {
-    let symbol_table = build_symbol_table_from_stmts(stmts, &[]);
     // Passing the real helper-name set here (not an empty one) is what lets
     // `builder.helper_call_sites` below actually *detect* a further
     // same-crate call this function makes -- caught by fixture (i): with an
@@ -373,20 +385,11 @@ fn analyze_helper(stmts: &[syn::Stmt], helper_names: &HashSet<String>) -> Helper
     // *not resolving* these further calls (no recursive analyze_helper
     // call below), not by hiding that they exist.
     let mut builder = SorobanCfgBuilder::new(helper_names.clone());
-    let end = builder.compile(stmts, 0);
-    if !builder.graph.exit_nodes.contains(&end) {
-        builder.graph.exit_nodes.push(end);
-    }
+    finish(&mut builder, stmts);
     let graph = &builder.graph;
-    let (auth_calls, sinks) = scan_nodes(graph, &symbol_table);
+    let (auth_calls, sinks) = scan_nodes(graph);
     let auth_nodes: HashSet<usize> = auth_calls.iter().map(|a| a.node).collect();
-
-    let normal_exits: Vec<usize> = graph
-        .exit_nodes
-        .iter()
-        .copied()
-        .filter(|n| !builder.abort_nodes.contains(n))
-        .collect();
+    let normal_exits = normal_exits(&builder);
 
     if normal_exits.is_empty() {
         // Never completes normally -- vacuously not a guard, and nothing
@@ -424,10 +427,7 @@ fn analyze_helper(stmts: &[syn::Stmt], helper_names: &HashSet<String>) -> Helper
     }
 }
 
-fn scan_nodes(
-    graph: &ControlFlowGraph,
-    symbol_table: &HashMap<String, (SymbolId, bool)>,
-) -> (Vec<AuthCall>, Vec<Sink>) {
+pub(crate) fn scan_nodes(graph: &ControlFlowGraph) -> (Vec<AuthCall>, Vec<Sink>) {
     let mut auth_calls = Vec::new();
     let mut sinks = Vec::new();
 
@@ -476,7 +476,6 @@ fn scan_nodes(
                 expr,
                 *node_id,
                 stmt.line_number,
-                symbol_table,
                 &storage_aliases,
                 &mut auth_calls,
                 &mut sinks,
@@ -486,12 +485,10 @@ fn scan_nodes(
     (auth_calls, sinks)
 }
 
-#[allow(clippy::too_many_arguments)]
 fn walk_expr_for_sites(
     expr: &ExpressionNode,
     node: usize,
     line: usize,
-    symbol_table: &HashMap<String, (SymbolId, bool)>,
     storage_aliases: &HashSet<String>,
     auth_calls: &mut Vec<AuthCall>,
     sinks: &mut Vec<Sink>,
@@ -503,12 +500,11 @@ fn walk_expr_for_sites(
     } = &expr.kind
     {
         if method == "require_auth" || method == "require_auth_for_args" {
-            let (target, text) = resolve_address_target(object, symbol_table);
             auth_calls.push(AuthCall {
                 node,
                 line,
-                target,
-                address_text: text,
+                subject: root_ident(object),
+                address_text: render(object),
             });
         } else if method == "set" || method == "remove" {
             if is_storage_handle(object, storage_aliases) {
@@ -517,98 +513,49 @@ fn walk_expr_for_sites(
                 } else {
                     SinkKind::StorageRemove
                 };
-                sinks.push(Sink { node, line, kind });
+                let value = if kind == SinkKind::StorageSet {
+                    arguments.get(1).and_then(root_ident)
+                } else {
+                    None
+                };
+                sinks.push(Sink {
+                    node,
+                    line,
+                    kind,
+                    value,
+                });
             }
         } else if method == "transfer" {
             sinks.push(Sink {
                 node,
                 line,
                 kind: SinkKind::Transfer,
+                value: None,
             });
         }
-        walk_expr_for_sites(
-            object,
-            node,
-            line,
-            symbol_table,
-            storage_aliases,
-            auth_calls,
-            sinks,
-        );
+        walk_expr_for_sites(object, node, line, storage_aliases, auth_calls, sinks);
         for a in arguments {
-            walk_expr_for_sites(
-                a,
-                node,
-                line,
-                symbol_table,
-                storage_aliases,
-                auth_calls,
-                sinks,
-            );
+            walk_expr_for_sites(a, node, line, storage_aliases, auth_calls, sinks);
         }
         return;
     }
     match &expr.kind {
-        ExpressionKind::FieldAccess { object, .. } => walk_expr_for_sites(
-            object,
-            node,
-            line,
-            symbol_table,
-            storage_aliases,
-            auth_calls,
-            sinks,
-        ),
+        ExpressionKind::FieldAccess { object, .. } => {
+            walk_expr_for_sites(object, node, line, storage_aliases, auth_calls, sinks)
+        }
         ExpressionKind::BinaryOp { lhs, rhs, .. } => {
-            walk_expr_for_sites(
-                lhs,
-                node,
-                line,
-                symbol_table,
-                storage_aliases,
-                auth_calls,
-                sinks,
-            );
-            walk_expr_for_sites(
-                rhs,
-                node,
-                line,
-                symbol_table,
-                storage_aliases,
-                auth_calls,
-                sinks,
-            );
+            walk_expr_for_sites(lhs, node, line, storage_aliases, auth_calls, sinks);
+            walk_expr_for_sites(rhs, node, line, storage_aliases, auth_calls, sinks);
         }
         ExpressionKind::Assign { left, right } => {
-            walk_expr_for_sites(
-                left,
-                node,
-                line,
-                symbol_table,
-                storage_aliases,
-                auth_calls,
-                sinks,
-            );
-            walk_expr_for_sites(
-                right,
-                node,
-                line,
-                symbol_table,
-                storage_aliases,
-                auth_calls,
-                sinks,
-            );
+            walk_expr_for_sites(left, node, line, storage_aliases, auth_calls, sinks);
+            walk_expr_for_sites(right, node, line, storage_aliases, auth_calls, sinks);
         }
         ExpressionKind::Reference { expression, .. }
         | ExpressionKind::Dereference(expression)
-        | ExpressionKind::Try(expression) => walk_expr_for_sites(
-            expression,
-            node,
-            line,
-            symbol_table,
-            storage_aliases,
-            auth_calls,
-            sinks,
-        ),
+        | ExpressionKind::Try(expression) => {
+            walk_expr_for_sites(expression, node, line, storage_aliases, auth_calls, sinks)
+        }
         _ => {}
     }
 }
@@ -645,32 +592,21 @@ fn flatten_blocks<'a>(stmts: &'a [StatementNode], out: &mut Vec<&'a StatementNod
     }
 }
 
-/// `Account(sym)` for a plain parameter name, `Variable(ssa)` for a locally
-/// bound name (version 1 -- same "don't need full SSA for a declarative
-/// fact" convention `cfg::guards::convert_syn_expr` already uses), or a
-/// rendered-text fallback for anything else (a field access, a method
-/// chain). Records the address either way, per the review's point 5.
-fn resolve_address_target(
-    expr: &ExpressionNode,
-    symbol_table: &HashMap<String, (SymbolId, bool)>,
-) -> (GuardTarget, String) {
-    let text = render(expr);
-    if let ExpressionKind::Identifier(name) = &expr.kind {
-        if let Some(&(sym, is_param)) = symbol_table.get(name) {
-            return if is_param {
-                (GuardTarget::Account(sym), text)
-            } else {
-                (
-                    GuardTarget::Variable(SSAVersionId {
-                        symbol_id: sym,
-                        version: 1,
-                    }),
-                    text,
-                )
-            };
+/// The local an IR expression is just another name for: `x`, `&x`, `*x`,
+/// `x.clone()`. Mirrors `crate::syn_root_ident` on the raw tree.
+fn root_ident(expr: &ExpressionNode) -> Option<String> {
+    match &expr.kind {
+        ExpressionKind::Identifier(n) => Some(n.clone()),
+        ExpressionKind::Reference { expression, .. } | ExpressionKind::Dereference(expression) => {
+            root_ident(expression)
         }
+        ExpressionKind::MethodCall {
+            object,
+            method,
+            arguments,
+        } if method == "clone" && arguments.is_empty() => root_ident(object),
+        _ => None,
     }
-    (GuardTarget::Literal(text.clone()), text)
 }
 
 fn render(expr: &ExpressionNode) -> String {
@@ -693,68 +629,6 @@ fn render(expr: &ExpressionNode) -> String {
     }
 }
 
-/// `name -> (SymbolId, is_param)`. Params from the entrypoint signature get
-/// a fresh id first; every `let`-bound local anywhere in the body
-/// (including inside `if`/`match` arms) gets one too.
-fn build_symbol_table(ep: &SorobanEntrypoint) -> HashMap<String, (SymbolId, bool)> {
-    build_symbol_table_from_stmts(&ep.stmts, &ep.sig_params)
-}
-
-fn build_symbol_table_from_stmts(
-    stmts: &[syn::Stmt],
-    params: &[String],
-) -> HashMap<String, (SymbolId, bool)> {
-    let mut table = HashMap::new();
-    let mut next_id = 1usize;
-    for p in params {
-        table.insert(p.clone(), (SymbolId(next_id), true));
-        next_id += 1;
-    }
-    let mut locals = Vec::new();
-    collect_lets(stmts, &mut locals);
-    for name in locals {
-        table.entry(name).or_insert_with(|| {
-            let id = (SymbolId(next_id), false);
-            next_id += 1;
-            id
-        });
-    }
-    table
-}
-
-fn collect_lets(stmts: &[syn::Stmt], out: &mut Vec<String>) {
-    for stmt in stmts {
-        if let syn::Stmt::Local(local) = stmt {
-            if let syn::Pat::Ident(pi) = &local.pat {
-                out.push(pi.ident.to_string());
-            }
-        }
-        if let syn::Stmt::Expr(e, _) = stmt {
-            collect_lets_in_expr(e, out);
-        }
-    }
-}
-
-fn collect_lets_in_expr(expr: &syn::Expr, out: &mut Vec<String>) {
-    match expr {
-        syn::Expr::If(i) => {
-            collect_lets(&i.then_branch.stmts, out);
-            if let Some((_, e)) = &i.else_branch {
-                collect_lets_in_expr(e, out);
-            }
-        }
-        syn::Expr::Block(b) => collect_lets(&b.block.stmts, out),
-        syn::Expr::Match(m) => {
-            for arm in &m.arms {
-                if let syn::Expr::Block(b) = &*arm.body {
-                    collect_lets(&b.block.stmts, out);
-                }
-            }
-        }
-        _ => {}
-    }
-}
-
 /// Set-avoiding variant of `rules::dominance::find_bypassing_path` -- that
 /// function is untouched; this is its own BFS, local to the Soroban
 /// module, that avoids an entire *set* of nodes instead of one.
@@ -772,7 +646,7 @@ pub(crate) fn find_bypassing_path_avoiding_set(
 
 /// Is any of `targets` reachable from `start`, avoiding `avoid_nodes`?
 /// Returns the path if so (used for the sink -> normal-exit leg).
-fn reach_any_avoiding(
+pub(crate) fn reach_any_avoiding(
     cfg: &ControlFlowGraph,
     avoid_nodes: &HashSet<usize>,
     start: usize,

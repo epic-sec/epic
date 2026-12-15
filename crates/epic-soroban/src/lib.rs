@@ -17,6 +17,7 @@
 mod analysis;
 mod cfg_builder;
 mod proof;
+mod wrong_auth;
 
 use epic_core::findings::RuleDiagnostic;
 use std::collections::{HashMap, HashSet};
@@ -28,7 +29,10 @@ pub struct SorobanEntrypoint {
     pub name: String,
     pub file_path: String,
     pub stmts: Vec<syn::Stmt>,
-    pub sig_params: Vec<String>,
+    /// Parameters typed `Address` or `&Address`: the caller-supplied
+    /// addresses EPIC-SOROBAN-002 checks are authorized before they are
+    /// stored.
+    pub address_params: Vec<String>,
     /// `__constructor` is a soroban-sdk special form: the host invokes it
     /// automatically, exactly once, atomically with contract deployment,
     /// and it is never callable as an ordinary contract function
@@ -39,19 +43,43 @@ pub struct SorobanEntrypoint {
     pub is_constructor: bool,
 }
 
-/// Crate-wide index of free (non-`#[contractimpl]`) functions, for one-hop
-/// helper resolution. A name seen on 2+ functions anywhere in the crate is
-/// recorded as ambiguous (`None`) -- same ambiguity-refusal convention
-/// `callgraph.rs`'s bare-name resolution already uses -- so a call to it is
-/// always treated as unresolved (INCONCLUSIVE), never a guess at which one.
+/// A function body one-hop resolution can follow, with its parameter names
+/// in order (`None` for a non-ident pattern) so call-site arguments can be
+/// mapped onto them.
+pub(crate) struct Helper {
+    pub params: Vec<Option<String>>,
+    pub stmts: Vec<syn::Stmt>,
+}
+
+impl Helper {
+    fn new(sig: &syn::Signature, block: &syn::Block) -> Self {
+        Helper {
+            params: sig
+                .inputs
+                .iter()
+                .filter(|a| matches!(a, syn::FnArg::Typed(_)))
+                .map(param_name)
+                .collect(),
+            stmts: block.stmts.clone(),
+        }
+    }
+}
+
+/// Crate-wide index of functions by bare name, for one-hop helper
+/// resolution: one for free (non-`impl`) functions, one for associated
+/// functions reached through `Self::f`/`Type::f`. A name seen on 2+
+/// functions anywhere in the crate is recorded as ambiguous (`None`) --
+/// same ambiguity-refusal convention `callgraph.rs`'s bare-name resolution
+/// already uses -- so a call to it is always treated as unresolved
+/// (INCONCLUSIVE), never a guess at which one.
 #[derive(Default)]
-pub(crate) struct HelperIndex(HashMap<String, Option<Vec<syn::Stmt>>>);
+pub(crate) struct HelperIndex(HashMap<String, Option<Helper>>);
 
 impl HelperIndex {
-    fn record(&mut self, name: String, stmts: Vec<syn::Stmt>) {
+    fn record(&mut self, name: String, helper: Helper) {
         match self.0.get(&name) {
             None => {
-                self.0.insert(name, Some(stmts));
+                self.0.insert(name, Some(helper));
             }
             Some(_) => {
                 self.0.insert(name, None);
@@ -59,7 +87,7 @@ impl HelperIndex {
         }
     }
 
-    pub(crate) fn resolve(&self, name: &str) -> Option<&Vec<syn::Stmt>> {
+    pub(crate) fn resolve(&self, name: &str) -> Option<&Helper> {
         self.0.get(name).and_then(|s| s.as_ref())
     }
 
@@ -68,13 +96,14 @@ impl HelperIndex {
     }
 }
 
-struct EntrypointVisitor {
+struct EntrypointVisitor<'a> {
     file_path: String,
     in_contractimpl: bool,
     entrypoints: Vec<SorobanEntrypoint>,
+    assoc_index: &'a mut HelperIndex,
 }
 
-impl<'ast> Visit<'ast> for EntrypointVisitor {
+impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
     fn visit_item_impl(&mut self, i: &'ast syn::ItemImpl) {
         // Test-only impl blocks are not deployable entrypoints.
         if is_cfg_test(&i.attrs) {
@@ -97,15 +126,25 @@ impl<'ast> Visit<'ast> for EntrypointVisitor {
     }
 
     fn visit_impl_item_fn(&mut self, i: &'ast syn::ImplItemFn) {
+        if !is_cfg_test(&i.attrs) {
+            self.assoc_index
+                .record(i.sig.ident.to_string(), Helper::new(&i.sig, &i.block));
+        }
         if self.in_contractimpl && matches!(i.vis, syn::Visibility::Public(_)) {
-            let sig_params = i.sig.inputs.iter().filter_map(param_name).collect();
+            let address_params = i
+                .sig
+                .inputs
+                .iter()
+                .filter(|a| matches!(a, syn::FnArg::Typed(pt) if is_address_type(&pt.ty)))
+                .filter_map(param_name)
+                .collect();
             let name = i.sig.ident.to_string();
             self.entrypoints.push(SorobanEntrypoint {
                 is_constructor: name == "__constructor",
                 name,
                 file_path: self.file_path.clone(),
                 stmts: i.block.stmts.clone(),
-                sig_params,
+                address_params,
             });
         }
         syn::visit::visit_impl_item_fn(self, i);
@@ -120,7 +159,7 @@ impl<'ast> Visit<'ast> for FreeFnVisitor<'_> {
     fn visit_item_fn(&mut self, i: &'ast syn::ItemFn) {
         if !is_cfg_test(&i.attrs) {
             self.index
-                .record(i.sig.ident.to_string(), i.block.stmts.clone());
+                .record(i.sig.ident.to_string(), Helper::new(&i.sig, &i.block));
         }
         syn::visit::visit_item_fn(self, i);
     }
@@ -196,10 +235,43 @@ fn cfg_arms(tokens: proc_macro2::TokenStream) -> Vec<proc_macro2::TokenStream> {
 
 fn param_name(arg: &syn::FnArg) -> Option<String> {
     match arg {
-        syn::FnArg::Typed(pt) => match &*pt.pat {
-            syn::Pat::Ident(pi) => Some(pi.ident.to_string()),
-            _ => None,
-        },
+        syn::FnArg::Typed(pt) => pat_ident_name(&pt.pat),
+        _ => None,
+    }
+}
+
+/// `Address` or `&Address` (any path ending in `Address`).
+fn is_address_type(ty: &syn::Type) -> bool {
+    match ty {
+        syn::Type::Reference(r) => is_address_type(&r.elem),
+        syn::Type::Path(p) => p.path.segments.last().is_some_and(|s| s.ident == "Address"),
+        _ => false,
+    }
+}
+
+/// The bound name of a `let` pattern. A type-annotated binding
+/// (`let root_hash: BytesN<32> = ..`) is `Pat::Type` wrapping the
+/// `Pat::Ident`, not a bare `Pat::Ident` -- missing that unwrap meant
+/// every annotated local was invisible to the proof pass, which is exactly
+/// how the storage-read side of a proof comparison went unseen.
+pub(crate) fn pat_ident_name(pat: &syn::Pat) -> Option<String> {
+    match pat {
+        syn::Pat::Ident(pi) => Some(pi.ident.to_string()),
+        syn::Pat::Type(pt) => pat_ident_name(&pt.pat),
+        _ => None,
+    }
+}
+
+/// The local an expression is just another name for: `x`, `&x`, `(x)`,
+/// `x.clone()`. `None` for anything that computes a new value.
+pub(crate) fn syn_root_ident(expr: &syn::Expr) -> Option<String> {
+    match expr {
+        syn::Expr::Path(p) => p.path.get_ident().map(|i| i.to_string()),
+        syn::Expr::Reference(r) => syn_root_ident(&r.expr),
+        syn::Expr::Paren(p) => syn_root_ident(&p.expr),
+        syn::Expr::MethodCall(m) if m.method == "clone" && m.args.is_empty() => {
+            syn_root_ident(&m.receiver)
+        }
         _ => None,
     }
 }
@@ -235,10 +307,18 @@ fn is_build_artifact_dir(entry: &walkdir::DirEntry) -> bool {
 /// entrypoints from each other. Also returns the path of every `.rs` file
 /// that failed to parse, so a 0-entrypoint result can be told apart from a
 /// parse failure that hid them.
-fn discover(root_path: &str) -> (Vec<SorobanEntrypoint>, HelperIndex, Vec<String>) {
+fn discover(
+    root_path: &str,
+) -> (
+    Vec<SorobanEntrypoint>,
+    HelperIndex,
+    HelperIndex,
+    Vec<String>,
+) {
     let root = Path::new(root_path);
     let mut entrypoints = Vec::new();
     let mut helper_index = HelperIndex::default();
+    let mut assoc_index = HelperIndex::default();
     let mut parse_failures = Vec::new();
 
     for entry in WalkDir::new(root)
@@ -270,6 +350,7 @@ fn discover(root_path: &str) -> (Vec<SorobanEntrypoint>, HelperIndex, Vec<String
                 file_path: file_path.clone(),
                 in_contractimpl: false,
                 entrypoints: Vec::new(),
+                assoc_index: &mut assoc_index,
             };
             ev.visit_file(&file);
             entrypoints.extend(ev.entrypoints);
@@ -280,7 +361,7 @@ fn discover(root_path: &str) -> (Vec<SorobanEntrypoint>, HelperIndex, Vec<String
             fv.visit_file(&file);
         }
     }
-    (entrypoints, helper_index, parse_failures)
+    (entrypoints, helper_index, assoc_index, parse_failures)
 }
 
 /// Runs the Soroban v0 analysis over every `.rs` file found under
@@ -314,10 +395,15 @@ impl SorobanReport {
 }
 
 pub fn audit(root_path: &str) -> SorobanReport {
-    let (entrypoints, helper_index, parse_failures) = discover(root_path);
+    let (entrypoints, helper_index, assoc_index, parse_failures) = discover(root_path);
     let mut findings = Vec::new();
     for ep in &entrypoints {
         findings.extend(analysis::analyze_entrypoint(ep, &helper_index));
+        findings.extend(wrong_auth::analyze_entrypoint(
+            ep,
+            &helper_index,
+            &assoc_index,
+        ));
     }
     SorobanReport {
         entrypoints: entrypoints.len(),
@@ -334,6 +420,6 @@ pub fn audit(root_path: &str) -> SorobanReport {
 /// not a verified-clean crate; `run_soroban_audit` returning 0 findings on
 /// a crate with >0 entrypoints is the only legitimate "clean."
 pub fn count_entrypoints(root_path: &str) -> (usize, Vec<String>) {
-    let (entrypoints, _helper_index, parse_failures) = discover(root_path);
+    let (entrypoints, _, _, parse_failures) = discover(root_path);
     (entrypoints.len(), parse_failures)
 }

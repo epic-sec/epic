@@ -24,6 +24,7 @@
 //! `ExpressionKind` has no representation for one, so the
 //! `receiver -> node -> hash` binding is simply not present in the IR.
 
+use crate::pat_ident_name;
 use std::collections::{HashMap, HashSet};
 use syn::spanned::Spanned;
 use syn::visit::Visit;
@@ -96,19 +97,6 @@ impl<'ast> Visit<'ast> for IdentCollector {
         for a in &i.args {
             self.visit_expr(a);
         }
-    }
-}
-
-/// The bound name of a `let` pattern. A type-annotated binding
-/// (`let root_hash: BytesN<32> = ..`) is `Pat::Type` wrapping the
-/// `Pat::Ident`, not a bare `Pat::Ident` -- missing that unwrap meant
-/// every annotated local was invisible here, which is exactly how the
-/// storage-read side of a proof comparison went unseen.
-fn pat_ident_name(pat: &syn::Pat) -> Option<String> {
-    match pat {
-        syn::Pat::Ident(pi) => Some(pi.ident.to_string()),
-        syn::Pat::Type(pt) => pat_ident_name(&pt.pat),
-        _ => None,
     }
 }
 
