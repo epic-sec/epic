@@ -105,9 +105,9 @@ them apart.
 
 | Protocol | Wall time | Peak RSS |
 |---|---|---|
-| marginfi | 1.25s | 107696KB |
-| mango-v4 | 1.15s | 122128KB |
-| orca-whirlpools | 0.83s | 126880KB |
-| squads-mpl | 0.06s | 8816KB |
-| marinade | 0.06s | 10720KB |
-| squads-v4 | 0.10s | 15584KB |
+| marginfi | 1.19s | 107760KB |
+| mango-v4 | 1.07s | 122736KB |
+| orca-whirlpools | 0.75s | 128064KB |
+| squads-mpl | 0.06s | 8672KB |
+| marinade | 0.05s | 10560KB |
+| squads-v4 | 0.11s | 15520KB |

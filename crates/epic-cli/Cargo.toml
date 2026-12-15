@@ -22,14 +22,3 @@ anyhow = "1.0"
 clap = { version = "4.4", features = ["derive"] }
 colored = "2.0"
 indicatif = "0.17"
-
-# NOTE: cargo ignores profiles on non-root packages, so this block has never
-# taken effect (see docs/soroban-eval.md, "Deferred / TODO" #2). Carried here
-# verbatim so the refactor changes nothing; moving it to the workspace root
-# would enable LTO and panic=abort for the first time and needs its own commit.
-[profile.release]
-lto = true
-codegen-units = 1
-opt-level = 3
-panic = "abort"
-strip = true

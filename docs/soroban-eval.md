@@ -420,6 +420,13 @@ for the first time and produces a materially different binary, so it needs
 its own commit with the sweep re-run as the check — not a quiet ride-along
 in a file-move commit.
 
+**Resolved for v0.5.** The block now lives in the workspace-root
+`Cargo.toml`. The release binary went from 6.4 MB to 3.0 MB (macOS
+arm64). All four `scripts/eval-digests.sh` digests are identical before
+and after, so the sweep is still 248 and the Soroban output is unchanged.
+Timings moved within noise and were re-recorded for the LTO binary. No
+code uses `catch_unwind`, so `panic = "abort"` changes no behaviour.
+
 ### 3. `report.rs` is dead code
 
 73 lines; nothing in `src/`, `tests/` or `examples/` references

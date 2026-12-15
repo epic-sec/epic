@@ -14,3 +14,13 @@ license = "MIT"
 repository = "https://github.com/epic-sec/epic"
 authors = ["EPIC Contributors"]
 readme = "README.md"
+
+# Must live here: cargo ignores profiles on non-root workspace packages, so
+# this block sat inert in crates/epic-cli/Cargo.toml for the project's whole
+# history (docs/soroban-eval.md, "Deferred / TODO" #2).
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+panic = "abort"
+strip = true
