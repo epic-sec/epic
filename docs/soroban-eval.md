@@ -1,14 +1,179 @@
-# Soroban evaluation baseline
+# Soroban evaluation: v0 vs v0.5
 
-**SOW baseline said 17 FP / 9 TP; corrected count after the line-number
-fix is 34 FP / 11 TP. All 34 cleared, all 11 kept.**
+**v0 → v0.5 on the pinned corpus: false positives 34 → 0, true positives
+11 → 11 (EPIC-SOROBAN-001), plus 2 new true positives from
+EPIC-SOROBAN-002. scout-audit `missing-new-admin-auth` goes from NO
+SIGNAL to SIGNAL (6/6 vulnerable, 0/4 remediated).** The SOW's "17 FP /
+9 TP" was a miscount. The corrected v0 baseline is 34 FP / 11 TP; see
+the Correction note.
 
-Baseline for the Stellar Instaward Soroban work (EPIC-SOROBAN-001).
-Everything below was **re-measured from scratch** at the commit named
-here, not copied forward from the Round 2 write-up in
-`.claude/soroban-v0-report.md`. Where this doc disagrees with that
-report, this doc is the measurement and the discrepancy is called out
-explicitly in "Reconciliation" below.
+This top section is the Deliverable 3 report. Everything below "Measurement
+log" is the phase-by-phase record it summarizes, kept as the audit trail.
+
+## Deliverable 3: evaluation report
+
+### What was compared
+
+| | v0 | v0.5 |
+|---|---|---|
+| EPIC commit | `59d35e1` | `soroban-v0`, release `0.5.0` |
+| `soroban-examples` | `03d42aa6b973dcf3a453a99d0c6a6e8d25a196e2` | same |
+| `scout-audit` | `7d92dc8e58417d2231d1cfb69ddf485029c9cfa8` | same |
+| Rules | EPIC-SOROBAN-001 | EPIC-SOROBAN-001, EPIC-SOROBAN-002 |
+
+Both versions were built from source in this session and run over the
+**same** 41 contract crates (`bench/results/soroban/raw/soroban-examples.crates.txt`)
+and the same 22 scout cases. The v0 numbers below are re-measured, not
+copied forward. A third build, `0e1b6ca` (v0 plus only the line-number
+fix), separates the counting correction from the analysis work.
+
+### Correction note
+
+The SOW states **17 FP / 9 TP**. That figure was wrong twice over:
+
+1. **17 → 21.** The Round 2 write-up tallied `__constructor` findings as
+   14 while its own itemized list names 19. With the same 30 unique
+   findings and the same 9 TP, the honest FP count at v0 was **21**. This
+   was an arithmetic slip in the report, not an analyzer change.
+2. **21 → 34, and 9 → 11.** v0 reported every sink in a CFG node at the
+   node's *first* line, and its dedupe on `(file, line, message)` then
+   merged distinct sinks into one. `ttl/setup` writes three storage tiers
+   on three lines and counted once, and `privacy-pools` had seven
+   constructor writes counted once. With per-sink lines (`0e1b6ca`) the
+   same analysis reports **45 distinct sinks: 34 FP, 11 TP.**
+
+34 FP / 11 TP is therefore the baseline v0.5 is measured against. All 34
+are cleared and all 11 kept.
+
+### Precision: `stellar/soroban-examples` @ `03d42aa`
+
+| | v0 `59d35e1` | v0 + line fix `0e1b6ca` | v0.5 |
+|---|---|---|---|
+| Raw findings | 45 | 45 | 41 |
+| Unique `(file, line, message)` | 30 | 45 | 41 |
+| **001: true positives** (Critical) | 11 sinks, shown as 9 | **11** | **11** |
+| **001: false positives** | 34 sinks, shown as 21 | **34** | **0** |
+| 001: deploy-time INFO | — | — | 28 |
+| **002: true positives** (Medium) | — | — | **2** |
+| 002: false positives | — | — | **0** |
+| INCONCLUSIVE (either rule) | 0 | 0 | 0 |
+| Parse failures / partial runs | 0 | 0 | 0 |
+
+Per rule at v0.5:
+
+| Rule | Critical | Medium | Info | INCONCLUSIVE | TP | FP |
+|---|---|---|---|---|---|---|
+| EPIC-SOROBAN-001 | 11 | — | 28 | 0 | 11 | 0 |
+| EPIC-SOROBAN-002 | — | 2 | — | 0 | 2 | 0 |
+
+**Where the 34 went.** This was checked by location, not by count: every
+one of the 34 v0 FP locations is either reported at v0.5 as deploy-time
+INFO or no longer reported.
+
+| Disposition | Count | Locations |
+|---|---|---|
+| `__constructor` write, now INFO | 28 | 28 sinks in 13 constructors, one per crate |
+| Merkle-proof claim, now authorized | 2 | `merkle_distribution/src/lib.rs:124`, `:131` |
+| `#![cfg(test)]` mock contract, now skipped | 4 | `privacy-pools/contract/src/test.rs:22`, `:25`, `:28`, `:29` |
+
+**The 11 001 TPs**, unchanged from v0, are public fns writing shared
+storage with no auth: `custom_types:21`, `errors:32`, `events:22`,
+`increment:14`, `increment_with_fuzz:14`, `increment_with_pause:39`,
+`other_custom_types:115`, `pause:16`, `ttl:19`, `:20`, `:21`. These are
+teaching demos, so the findings are correct but have little real
+exploitability.
+
+**The 2 002 TPs**, both `set_admin` replacing the admin slot while only
+the outgoing admin authorizes:
+
+| Location | Why |
+|---|---|
+| `mint-lock/src/lib.rs:59` | `Self::admin(env).require_auth()`, then `set(&StorageKey::Admin, &new_admin)`. `new_admin` never signs. |
+| `token/src/contract.rs:73` | `admin.require_auth()`, then `write_administrator(&e, &new_admin)`, which writes `DataKey::Admin` through a one-hop helper. |
+
+### Recall: `CoinFabrik/scout-audit` @ `7d92dc8`
+
+| Detector | Cases | v0 | v0.5 |
+|---|---|---|---|
+| `set-contract-storage` | 4 vuln / 4 rem | DISCRIMINATED (4/4 fire, 4/4 clean) | DISCRIMINATED (unchanged) |
+| `unprotected-mapping-operation` | 2 vuln / 2 rem | DISCRIMINATED (2/2 fire, 2/2 clean) | DISCRIMINATED (unchanged) |
+| `missing-new-admin-auth` | 6 vuln / 4 rem | **NO SIGNAL**: `initialize` in all 10 | **SIGNAL**: 002 Asserted in 6/6 vulnerable, 0/4 remediated |
+
+At v0.5 the remediated `missing-new-admin-auth` cases still show 001 on
+`initialize`, which really is unguarded; the line is unchanged from v0.
+`remediated-3`, which authorizes `new_admin` inside an
+immediately-invoked closure, gets an INCONCLUSIVE 002. The CFG does not
+model closure bodies, so the rule declines to judge. This is the only
+INCONCLUSIVE in either corpus.
+
+### INFO and INCONCLUSIVE
+
+| | soroban-examples | scout-audit |
+|---|---|---|
+| Deploy-time INFO (001 `__constructor`) | 28 | 0 |
+| INCONCLUSIVE, 001 | 0 | 0 |
+| INCONCLUSIVE, 002 | 0 | 1 (`missing-new-admin-auth/remediated-3`) |
+
+INFO findings never count toward `--fail-on`. INCONCLUSIVE findings
+carry their reason in the message and no witness. The INCONCLUSIVE paths
+are mainly exercised by fixtures: 3 for 001 (second-hop helper,
+unfollowable proof binding, shadowed recipient) and 2 for 002
+(closure-held auth, unreadable key).
+
+### Beyond the SOW
+
+Found and fixed along the way, none of them scoped in the SOW:
+
+| Item | What | Where recorded |
+|---|---|---|
+| Review #1 | helper calls in `let`/`return` position were invisible (FP one way, missed sink the other) | `47f738b`, "Soroban v0 review findings" |
+| Review #5 | a crate that failed to parse read as clean. Now exit 2, `status: partial`, SARIF `executionSuccessful: false` | `9b4dfd8` |
+| Bug #4 | a storage *read* bound to a local made its in-memory `.set` a reported write | `b1f0f92` |
+| D1 code review, 9 bugs | 4 proof-binding holes, conditional helper calls as auth, `cfg(any(test, ..))` skipped, `src/target/` pruned, clean banner on a partial run, eval scoring a partial run CLEAN | `08cccd7` to `3c4f581`, "Deliverable 1 code review" |
+| SARIF catalog | `EPIC-SOROBAN-001` was missing from `tool.driver.rules` | `0c92a13` |
+
+Every row has a fixture or test that failed before its fix. Seven of the
+nine review bugs were false negatives, the direction a precision-only
+eval cannot see.
+
+### Reproducing v0.5
+
+Requirements: Rust (measured with `rustc 1.96.1`), `jq` (1.7.1), `git`,
+network access for the first clone. Measured on Darwin arm64.
+
+```bash
+git clone git@github.com:epic-sec/epic.git && cd epic
+git checkout soroban-v0           # or the v0.5.0 tag once cut
+cargo test --workspace            # 167 passed, 1 ignored
+scripts/sweep.sh                  # Solana regression guard: Total 248
+scripts/soroban-eval.sh           # clones + pins both Soroban corpora
+scripts/eval-digests.sh
+```
+
+Expected digests. Absolute paths are stripped, so they hold on any
+checkout location:
+
+```
+solana-sweep      9b8b7700ae211bb967f2fcf8ce4a1f9841c9d8c775176cc376673bfff8e1a694
+soroban-001       baf189b209e3bdf060db8f72eacc253a43548db80d043dddb665ba8c8a464f77
+soroban-002       d363f49c44be5481229c93aba576efede7bc4715f163cde1e054a6ceb8f5ecd5
+scout-recall      c5fd659a63d31ca6efd1e136e5ddb8c6daa915a47106e0ce78c76976f1a3fbe1
+```
+
+`soroban-001` is identical to its value at the end of Deliverable 1: the
+D1 review fixes, 002 and the grant exclusion changed no 001 output on the
+corpus. Each script rewrites `bench/results/`; `git diff bench/results`
+showing only wall-time and RSS lines means the run reproduced.
+
+To re-measure v0 itself, check out `59d35e1` (its CLI package is named
+`epic`, and its JSON is a bare array rather than the v0.5 envelope), then
+run `epic soroban-audit <crate> --format json` over each line of
+`soroban-examples.crates.txt`. Expect 45 raw findings and 30 unique, all
+Critical and Asserted.
+
+---
+
+# Measurement log (Phases 0–2)
 
 ## Correction
 
@@ -658,6 +823,13 @@ scout's `remediated-3`.
 | `soroban-002-stores-authorizer` | safe, plus 001 overlap | only 001, on the unguarded fn |
 | `soroban-002-constant-branch` | `if true` / `if false` | 1, on `dead_auth` only |
 | `soroban-002-closure-auth-inconclusive` | closure-held auth | 1 INCONCLUSIVE |
+| `soroban-002-role-grant` | safe: third-party grant (admin installs a minter) | no 002 |
+| `soroban-002-self-replacement` | vulnerable: owner slot replaced, `const OWNER` key | 1 Asserted |
+| `soroban-002-unreadable-key` | inline `symbol_short!` key | 1 INCONCLUSIVE |
+
+**Decision after D2:** third-party role grants are excluded. 002 reports
+a write only when its key names an admin/owner slot; see the rule doc.
+The corpus numbers are unchanged by it: both TPs write `Admin`.
 
 ### Shared changes 001 now also runs on
 

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Prints sha256 digests of the evaluation outputs, with checkout-specific
+# absolute paths stripped so two machines can compare them. Run after
+# scripts/sweep.sh and scripts/soroban-eval.sh. Expected values are in
+# docs/soroban-eval.md ("Reproducing v0.5").
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+rel() { jq -cS "walk(if type == \"string\" then sub(\"^.*/$1/\"; \"\") else . end)"; }
+
+printf 'solana-sweep      '
+for p in marginfi mango-v4 orca-whirlpools squads-mpl marinade; do
+    rel 'bench/corpus' < "bench/results/raw/$p.json"
+done | shasum -a 256 | cut -d' ' -f1
+
+F=bench/results/soroban/raw/soroban-examples.findings.json
+printf 'soroban-001       '
+jq '[.[] | select(.rule_id == "EPIC-SOROBAN-001")]' "$F" | rel 'soroban-corpus' | shasum -a 256 | cut -d' ' -f1
+printf 'soroban-002       '
+jq '[.[] | select(.rule_id == "EPIC-SOROBAN-002")]' "$F" | rel 'soroban-corpus' | shasum -a 256 | cut -d' ' -f1
+printf 'scout-recall      '
+shasum -a 256 < bench/results/soroban/recall.tsv | cut -d' ' -f1
