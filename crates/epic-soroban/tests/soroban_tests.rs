@@ -597,3 +597,18 @@ fn test_002_governor_key_flags() {
 fn test_002_authority_key_flags() {
     assert_one_002("soroban-002-authority-key", FactConfidence::Asserted);
 }
+
+/// A role word scoped by a sub-role in front of it (`MintAuthority`) is
+/// not the contract's admin slot, even when its holder replaces itself.
+#[test]
+fn test_002_mint_authority_is_not_admin_slot() {
+    let f = findings_002("soroban-002-mint-authority-key");
+    assert!(f.is_empty(), "{f:#?}");
+}
+
+/// A neutral qualifier in front (`CONTRACT_OWNER`) still names the admin
+/// slot.
+#[test]
+fn test_002_contract_owner_flags() {
+    assert_one_002("soroban-002-contract-owner-key", FactConfidence::Asserted);
+}

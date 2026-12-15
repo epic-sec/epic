@@ -12,9 +12,12 @@
 //! - the address is an entrypoint parameter typed `Address`/`&Address`,
 //!   stored as the *value* of a storage `.set`. A key alone is not a role
 //!   assignment: crediting `to`'s balance needs no consent from `to`.
-//! - the slot written is an admin slot: its key names `admin`, `owner`,
-//!   `gov`/`governor` or `authority` (`DataKey::Admin`, `DataKey::NewOwner`,
-//!   `const GOVERNOR`, `Symbol::new(&env, "authority")`). A third-party role grant -- the admin
+//! - the slot written is an admin slot: its key name has a token that is
+//!   exactly `admin`, `owner`, `gov`, `governor`, `governance` or
+//!   `authority`, with only a neutral qualifier (`new`, `pending`,
+//!   `contract`, ..) in front (`DataKey::Admin`, `DataKey::NewOwner`,
+//!   `CONTRACT_OWNER`). `MintAuthority` or `FeeOwner` name a sub-role and
+//!   are not admin slots. A third-party role grant -- the admin
 //!   installing a minter -- changes someone else's role, not the
 //!   authorizer's, and is not reported. A key that cannot be read makes the
 //!   finding INCONCLUSIVE.
@@ -152,19 +155,70 @@ enum KeyRole {
     Role,
 }
 
-/// Key-name fragments that mark an admin slot, matched case-insensitively
-/// as substrings (`gov` also covers `governor` and `governance`).
-const ROLE_WORDS: &[&str] = &["admin", "owner", "gov", "authority"];
+/// Tokens that name an admin slot.
+const ROLE_WORDS: &[&str] = &[
+    "admin",
+    "owner",
+    "gov",
+    "governor",
+    "governance",
+    "authority",
+];
 
+/// Qualifiers that may stand in front of a role token without turning it
+/// into a sub-role: `NewOwner`, `PendingAdmin`, `CONTRACT_OWNER`. Any other
+/// token in front scopes the role to something else -- `MintAuthority`,
+/// `FeeOwner`, `PoolAdmin` -- and the key is not the contract's admin slot.
+const NEUTRAL_QUALIFIERS: &[&str] = &["new", "pending", "proposed", "current", "contract"];
+
+/// Splits a key name into lowercase tokens on `_`, `::`, any other
+/// non-alphanumeric, and CamelCase boundaries (`MintAuthority` -> `mint`,
+/// `authority`; `XMLAdmin` -> `xml`, `admin`; `CONTRACT_OWNER` ->
+/// `contract`, `owner`).
+fn name_tokens(name: &str) -> Vec<String> {
+    let chars: Vec<char> = name.chars().collect();
+    let mut tokens = Vec::new();
+    let mut cur = String::new();
+    for (i, &c) in chars.iter().enumerate() {
+        if !c.is_alphanumeric() {
+            if !cur.is_empty() {
+                tokens.push(std::mem::take(&mut cur));
+            }
+            continue;
+        }
+        if c.is_uppercase() && !cur.is_empty() {
+            let prev = chars[i - 1];
+            let next_lower = chars.get(i + 1).is_some_and(|n| n.is_lowercase());
+            if prev.is_lowercase() || prev.is_ascii_digit() || (prev.is_uppercase() && next_lower) {
+                tokens.push(std::mem::take(&mut cur));
+            }
+        }
+        cur.extend(c.to_lowercase());
+    }
+    if !cur.is_empty() {
+        tokens.push(cur);
+    }
+    tokens
+}
+
+/// Does this key name the contract's admin slot? A token must be exactly a
+/// `ROLE_WORDS` entry, with only `NEUTRAL_QUALIFIERS` in front of it.
+///
 /// ponytail: a name match on the key, not a model of which slot holds
 /// whose authority. It is what separates `set_admin` from `set_minter`
 /// when the outgoing holder is read through a helper (`read_administrator`)
 /// and written through another (`write_administrator`). A role named
-/// outside `ROLE_WORDS` is missed; upgrade to tracking the key the
-/// authorizer was read from if that turns up in practice.
-fn names_role(word: &str) -> bool {
-    let w = word.to_ascii_lowercase();
-    ROLE_WORDS.iter().any(|r| w.contains(r))
+/// outside `ROLE_WORDS`, or behind an unlisted neutral qualifier, is
+/// missed; upgrade to tracking the key the authorizer was read from if
+/// that turns up in practice.
+fn names_role(name: &str) -> bool {
+    let tokens = name_tokens(name);
+    let Some(i) = tokens.iter().position(|t| ROLE_WORDS.contains(&t.as_str())) else {
+        return false;
+    };
+    tokens[..i]
+        .iter()
+        .all(|t| NEUTRAL_QUALIFIERS.contains(&t.as_str()))
 }
 
 /// Classifies a key: its own path's last segment (`DataKey::Admin`,
@@ -510,4 +564,43 @@ pub(crate) fn analyze_entrypoint(
         });
     }
     diagnostics
+}
+
+#[cfg(test)]
+mod tests {
+    use super::names_role;
+
+    #[test]
+    fn admin_slot_names() {
+        for yes in [
+            "Admin",
+            "admin",
+            "OWNER",
+            "Owner",
+            "NewOwner",
+            "PendingAdmin",
+            "CONTRACT_OWNER",
+            "Gov",
+            "GOVERNOR",
+            "Governance",
+            "Authority",
+            "\"admin\"",
+            "AdminList",
+        ] {
+            assert!(names_role(yes), "{yes} should be an admin slot");
+        }
+        for no in [
+            "MintAuthority",
+            "FeeOwner",
+            "PoolAdmin",
+            "Minter",
+            "Administrator",
+            "Governed",
+            "Balance",
+            "key",
+            "XMLAdmin",
+        ] {
+            assert!(!names_role(no), "{no} should not be an admin slot");
+        }
+    }
 }

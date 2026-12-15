@@ -66,18 +66,29 @@ pub fn set_admin(env: Env, new_admin: Address) {
   handed to a call that could not be followed (an unresolved or ambiguous
   helper, a second hop), the finding is INCONCLUSIVE and carries no
   witness.
-- **Only admin slots.** A write is reported only when its key contains,
-  case-insensitively, `admin`, `owner`, `gov` (which also covers
-  `governor` and `governance`) or `authority`. Examples:
-  `DataKey::Admin`, `DataKey::NewOwner`, `DataKey::Gov`, `const GOVERNOR`,
-  `Symbol::new(&env, "authority")`, or a local bound to one
-  (`let key = DataKey::Admin;`). A third-party role grant, such as the
-  admin installing a minter (`set_minter`, `add_minter`), changes someone
-  else's role, not the authorizer's, and is **not** reported.
-  - This is a substring match on the key name. A role slot named
-    otherwise (`Manager`, `Operator`) is missed.
-  - A key that only contains a role word, such as `MintAuthority`, is
-    treated as an admin slot.
+- **Only admin slots.** A write is reported only when it replaces the
+  contract's admin slot. The check is a token match on the key name:
+  1. Take the key's name: the last `::` segment (`DataKey::Admin` gives
+     `Admin`), a string literal (`Symbol::new(&env, "admin")`), or what a
+     local key was bound to (`let key = DataKey::Admin;`).
+  2. Split it on `_`, other punctuation and CamelCase into lowercase
+     tokens (`CONTRACT_OWNER` gives `contract`, `owner`; `MintAuthority`
+     gives `mint`, `authority`).
+  3. It is an admin slot if a token is exactly `admin`, `owner`, `gov`,
+     `governor`, `governance` or `authority`, **and** every token in
+     front of the first such token is a neutral qualifier: `new`,
+     `pending`, `proposed`, `current` or `contract`.
+
+  | Admin slot | Not an admin slot |
+  |---|---|
+  | `Admin`, `OWNER`, `DataKey::Admin`, `NewOwner`, `PendingAdmin`, `CONTRACT_OWNER`, `Gov`, `GOVERNOR`, `Governance`, `Authority` | `MintAuthority`, `FeeOwner`, `PoolAdmin` (a sub-role in front), `Minter`, `Administrator`, `Governed` (no exact token) |
+
+  A third-party role grant, such as the admin installing a minter
+  (`set_minter`, `add_minter`), changes someone else's role, not the
+  authorizer's, and is **not** reported. Neither is replacing a sub-role
+  such as `MintAuthority`, even by its own holder. A role slot named
+  otherwise (`Manager`, `Administrator`) or behind an unlisted qualifier
+  is missed.
 - **Unreadable key, INCONCLUSIVE.** If the key cannot be read (an
   inline `symbol_short!(..)`, a tuple key), whether the write replaces a
   role or grants one cannot be told, so the finding is INCONCLUSIVE.

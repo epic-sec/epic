@@ -115,9 +115,10 @@ Every fix has a regression fixture that failed first.
   still treated as an entrypoint.
 - A storage handle bound with a type annotation
   (`let s: Persistent = env.storage().persistent();`) is not tracked.
-- 002 recognizes admin slots by key name (`admin`, `owner`, `gov`,
-  `authority`), so a role slot named otherwise (`Manager`, `Operator`) is
-  missed.
+- 002 recognizes the admin slot by key-name tokens (`admin`, `owner`,
+  `gov`, `governor`, `governance`, `authority`, with no sub-role such as
+  `Mint` in front), so a role slot named otherwise (`Manager`,
+  `Administrator`) is missed.
 - Loops and closures are opaque to the control-flow graph.
 
 ## Install
@@ -132,7 +133,7 @@ cargo install --git https://github.com/epic-sec/epic --tag v0.5.0 epic-cli
 ## Reproduce the numbers
 
 ```bash
-cargo test --workspace     # 170 passed, 1 ignored
+cargo test --workspace     # 173 passed, 1 ignored
 scripts/sweep.sh           # Solana: Total 248
 scripts/soroban-eval.sh    # clones and pins both Soroban corpora
 scripts/eval-digests.sh    # compare against docs/soroban-eval.md

@@ -15,8 +15,9 @@ a second rule, EPIC-SOROBAN-002. The full comparison is in
 
 ### Added
 *   **`EPIC-SOROBAN-002`: authorization on the wrong address.** Flags an
-    admin slot (key naming admin, owner, gov/governor or authority)
-    replaced by a caller-supplied `Address` while only a
+    admin slot (a key-name token that is exactly admin, owner, gov,
+    governor, governance or authority, with no sub-role such as `Mint` in
+    front) replaced by a caller-supplied `Address` while only a
     different address authorized, e.g. `set_admin` authorizing the
     outgoing admin but never `new_admin`. A third-party role grant (the
     admin installing a minter) is not reported. Follows `let` aliases and
