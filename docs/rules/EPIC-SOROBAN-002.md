@@ -1,0 +1,80 @@
+# EPIC-SOROBAN-002: Authorization on the Wrong Address
+
+**Command:** `epic soroban-audit` · **Severity:** Medium · **SARIF level:** warning
+
+## Description
+Flags a Soroban entrypoint that stores a caller-supplied `Address` into
+contract storage while the only authorization on the path is of a
+*different* address. EPIC-SOROBAN-001 asks whether any `require_auth`
+guards a write; this asks whether the right one does.
+
+The canonical case is admin rotation: `set_admin` authorizes the outgoing
+admin but never `new_admin` (CoinFabrik scout-audit's
+`missing-new-admin-auth`).
+
+## Threat Model
+The outgoing admin consented, so this is not an open door the way 001 is.
+The risk is that the new holder never proves control of the address. One
+typo, a wrong paste or a front-end bug installs an address nobody holds,
+and admin control is gone for good. Requiring `new_admin.require_auth()`
+is the on-chain form of a two-step ownership transfer.
+
+## Vulnerable Example
+```rust
+pub fn set_admin(env: Env, new_admin: Address) {
+    let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
+    admin.require_auth();
+    env.storage().instance().set(&DataKey::Admin, &new_admin); // new_admin never signed
+}
+```
+
+## Safe Example
+```rust
+pub fn set_admin(env: Env, new_admin: Address) {
+    let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
+    admin.require_auth();
+    new_admin.require_auth();
+    env.storage().instance().set(&DataKey::Admin, &new_admin);
+}
+```
+
+## What is followed
+- **Aliases:** `let c: Address = new_admin.clone();` then `.set(.., &c)` is
+  a write of `new_admin`. `c.require_auth()` likewise authorizes it.
+- **One-hop helpers:** a free fn or `Self::f` that stores the parameter it
+  was handed (`write_administrator(&e, &new_admin)`), or authorizes it on
+  every completing path (`Self::check(&new_admin)`), counts at the call
+  site.
+- **Paths:** the authorization must be on every completing path to the
+  write. `if confirm { new_admin.require_auth(); }` does not count, and
+  neither does a literal `if false { .. }`. An authorization later in the
+  same invocation does count, because a failed auth reverts every earlier
+  write.
+
+## Scope and limits
+- Only entrypoint parameters typed `Address`/`&Address`, written as the
+  **value** of a storage `.set`. A key alone is not a role assignment:
+  crediting `to`'s balance needs no consent from `to`. Addresses inside a
+  struct literal (`Offer { seller, .. }`) are not followed.
+- Reported only when another authorization does guard the write. With no
+  authorization at all, the write is 001's finding and is not reported
+  twice.
+- `__constructor` is skipped. It runs once at deployment (see 001).
+- **INCONCLUSIVE, never a guess:** if the address's `require_auth` sits
+  where the CFG cannot place it (a closure or loop body), or the address is
+  handed to a call that could not be followed (an unresolved or ambiguous
+  helper, a second hop), the finding is INCONCLUSIVE and carries no
+  witness.
+- Granting a role to a third party (`add_minter(minter)` signed by the
+  admin) has the same shape and is flagged. Whether that consent matters
+  is a design decision; suppress it if a one-step grant is intended.
+
+## Output
+Asserted findings carry a witness: the CFG route from entry through the
+write to a normal exit that never passes an authorization of the stored
+address. In SARIF it is emitted as a `codeFlow`.
+
+## Evaluation
+Measured against `scout-audit@7d92dc8` `missing-new-admin-auth` (Asserted
+in 6/6 vulnerable and 0/4 remediated cases) and `soroban-examples@03d42aa`
+(2 findings, both true positives). See `docs/soroban-eval.md`.

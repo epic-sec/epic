@@ -565,6 +565,29 @@
     "confidence": "Asserted",
     "location": {
       "column": 0,
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/soroban-corpus/soroban-examples/mint-lock/src/lib.rs",
+      "line": 59,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `set_admin` stores caller-supplied address `new_admin`, but `new_admin` never authorizes on this path: the `require_auth` guarding it (line 58) is on a different address. The role or record it lands in changes hands without the new holder proving control of it.",
+    "rule_id": "EPIC-SOROBAN-002",
+    "severity": "Medium",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 58
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
       "file": "/Users/aksh/Documents/Solana EPIC/bench/soroban-corpus/soroban-examples/other_custom_types/src/lib.rs",
       "line": 117,
       "node_id": 0,
@@ -826,6 +849,29 @@
         {
           "label": "node 3",
           "line": 41
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/soroban-corpus/soroban-examples/token/src/contract.rs",
+      "line": 73,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `set_admin` stores caller-supplied address `new_admin` through `write_administrator`, but `new_admin` never authorizes on this path: the `require_auth` guarding it is on `admin` (line 67). The role or record it lands in changes hands without the new holder proving control of it.",
+    "rule_id": "EPIC-SOROBAN-002",
+    "severity": "Medium",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 66
         }
       ]
     }

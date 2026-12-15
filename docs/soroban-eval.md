@@ -231,6 +231,11 @@ also stale with respect to the Anchor side: it lists 7 entries while
 
 Belongs with Deliverable 1's output work, not the refactor.
 
+**Resolved for Soroban in Deliverable 2:** `EPIC-SOROBAN-001` and
+`EPIC-SOROBAN-002` are now in the catalog, with a test
+(`catalog_lists_the_soroban_rules`). The Anchor-side staleness (7 listed vs
+10 registered) is still open.
+
 ### 2. `[profile.release]` has never been applied
 
 The block lives in `crates/epic-cli/Cargo.toml` (`crates/epic/Cargo.toml`
@@ -564,3 +569,108 @@ fixtures, deliberately:
 | `soroban-second-hop-inconclusive` | auth would be two hops deep; only one hop is followed |
 | `soroban-helper-conditional-auth` | helper authenticates on only some paths |
 | `soroban-proof-unfollowable-binding` | a proof gates the write but what it attests to cannot be traced to the recipient |
+
+## Deliverable 1 code review
+
+`/code-review` (high) over `0e1b6ca^..HEAD` raised 9 findings. Every one
+was confirmed with a fixture that failed first, then fixed. The Soroban
+eval stayed byte-identical after each fix: none of the 9 touched a
+corpus finding.
+
+| # | Finding | Direction | Fixture / test | Commit |
+|---|---|---|---|---|
+| 1 | proof gate accepted when the *match* branch aborts | FN | `soroban-proof-inverted-gate` | `08cccd7` |
+| 2 | every hashed value counted as attested, not just the gated one | FN | `soroban-proof-unrelated-hash` | `08cccd7` |
+| 3 | callee and enum-variant names counted as bound data | FN | `soroban-proof-variant-name-binding` | `08cccd7` |
+| 4 | shadowed recipient kept the attested name | FN | `soroban-proof-shadowed-recipient` (now INCONCLUSIVE) | `08cccd7` |
+| 5 | `cfg(any(test, feature = "x"))` skipped as test-only | FN | `soroban-cfg-any-test-feature` | `2c35d54` |
+| 6 | auth helper right of `\|\|`, in a closure or nested `if` confirmed auth | FN | `soroban-conditional-helper-call` | `042e233` |
+| 7 | partial run printed "No vulnerabilities found" on stdout | UX | `epic-cli/tests/soroban_cli.rs` | `dc51ede` |
+| 8 | recall eval read a partial run as CLEAN, counted INFO | eval | recall table unchanged | `3c4f581` |
+| 9 | `src/target/` module pruned silently (nit) | FN | runtime probe in `soroban_tests.rs` | `2c35d54` |
+
+`any(test, feature = "testutils")`, used 5 times on the corpus, still
+counts as test-only: soroban-sdk's `testutils` does not build for wasm.
+
+`/simplify` was run report-only. Its findings were listed, not applied.
+
+## Deliverable 2: EPIC-SOROBAN-002 (authorization on the wrong address)
+
+Rule doc: [rules/EPIC-SOROBAN-002.md](rules/EPIC-SOROBAN-002.md). It flags
+a caller-supplied `Address` parameter stored as a storage value while the
+only authorization on the path is of a different address. It is reported
+only when 001 is silent, so no write is reported twice. Severity Medium.
+
+### Recall — `scout-audit` @ `7d92dc8`, `missing-new-admin-auth`
+
+| | Before (D1) | After (D2) |
+|---|---|---|
+| Verdict | **NO SIGNAL** (`initialize` in all 10) | **SIGNAL via 002** |
+| 002 Asserted, vulnerable | — | 6 / 6 |
+| 002 Asserted, remediated | — | 0 / 4 |
+
+Per case: the six vulnerable shapes are plain, helper (`set_admin_internal`),
+different key (`set_owner` writing `NewOwner`), alias
+(`let candidate_admin = new_admin.clone()`), `if false { .. }` and
+`if b { .. }`. Each gets an Asserted 002 finding. Among the remediated
+cases, `Self::foo(&new_admin)` (an associated fn, resolved one hop) and
+`if true { .. }` are clean. The immediately-invoked closure
+(`remediated-3`) is **INCONCLUSIVE**: the CFG does not model closure
+bodies, so the rule declines to judge. The remediated cases still show
+001 on `initialize`, which is correct and unchanged.
+
+The recall table now tags each flagged function with its rule and marks an
+INCONCLUSIVE finding with `?` (`002:set_admin?`). A detector shows a
+*signal* when one rule is Asserted in every vulnerable case and in no
+remediated one.
+
+### Precision — `soroban-examples` @ `03d42aa`
+
+The 001 findings are byte-identical (11 Critical TP, 28 deploy-time INFO,
+0 FP). 002 adds 2:
+
+| Location | Function | Verdict | Why |
+|---|---|---|---|
+| `mint-lock/src/lib.rs:59` | `set_admin` | **TP** | `Self::admin(env).require_auth()` authorizes the outgoing admin; `new_admin` is stored without ever signing. This is the exact `missing-new-admin-auth` shape. |
+| `token/src/contract.rs:73` | `set_admin` | **TP** | `admin.require_auth()`, then `write_administrator(&e, &new_admin)` stores it through a one-hop helper. `new_admin` never signs. Same shape, reached through the helper. |
+
+Both are deliberate single-step admin rotations in reference examples.
+They are not exploitable without the current admin's signature, which is
+why the rule is Medium. They are still true positives on the rule's own
+claim: a mistyped `new_admin` would lock admin control permanently.
+
+No other `Address` parameter in the corpus is stored under another
+address's authorization. 002 is never INCONCLUSIVE on either corpus; that
+path is exercised by `soroban-002-closure-auth-inconclusive` and
+scout's `remediated-3`.
+
+### Fixtures
+
+| Fixture | Kind | Expected |
+|---|---|---|
+| `soroban-002-old-admin-only` | vulnerable | 1 Asserted |
+| `soroban-002-conditional-new-auth` | vulnerable | 1 Asserted |
+| `soroban-002-alias-written` | vulnerable, tricky (typed `let` alias) | 1 Asserted |
+| `soroban-002-helper-writes-param` | vulnerable, tricky (one-hop helper) | 1 Asserted, at the call site |
+| `soroban-002-both-authorized` | safe (incl. two auths in one node) | clean |
+| `soroban-002-alias-authorized` | safe, tricky (auth through an alias) | clean |
+| `soroban-002-assoc-helper-authorizes` | safe, tricky (`Self::check`) | clean |
+| `soroban-002-stores-authorizer` | safe, plus 001 overlap | only 001, on the unguarded fn |
+| `soroban-002-constant-branch` | `if true` / `if false` | 1, on `dead_auth` only |
+| `soroban-002-closure-auth-inconclusive` | closure-held auth | 1 INCONCLUSIVE |
+
+### Shared changes 001 now also runs on
+
+These changes are shared with 001; its corpus output is byte-identical
+after them:
+
+- `AuthCall.target` (a `GuardTarget`, `#[allow(dead_code)]` "for a v1")
+  became `subject`, the resolved local name. The symbol-table code that
+  only fed it is deleted.
+- `HelperIndex` stores parameter names next to bodies, and a second index
+  holds associated fns for `Self::f` resolution. 001 still resolves only
+  free fns.
+- The CFG builder records every function-shaped call with its argument
+  roots, and gives a literal `if true`/`if false` no edge into the dead
+  branch.
+

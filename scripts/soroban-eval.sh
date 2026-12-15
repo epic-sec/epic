@@ -110,7 +110,10 @@ for i in "${!names[@]}"; do
                     out=$(run_json "${case_dir%/}")
                     # Deploy-time INFO notes are not detections.
                     count=$(jq '[.findings[] | select(.severity != "Info")] | length' <<<"$out")
-                    fns=$(jq -r '[.findings[] | select(.severity != "Info") | (.message | capture("in `(?<f>[^`]+)`").f)] | unique | join(",")' <<<"$out")
+                    # rule:function, e.g. 002:set_admin -- which rule fired
+                    # matters as much as where. A trailing `?` marks an
+                    # INCONCLUSIVE finding: a refusal to judge, not a claim.
+                    fns=$(jq -r '[.findings[] | select(.severity != "Info") | ((.rule_id | sub("EPIC-SOROBAN-"; "")) + ":" + (.message | capture("in `(?<f>[^`]+)`").f) + (if .confidence == "Inconclusive" then "?" else "" end))] | unique | join(",")' <<<"$out")
                     status=$(jq -r '.status' <<<"$out")
                     if [[ "$status" != "ok" ]]; then
                         # an incomplete run is neither a detection nor clean
@@ -163,8 +166,19 @@ done
         rem_clean=$(awk -F'\t' -v d="$det" '$1==d && $2=="remediated" && $6=="CLEAN"' "$RESULTS_DIR/recall.tsv" | wc -l | tr -d ' ')
         vuln_fns=$(awk -F'\t' -v d="$det" '$1==d && $2=="vulnerable" {print $5}' "$RESULTS_DIR/recall.tsv" | sort -u | paste -sd';' -)
         rem_fns=$(awk -F'\t' -v d="$det" '$1==d && $2=="remediated" {print $5}' "$RESULTS_DIR/recall.tsv" | sort -u | paste -sd';' -)
+        # Signal: a rule with an Asserted finding in every vulnerable case and
+        # in no remediated one -- detection of the detector's own subject
+        # even when an unrelated function in the same crate (typically an
+        # unguarded `initialize`) fires in both.
+        signal=$(awk -F'\t' -v d="$det" -v n="$vuln_total" '
+            $1==d { delete seen; split($5, a, ",")
+                    for (k in a) if (a[k] !~ /[?]$/ && a[k] != "-") { split(a[k], rf, ":"); seen[rf[1]] = 1 }
+                    for (x in seen) { if ($2=="vulnerable") v[x]++; else r[x]++ } }
+            END { for (x in v) if (v[x]==n && !(x in r)) print x }' "$RESULTS_DIR/recall.tsv" | sort | paste -sd',' -)
         if [[ "$vuln_fire" == "$vuln_total" && "$rem_clean" == "$rem_total" ]]; then
             v="DISCRIMINATED ($vuln_fire/$vuln_total fire, $rem_clean/$rem_total clean)"
+        elif [[ -n "$signal" ]]; then
+            v="SIGNAL via EPIC-SOROBAN-$signal -- Asserted in $vuln_total/$vuln_total vulnerable, 0/$rem_total remediated ($rem_clean/$rem_total remediated fully clean)"
         elif [[ "$vuln_fns" == "$rem_fns" ]]; then
             v="**NO SIGNAL** -- flags the same function (\`$vuln_fns\`) in both; the detector's own subject is never reached"
         else

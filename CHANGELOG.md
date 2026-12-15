@@ -7,6 +7,14 @@ All notable changes to the EPIC project will be documented in this file. This pr
 ## [Unreleased]
 
 ### Added
+*   **`EPIC-SOROBAN-002`: authorization on the wrong address.** Flags a
+    caller-supplied `Address` stored into contract state while only a
+    different address authorized, e.g. `set_admin` authorizing the outgoing
+    admin but never `new_admin`. Follows `let` aliases and one-hop helpers
+    (free fns and `Self::f`), and is INCONCLUSIVE when the authorization
+    cannot be placed. Severity Medium, so it does not trip the default
+    `--fail-on high`. Both Soroban rules are now in the SARIF rule catalog.
+    See `docs/rules/EPIC-SOROBAN-002.md`.
 *   **`epic soroban-audit` exit codes and `--fail-on`.** The command now
     reports its verdict through its exit status: `0` analysed with nothing
     at or above the threshold, `1` findings at or above `--fail-on`, `2`
@@ -29,6 +37,22 @@ All notable changes to the EPIC project will be documented in this file. This pr
     fed the attested leaf). Both are required; gating alone would let any
     valid proof authorise a transfer to an arbitrary address. Anything
     unfollowable reports `INCONCLUSIVE`.
+
+### Fixed (Soroban, Deliverable 1 review)
+*   Storage alias pass matched reads: `let m = env.storage()..get(..)`
+    made the in-memory `m.set(..)` a reported write. Only a storage handle
+    is an alias or sink receiver now.
+*   Four proof-binding holes, each a false negative: a gate that aborts
+    on a *match*; attestation drawn from every hashed value, not the gated
+    one; enum-variant and callee names counted as bound data; a recipient
+    shadowed after the check (now INCONCLUSIVE).
+*   An auth helper on the right of `||`, in a closure or a nested `if` no
+    longer confirms auth for the whole statement.
+*   `cfg(any(test, feature = "x"))` code is analysed (only `test` and
+    `feature = "testutils"` are test-only), and only cargo's own `target/`
+    is pruned, not a `src/target/` module.
+*   A partial `soroban-audit` run no longer prints "No vulnerabilities
+    found" / "100% complete" on stdout.
 
 ### Changed
 *   **Breaking, `epic soroban-audit --format json` only.** The output was

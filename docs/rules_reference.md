@@ -55,6 +55,23 @@ bottom).
 **Description**: Token accounts missing a declarative `mint` and/or `authority` constraint. This rule reads only the `#[account(...)]` attribute text, `has_one` relationships in the same struct, and existing PDA guard facts — it does not analyze the instruction handler body, so a real but imperative check in the handler is invisible to it. See `KNOWN_LIMITATIONS.md` for a measured false-positive-rate discussion (0 of 10 sampled findings were true positives on their own claim).
 **Mitigation**: Add `#[account(token::mint = ...)]` / `#[account(token::authority = ...)]`, or ensure another account exerts a `has_one` constraint over it.
 
+
+---
+
+## Soroban (`epic soroban-audit`)
+
+These run on Soroban contracts only, from `crates/epic-soroban`.
+
+## EPIC-SOROBAN-001: State Write or Transfer Without Authorization
+**Severity**: Critical (`__constructor` writes: Info, deploy-time only)
+**Description**: A storage `.set`/`.remove` or token `.transfer` is reachable on a completing path that never calls `require_auth`/`require_auth_for_args` and is not both gated and bound by a proof check. Findings carry a witness path; unfollowable routes are INCONCLUSIVE.
+**Mitigation**: Call `require_auth` on the address whose authority the write depends on, on every path to it.
+
+## EPIC-SOROBAN-002: Authorization on the Wrong Address
+**Severity**: Medium
+**Description**: A caller-supplied `Address` parameter is stored into contract storage while the only authorization on the path is of a different address, e.g. `set_admin` authorizing the outgoing admin but never `new_admin`. Followed through `let` aliases and one-hop helpers. See [rules/EPIC-SOROBAN-002.md](rules/EPIC-SOROBAN-002.md).
+**Mitigation**: Call `require_auth` on the stored address too (two-step ownership transfer).
+
 ---
 
 ## Dead rule files, not registered

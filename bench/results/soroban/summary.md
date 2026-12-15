@@ -9,8 +9,9 @@ findings is in `docs/soroban-eval.md`.
 | Metric | Value |
 |---|---|
 | Contract crates audited | 41 |
-| Findings (raw) | 39 |
+| Findings (raw) | 41 |
 | Critical | 11 |
+| Medium | 2 |
 | Info | 28 |
 
 ## Recall (CoinFabrik/scout-audit test cases)
@@ -22,31 +23,31 @@ so the flagged function is recorded for every case.
 
 | Detector | Verdict |
 |---|---|
-| missing-new-admin-auth | **NO SIGNAL** -- flags the same function (`initialize`) in both; the detector's own subject is never reached |
+| missing-new-admin-auth | SIGNAL via EPIC-SOROBAN-002 -- Asserted in 6/6 vulnerable, 0/4 remediated (0/4 remediated fully clean) |
 | set-contract-storage | DISCRIMINATED (4/4 fire, 4/4 clean) |
 | unprotected-mapping-operation | DISCRIMINATED (2/2 fire, 2/2 clean) |
 
 | Detector | Kind | Case | Findings | Flagged fn | Verdict |
 |---|---|---|---|---|---|
-| set-contract-storage | vulnerable | vulnerable-1 | 1 | `increment` | FIRES |
-| set-contract-storage | vulnerable | vulnerable-2 | 1 | `increment` | FIRES |
-| set-contract-storage | vulnerable | vulnerable-3 | 1 | `increment` | FIRES |
-| set-contract-storage | vulnerable | vulnerable-4 | 1 | `unsafe_increment` | FIRES |
+| set-contract-storage | vulnerable | vulnerable-1 | 1 | `001:increment` | FIRES |
+| set-contract-storage | vulnerable | vulnerable-2 | 1 | `001:increment` | FIRES |
+| set-contract-storage | vulnerable | vulnerable-3 | 1 | `001:increment` | FIRES |
+| set-contract-storage | vulnerable | vulnerable-4 | 1 | `001:unsafe_increment` | FIRES |
 | set-contract-storage | remediated | remediated-1 | 0 | `-` | CLEAN |
 | set-contract-storage | remediated | remediated-2 | 0 | `-` | CLEAN |
 | set-contract-storage | remediated | remediated-3 | 0 | `-` | CLEAN |
 | set-contract-storage | remediated | remediated-4 | 0 | `-` | CLEAN |
-| unprotected-mapping-operation | vulnerable | vulnerable-1 | 1 | `set_balance` | FIRES |
-| unprotected-mapping-operation | vulnerable | vulnerable-2 | 1 | `set_balance` | FIRES |
+| unprotected-mapping-operation | vulnerable | vulnerable-1 | 1 | `001:set_balance` | FIRES |
+| unprotected-mapping-operation | vulnerable | vulnerable-2 | 1 | `001:set_balance` | FIRES |
 | unprotected-mapping-operation | remediated | remediated-1 | 0 | `-` | CLEAN |
 | unprotected-mapping-operation | remediated | remediated-2 | 0 | `-` | CLEAN |
-| missing-new-admin-auth | vulnerable | vulnerable-1 | 1 | `initialize` | FIRES |
-| missing-new-admin-auth | vulnerable | vulnerable-2 | 1 | `initialize` | FIRES |
-| missing-new-admin-auth | vulnerable | vulnerable-3 | 1 | `initialize` | FIRES |
-| missing-new-admin-auth | vulnerable | vulnerable-4 | 1 | `initialize` | FIRES |
-| missing-new-admin-auth | vulnerable | vulnerable-5 | 1 | `initialize` | FIRES |
-| missing-new-admin-auth | vulnerable | vulnerable-6 | 1 | `initialize` | FIRES |
-| missing-new-admin-auth | remediated | remediated-1 | 1 | `initialize` | STILL-FIRES |
-| missing-new-admin-auth | remediated | remediated-2 | 1 | `initialize` | STILL-FIRES |
-| missing-new-admin-auth | remediated | remediated-3 | 1 | `initialize` | STILL-FIRES |
-| missing-new-admin-auth | remediated | remediated-4 | 1 | `initialize` | STILL-FIRES |
+| missing-new-admin-auth | vulnerable | vulnerable-1 | 2 | `001:initialize,002:set_admin` | FIRES |
+| missing-new-admin-auth | vulnerable | vulnerable-2 | 2 | `001:initialize,002:set_admin` | FIRES |
+| missing-new-admin-auth | vulnerable | vulnerable-3 | 2 | `001:initialize,002:set_owner` | FIRES |
+| missing-new-admin-auth | vulnerable | vulnerable-4 | 2 | `001:initialize,002:set_admin` | FIRES |
+| missing-new-admin-auth | vulnerable | vulnerable-5 | 2 | `001:initialize,002:set_admin` | FIRES |
+| missing-new-admin-auth | vulnerable | vulnerable-6 | 2 | `001:initialize,002:set_admin` | FIRES |
+| missing-new-admin-auth | remediated | remediated-1 | 1 | `001:initialize` | STILL-FIRES |
+| missing-new-admin-auth | remediated | remediated-2 | 1 | `001:initialize` | STILL-FIRES |
+| missing-new-admin-auth | remediated | remediated-3 | 2 | `001:initialize,002:set_admin?` | STILL-FIRES |
+| missing-new-admin-auth | remediated | remediated-4 | 1 | `001:initialize` | STILL-FIRES |

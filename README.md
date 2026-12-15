@@ -154,7 +154,13 @@ epic soroban-audit ./my-contract
 epic soroban-audit ./my-contract --format json --fail-on critical
 ```
 
-It recognises two authorization mechanisms. `require_auth` must dominate
+A second rule, `EPIC-SOROBAN-002`, checks that the *right* address
+authorized. It flags a caller-supplied `Address` stored into contract state
+while only a different address authorized, e.g. `set_admin` authorizing the
+outgoing admin but never `new_admin`. See
+[docs/rules/EPIC-SOROBAN-002.md](docs/rules/EPIC-SOROBAN-002.md).
+
+EPIC-SOROBAN-001 recognises two authorization mechanisms. `require_auth` must dominate
 the write; a cryptographic proof check counts when it both **gates** the
 write (its failing branch aborts) and **binds** the recipient (the funds
 move only to the address the proof attests to) — the Merkle-airdrop
