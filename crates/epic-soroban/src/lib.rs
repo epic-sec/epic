@@ -146,38 +146,52 @@ fn is_cfg_test(attrs: &[syn::Attribute]) -> bool {
     })
 }
 
-/// Does this `cfg(..)` predicate make the item test-only?
+/// Does this `cfg(..)` predicate make the item test-only, i.e. absent from
+/// every deployable build?
 ///
-/// The previous check was `parse_args::<syn::Ident>()`, which only succeeds
-/// for a lone ident, so `cfg(all(test, feature = "x"))` and
-/// `cfg(any(test, ..))` were not recognized and their test functions
-/// re-entered the helper index -- recreating the exact name ambiguity this
-/// was added to prevent (leak #5).
+/// `test` is test-only, and so is `feature = "testutils"`: soroban-sdk's
+/// testutils feature does not build for wasm, so nothing behind it can be
+/// deployed. `all(..)` is test-only if any arm is; `any(..)` only if every
+/// arm is -- `any(test, feature = "x")` is compiled into a normal build
+/// whenever `x` is on. `not(..)` and every other predicate are not.
 ///
-/// Scans idents only, so `cfg(feature = "test")` does not match on the
-/// string literal. `not(..)` is skipped rather than descended into:
-/// `cfg(not(test))` is production code, not test code.
+/// The original check was `parse_args::<syn::Ident>()`, which missed
+/// `all(test, ..)` and let same-named test fns re-enter the helper index
+/// (leak #5); the D1 replacement then matched `test` anywhere, which
+/// skipped `any(test, feature = "x")` production code silently.
 fn cfg_is_test_only(tokens: proc_macro2::TokenStream) -> bool {
-    let mut found = false;
-    let mut iter = tokens.into_iter().peekable();
-    while let Some(tt) = iter.next() {
+    use proc_macro2::TokenTree as T;
+    let tts: Vec<T> = tokens.into_iter().collect();
+    match tts.as_slice() {
+        [T::Ident(id)] => id == "test",
+        [T::Ident(id), T::Punct(eq), T::Literal(lit)] => {
+            id == "feature" && eq.as_char() == '=' && lit.to_string() == "\"testutils\""
+        }
+        [T::Ident(id), T::Group(g)] if id == "all" || id == "any" => {
+            let arms = cfg_arms(g.stream());
+            if id == "all" {
+                arms.into_iter().any(cfg_is_test_only)
+            } else {
+                !arms.is_empty() && arms.into_iter().all(cfg_is_test_only)
+            }
+        }
+        _ => false,
+    }
+}
+
+/// Splits a `cfg` combinator's arguments on top-level commas.
+fn cfg_arms(tokens: proc_macro2::TokenStream) -> Vec<proc_macro2::TokenStream> {
+    let mut arms = vec![proc_macro2::TokenStream::new()];
+    for tt in tokens {
         match tt {
-            proc_macro2::TokenTree::Ident(id) => {
-                if id == "test" {
-                    found = true;
-                } else if id == "not"
-                    && matches!(iter.peek(), Some(proc_macro2::TokenTree::Group(_)))
-                {
-                    iter.next();
-                }
+            proc_macro2::TokenTree::Punct(p) if p.as_char() == ',' => {
+                arms.push(proc_macro2::TokenStream::new())
             }
-            proc_macro2::TokenTree::Group(g) if cfg_is_test_only(g.stream()) => {
-                found = true;
-            }
-            _ => {}
+            other => arms.last_mut().unwrap().extend([other]),
         }
     }
-    found
+    arms.retain(|a| !a.is_empty());
+    arms
 }
 
 fn param_name(arg: &syn::FnArg) -> Option<String> {
@@ -203,7 +217,16 @@ fn is_build_artifact_dir(entry: &walkdir::DirEntry) -> bool {
         return false;
     }
     let name = entry.file_name().to_string_lossy();
-    name == "target" || name.starts_with('.')
+    // Only cargo's build dir -- next to a `Cargo.toml`, or carrying the
+    // `CACHEDIR.TAG` cargo writes into it -- is skipped. A source module
+    // named `target` (`src/target/mod.rs`) is real code.
+    name.starts_with('.')
+        || (name == "target"
+            && (entry.path().join("CACHEDIR.TAG").is_file()
+                || entry
+                    .path()
+                    .parent()
+                    .is_some_and(|p| p.join("Cargo.toml").is_file())))
 }
 
 /// Walks every `.rs` file under `root_path`, discovering entrypoints and

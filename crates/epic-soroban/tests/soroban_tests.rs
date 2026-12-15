@@ -147,6 +147,7 @@ fn test_duplicate_tree_under_target_does_not_downgrade() {
     let tmp = std::env::temp_dir().join("epic-soroban-dup-tree-probe");
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(tmp.join("src")).unwrap();
+    std::fs::write(tmp.join("Cargo.toml"), "[package]\nname = \"counter\"\n").unwrap();
     let lib = std::fs::read_to_string(format!("{src}/src/lib.rs")).unwrap();
     std::fs::write(tmp.join("src/lib.rs"), &lib).unwrap();
 
@@ -418,4 +419,49 @@ fn test_conditional_helper_call_is_not_auth() {
         f.iter().all(|d| d.confidence == FactConfidence::Asserted),
         "{f:#?}"
     );
+}
+
+/// D1 review: `cfg(any(test, feature = "x"))` is not test-only;
+/// `cfg(any(test, feature = "testutils"))` is, since testutils cannot build
+/// for wasm.
+#[test]
+fn test_cfg_any_test_feature_is_analyzed() {
+    let f = findings("soroban-cfg-any-test-feature");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert!(f[0].message.contains("`admin_set`"), "{f:#?}");
+}
+
+/// D1 review nit: a source module that happens to be named `target`
+/// (`src/target/mod.rs`) is not a build directory and must be analyzed.
+/// Built at runtime because `**/target/` is gitignored.
+#[test]
+fn test_src_module_named_target_is_analyzed() {
+    let tmp = std::env::temp_dir().join("epic-soroban-src-target-probe");
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(tmp.join("src/target")).unwrap();
+    std::fs::write(tmp.join("Cargo.toml"), "[package]\nname = \"c\"\n").unwrap();
+    std::fs::write(tmp.join("src/lib.rs"), "mod target;\n").unwrap();
+    std::fs::write(
+        tmp.join("src/target/mod.rs"),
+        "use soroban_sdk::{contract, contractimpl, Env, Symbol};\n\
+         #[contract] pub struct C;\n\
+         #[contractimpl] impl C {\n\
+             pub fn set(env: Env, v: u32) {\n\
+                 env.storage().instance().set(&Symbol::new(&env, \"v\"), &v);\n\
+             }\n\
+         }\n",
+    )
+    .unwrap();
+    // a real build dir next to Cargo.toml is still skipped
+    std::fs::create_dir_all(tmp.join("target/package/c/src")).unwrap();
+    std::fs::write(
+        tmp.join("target/package/c/src/lib.rs"),
+        std::fs::read_to_string(tmp.join("src/target/mod.rs")).unwrap(),
+    )
+    .unwrap();
+
+    let report = epic_soroban::audit(tmp.to_str().unwrap());
+    let _ = std::fs::remove_dir_all(&tmp);
+    assert_eq!(report.entrypoints, 1, "{:#?}", report.findings);
+    assert_eq!(report.findings.len(), 1, "{:#?}", report.findings);
 }
