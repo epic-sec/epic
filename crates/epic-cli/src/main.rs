@@ -190,7 +190,7 @@ fn run_audit(path: &str, format: OutputFormat) -> anyhow::Result<()> {
             std::thread::sleep(Duration::from_millis(150));
             pb_rules.finish_with_message("Running Security Rules... Done.");
 
-            print_diagnostics_report(path, &diagnostics);
+            print_diagnostics_report(path, &diagnostics, false);
             print_footer();
         }
         OutputFormat::Json => {
@@ -519,7 +519,7 @@ fn run_soroban_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyho
                 .partition(|d| d.severity == RuleSeverity::Info);
             print_banner();
             print_info(&format!("Target: {} (Soroban v0)", path));
-            print_diagnostics_report(path, &findings);
+            print_diagnostics_report(path, &findings, partial);
             if !deploy_time.is_empty() {
                 print_deploy_time_section(&deploy_time);
             }

@@ -63,14 +63,23 @@ pub fn print_info(message: &str) {
     println!("{} {}", "ℹ".bold().cyan(), message);
 }
 
-pub fn print_diagnostics_report(path: &str, diagnostics: &[RuleDiagnostic]) {
+/// `incomplete`: something was not analyzed (a parse failure, or nothing
+/// found to analyze), so an empty list must not read as a clean result.
+pub fn print_diagnostics_report(path: &str, diagnostics: &[RuleDiagnostic], incomplete: bool) {
     println!("\n{}", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".bold().cyan());
     println!("{}", "▌ Workspace".bold().blue());
     println!("  Target: {}", path);
     println!();
 
     println!("{}", "▌ Repository Overview".bold().blue());
-    println!("  Files Analyzed:    100% complete");
+    if incomplete {
+        println!(
+            "  Files Analyzed:    {}",
+            "INCOMPLETE (see errors)".yellow().bold()
+        );
+    } else {
+        println!("  Files Analyzed:    100% complete");
+    }
     println!();
 
     println!("{}", "▌ Execution Metrics".bold().blue());
@@ -80,7 +89,14 @@ pub fn print_diagnostics_report(path: &str, diagnostics: &[RuleDiagnostic]) {
     println!();
 
     println!("{}", "▌ Security Summary".bold().blue());
-    if diagnostics.is_empty() {
+    if diagnostics.is_empty() && incomplete {
+        println!(
+            "  {}",
+            "⚠ No findings, but this run is INCOMPLETE -- not a clean result."
+                .yellow()
+                .bold()
+        );
+    } else if diagnostics.is_empty() {
         println!("  {}", "✔ No vulnerabilities found.".green().bold());
     } else {
         println!(
