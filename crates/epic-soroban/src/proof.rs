@@ -35,8 +35,9 @@ pub(crate) struct ProofContext {
     pub crypto_locals: HashSet<String>,
     /// Locals bound from a `.storage()`-chain read.
     pub storage_read_locals: HashSet<String>,
-    /// Identifiers that transitively fed a crypto call's arguments: the
-    /// leaf the proof attests to.
+    /// Identifiers that transitively fed a crypto local *compared in a
+    /// proof-gating condition*: the leaf the proof attests to. A value
+    /// hashed for any other purpose (an event id, say) attests nothing.
     pub attested: HashSet<String>,
     /// Per sink line, the identifiers of the one argument that has to be
     /// bound to the proof: a `.transfer(from, to, amount)`'s recipient, or
@@ -45,9 +46,12 @@ pub(crate) struct ProofContext {
     /// statement mentions: a transfer to an attacker-chosen address whose
     /// `amount` happens to come from the leaf would pass that weaker test.
     pub sink_bindings: HashMap<usize, HashSet<String>>,
-    /// A crypto call was found whose arguments could not be followed to any
-    /// identifier. The binding question is then unanswerable, and a sink it
-    /// gates is INCONCLUSIVE rather than either guarded or reported.
+    /// A top-level `let` shadows a name already in play. Bindings are
+    /// tracked by name, so the attested value and its shadow cannot be told
+    /// apart: the binding question is unanswerable, and a sink a proof
+    /// gates is INCONCLUSIVE rather than either guarded or reported. (An
+    /// empty `attested` -- a crypto call whose inputs could not be followed
+    /// -- is treated the same way by the caller.)
     pub unfollowable: bool,
 }
 
@@ -61,16 +65,21 @@ impl ProofContext {
             .is_some_and(|refs| !refs.is_disjoint(&self.attested))
     }
 
-    /// Did we find any proof-shaped code at all? Cheap early-out so
-    /// ordinary contracts pay nothing for this analysis.
+    /// Did we find any proof-shaped code at all? With no crypto local no
+    /// condition can be a proof gate.
     pub(crate) fn is_empty(&self) -> bool {
-        self.crypto_locals.is_empty() && !self.unfollowable
+        self.crypto_locals.is_empty()
     }
 }
 
 /// Collects single-segment path identifiers from any expression. A generic
 /// visitor so struct literals, method chains, closures and index
 /// expressions are all covered without enumerating them.
+///
+/// Only names that can carry caller data count. A multi-segment path
+/// (`DataKey::Receipt`) is a constant, variant or function, and a call's
+/// callee (`pick(..)`, `DataKey::Claimed(..)`) is a name, not a value:
+/// recording either let a leaf and a sink that merely share one look bound.
 #[derive(Default)]
 struct IdentCollector {
     names: HashSet<String>,
@@ -80,12 +89,13 @@ impl<'ast> Visit<'ast> for IdentCollector {
     fn visit_expr_path(&mut self, i: &'ast syn::ExprPath) {
         if let Some(id) = i.path.get_ident() {
             self.names.insert(id.to_string());
-        } else if let Some(last) = i.path.segments.last() {
-            // `DataKey::Claimed(index)` -- keep the last segment too, so an
-            // enum variant name does not hide the idents in its arguments.
-            self.names.insert(last.ident.to_string());
         }
-        syn::visit::visit_expr_path(self, i);
+    }
+
+    fn visit_expr_call(&mut self, i: &'ast syn::ExprCall) {
+        for a in &i.args {
+            self.visit_expr(a);
+        }
     }
 }
 
@@ -149,31 +159,6 @@ fn is_storage_read(expr: &syn::Expr) -> bool {
     v.storage && v.get
 }
 
-/// Every `env.crypto().f(args)` call's arguments, so the attested leaf can
-/// be traced back from them.
-#[derive(Default)]
-struct CryptoArgCollector<'ast> {
-    args: Vec<&'ast syn::Expr>,
-}
-
-impl<'ast> Visit<'ast> for CryptoArgCollector<'ast> {
-    fn visit_expr_method_call(&mut self, i: &'ast syn::ExprMethodCall) {
-        // Deliberately does *not* flag a zero-arg call as unfollowable.
-        // `.to_bytes()`, `.to_array()` and `.clone()` chained onto a hash
-        // all have a receiver mentioning `.crypto()` and take no
-        // arguments; treating each as unfollowable downgraded every proof
-        // gate in the function to INCONCLUSIVE because one incidental
-        // accessor appeared. Unfollowability is decided once, below, from
-        // whether *any* crypto call yielded arguments at all.
-        if mentions_crypto(&i.receiver) {
-            for a in &i.args {
-                self.args.push(a);
-            }
-        }
-        syn::visit::visit_expr_method_call(self, i);
-    }
-}
-
 /// The base identifier a method chain hangs off: `env` in
 /// `env.storage().instance().get(..)`.
 fn chain_root_ident(expr: &syn::Expr) -> Option<String> {
@@ -222,14 +207,23 @@ impl<'ast> Visit<'ast> for AmbientCollector {
 pub(crate) fn analyze(stmts: &[syn::Stmt]) -> ProofContext {
     let mut ctx = ProofContext::default();
 
-    // top-level `let NAME = <expr>;`
+    // top-level `let NAME = <expr>;`, noting any that shadows a name
+    // already bound or used (a parameter, or an earlier `let`)
     let mut let_inits: HashMap<String, &syn::Expr> = HashMap::new();
+    let mut in_play: HashSet<String> = HashSet::new();
     for stmt in stmts {
+        let mut used = IdentCollector::default();
+        used.visit_stmt(stmt);
         if let syn::Stmt::Local(local) = stmt {
             if let (Some(name), Some(init)) = (pat_ident_name(&local.pat), &local.init) {
+                if in_play.contains(&name) || used.names.contains(&name) {
+                    ctx.unfollowable = true;
+                }
+                in_play.insert(name.clone());
                 let_inits.insert(name, &init.expr);
             }
         }
+        in_play.extend(used.names);
     }
 
     // crypto-derived and storage-read locals, to a fixpoint so
@@ -257,36 +251,23 @@ pub(crate) fn analyze(stmts: &[syn::Stmt]) -> ProofContext {
         }
     }
 
-    // the attested leaf: idents feeding any crypto call, expanded back
-    // through `let` bindings (this is what reaches `receiver` through the
-    // struct literal bound to `node`).
-    let mut collector = CryptoArgCollector::default();
+    // the attested leaf: what fed the crypto locals a proof-gating
+    // condition compares, expanded back through `let` bindings (this is
+    // what reaches `receiver` through the struct literal bound to `node`).
+    // The crypto locals themselves are outputs, not attested data.
+    let mut conds = IfCondCollector::default();
     for stmt in stmts {
-        collector.visit_stmt(stmt);
+        conds.visit_stmt(stmt);
     }
-    let mut ambient = AmbientCollector::default();
-    for stmt in stmts {
-        ambient.visit_stmt(stmt);
-    }
-    let mut frontier: Vec<String> = Vec::new();
-    for arg in &collector.args {
-        for n in idents_of(arg) {
-            frontier.push(n);
-        }
-    }
-    if collector.args.is_empty() && mentions_any_crypto(stmts) {
-        // a crypto call we saw but could not take arguments from
-        ctx.unfollowable = true;
-    }
-    while let Some(n) = frontier.pop() {
-        if !ctx.attested.insert(n.clone()) {
-            continue;
-        }
-        if let Some(init) = let_inits.get(&n) {
-            for m in idents_of(init) {
-                frontier.push(m);
-            }
-        }
+    let seeds = conds
+        .conds
+        .iter()
+        .filter(|c| cond_is_proof(c, &ctx.crypto_locals, &ctx.storage_read_locals))
+        .flat_map(|c| idents_of(c))
+        .filter(|n| ctx.crypto_locals.contains(n));
+    ctx.attested = expand_through_lets(seeds, &let_inits);
+    for n in &ctx.crypto_locals {
+        ctx.attested.remove(n);
     }
 
     // the one argument each sink has to have bound to the proof
@@ -295,23 +276,18 @@ pub(crate) fn analyze(stmts: &[syn::Stmt]) -> ProofContext {
         sinks.visit_stmt(stmt);
     }
     for (line, names) in sinks.bindings {
-        let mut seen: HashSet<String> = HashSet::new();
-        let mut work: Vec<String> = names.into_iter().collect();
-        while let Some(n) = work.pop() {
-            if !seen.insert(n.clone()) {
-                continue;
-            }
-            if let Some(init) = let_inits.get(&n) {
-                for m in idents_of(init) {
-                    work.push(m);
-                }
-            }
-        }
-        ctx.sink_bindings.entry(line).or_default().extend(seen);
+        ctx.sink_bindings
+            .entry(line)
+            .or_default()
+            .extend(expand_through_lets(names, &let_inits));
     }
 
     // Ambient handles carry no data: drop them from both sides so a
     // recipient merely derived from `env` cannot pass as bound.
+    let mut ambient = AmbientCollector::default();
+    for stmt in stmts {
+        ambient.visit_stmt(stmt);
+    }
     for name in &ambient.names {
         ctx.attested.remove(name);
         for refs in ctx.sink_bindings.values_mut() {
@@ -322,21 +298,36 @@ pub(crate) fn analyze(stmts: &[syn::Stmt]) -> ProofContext {
     ctx
 }
 
-fn mentions_any_crypto(stmts: &[syn::Stmt]) -> bool {
-    struct V(bool);
-    impl<'ast> Visit<'ast> for V {
-        fn visit_expr_method_call(&mut self, i: &'ast syn::ExprMethodCall) {
-            if i.method == "crypto" {
-                self.0 = true;
-            }
-            syn::visit::visit_expr_method_call(self, i);
+/// `seeds` plus every identifier that transitively fed them through a
+/// top-level `let`.
+fn expand_through_lets(
+    seeds: impl IntoIterator<Item = String>,
+    let_inits: &HashMap<String, &syn::Expr>,
+) -> HashSet<String> {
+    let mut seen = HashSet::new();
+    let mut work: Vec<String> = seeds.into_iter().collect();
+    while let Some(n) = work.pop() {
+        if !seen.insert(n.clone()) {
+            continue;
+        }
+        if let Some(init) = let_inits.get(&n) {
+            work.extend(idents_of(init));
         }
     }
-    let mut v = V(false);
-    for s in stmts {
-        v.visit_stmt(s);
+    seen
+}
+
+/// Every `if` condition in the body, at any depth.
+#[derive(Default)]
+struct IfCondCollector<'ast> {
+    conds: Vec<&'ast syn::Expr>,
+}
+
+impl<'ast> Visit<'ast> for IfCondCollector<'ast> {
+    fn visit_expr_if(&mut self, i: &'ast syn::ExprIf) {
+        self.conds.push(&i.cond);
+        syn::visit::visit_expr_if(self, i);
     }
-    v.0
 }
 
 /// For each sink call, the identifiers of the argument that must be bound
@@ -381,4 +372,26 @@ pub(crate) fn cond_is_proof(
 ) -> bool {
     let names = idents_of(cond);
     !names.is_disjoint(crypto_locals) && !names.is_disjoint(storage_read_locals)
+}
+
+/// Does a true `cond` mean the proof *matched* (`Some(true)`: `a == b`,
+/// `a.eq(b)`) or *mismatched* (`Some(false)`: `a != b`, `!a.eq(b)`)?
+/// `None` for any other shape. A gate is only a gate when its mismatch
+/// branch aborts: `if h == used { panic!() }` aborts on a match, so getting
+/// past it proves the opposite of what a proof gate needs.
+pub(crate) fn cond_means_match(cond: &syn::Expr) -> Option<bool> {
+    match cond {
+        syn::Expr::Unary(u) if matches!(u.op, syn::UnOp::Not(_)) => {
+            cond_means_match(&u.expr).map(|m| !m)
+        }
+        syn::Expr::Paren(p) => cond_means_match(&p.expr),
+        syn::Expr::Binary(b) => match b.op {
+            syn::BinOp::Eq(_) => Some(true),
+            syn::BinOp::Ne(_) => Some(false),
+            _ => None,
+        },
+        syn::Expr::MethodCall(m) if m.method == "eq" => Some(true),
+        syn::Expr::MethodCall(m) if m.method == "ne" => Some(false),
+        _ => None,
+    }
 }

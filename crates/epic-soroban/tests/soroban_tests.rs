@@ -371,3 +371,39 @@ fn test_chained_accessor_does_not_force_inconclusive() {
     let f = findings("soroban-proof-chained-accessor");
     assert!(f.is_empty(), "{f:#?}");
 }
+
+/// D1 review: a proof comparison whose *matching* branch aborts is not a
+/// gate -- passing it means the proof did not match.
+#[test]
+fn test_proof_inverted_gate_still_flags() {
+    let f = findings("soroban-proof-inverted-gate");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(f[0].confidence, FactConfidence::Asserted, "{f:#?}");
+}
+
+/// D1 review: only values feeding the *gated* comparison are attested, not
+/// every value hashed anywhere in the function.
+#[test]
+fn test_proof_unrelated_hash_does_not_attest() {
+    let f = findings("soroban-proof-unrelated-hash");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(f[0].confidence, FactConfidence::Asserted, "{f:#?}");
+}
+
+/// D1 review: an enum variant or callee name shared by leaf and sink is not
+/// a binding.
+#[test]
+fn test_proof_variant_name_is_not_a_binding() {
+    let f = findings("soroban-proof-variant-name-binding");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(f[0].confidence, FactConfidence::Asserted, "{f:#?}");
+}
+
+/// D1 review: a recipient shadowed after the proof check is not the
+/// attested one. Name-based binding cannot tell them apart, so the write
+/// must not read as clean.
+#[test]
+fn test_proof_shadowed_recipient_is_not_clean() {
+    let f = findings("soroban-proof-shadowed-recipient");
+    assert_eq!(f.len(), 1, "{f:#?}");
+}

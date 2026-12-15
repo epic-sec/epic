@@ -249,12 +249,15 @@ impl SorobanCfgBuilder {
             self.add_edge(else_end, merge_id);
             any_branch_continues = true;
         }
-        // A proof comparison whose failing branch aborts gates everything
+        // A proof comparison whose *mismatch* branch aborts gates everything
         // after it: execution only continues when the proof matched.
         if let Some((crypto, storage_read)) = &self.proof_locals {
-            if crate::proof::cond_is_proof(&expr_if.cond, crypto, storage_read)
-                && (self.abort_nodes.contains(&then_end) || self.abort_nodes.contains(&else_end))
-            {
+            let mismatch_aborts = match crate::proof::cond_means_match(&expr_if.cond) {
+                Some(true) => self.abort_nodes.contains(&else_end),
+                Some(false) => self.abort_nodes.contains(&then_end),
+                None => false,
+            };
+            if mismatch_aborts && crate::proof::cond_is_proof(&expr_if.cond, crypto, storage_read) {
                 self.proof_gate_sites.push(current);
             }
         }
