@@ -33,7 +33,7 @@ EPIC="$REPO_ROOT/target/release/epic"
 
 # `soroban-audit` exits 1 on findings and 2 on a partial run, so every
 # invocation here is wrapped to keep a non-zero exit from aborting the
-# script. The exit code itself is recorded where it matters.
+# script. Completeness is read from the JSON envelope's `status` instead.
 run_json() { "$EPIC" soroban-audit "$1" --format json 2>/dev/null; }
 
 names=(); repos=(); commits=(); roles=(); subdirs=(); detectors=()
@@ -108,9 +108,14 @@ for i in "${!names[@]}"; do
                     [[ -d "$case_dir/src" ]] || continue
                     case_name=$(basename "$case_dir")
                     out=$(run_json "${case_dir%/}")
-                    count=$(jq '.findings | length' <<<"$out")
-                    fns=$(jq -r '[.findings[] | (.message | capture("in `(?<f>[^`]+)`").f)] | unique | join(",")' <<<"$out")
-                    if [[ "$kind" == "vulnerable" ]]; then
+                    # Deploy-time INFO notes are not detections.
+                    count=$(jq '[.findings[] | select(.severity != "Info")] | length' <<<"$out")
+                    fns=$(jq -r '[.findings[] | select(.severity != "Info") | (.message | capture("in `(?<f>[^`]+)`").f)] | unique | join(",")' <<<"$out")
+                    status=$(jq -r '.status' <<<"$out")
+                    if [[ "$status" != "ok" ]]; then
+                        # an incomplete run is neither a detection nor clean
+                        verdict="PARTIAL-RUN"
+                    elif [[ "$kind" == "vulnerable" ]]; then
                         [[ "$count" -ge 1 ]] && verdict="FIRES" || verdict="MISS"
                     else
                         [[ "$count" -eq 0 ]] && verdict="CLEAN" || verdict="STILL-FIRES"
