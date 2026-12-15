@@ -436,7 +436,10 @@ fn scan_nodes(
     // so without tracking this specific alias, `storage.set(..)` on the
     // *local* would never be recognized as a storage sink at all. Not
     // general alias analysis -- just this one idiom, to the depth it was
-    // observed.
+    // observed. Only a *handle* registers: `let m = env.storage()
+    // .instance().get(..)` binds a value read out of storage, and treating
+    // it as an alias reported the in-memory `m.set(..)` as a storage write
+    // (review finding #4).
     let mut storage_aliases: HashSet<String> = HashSet::new();
     for &node_id in &node_ids {
         let node = &graph.nodes[node_id];
@@ -447,7 +450,7 @@ fn scan_nodes(
                 name, initializer, ..
             } = &stmt.kind
             {
-                if chain_contains_method(initializer, "storage", &storage_aliases) {
+                if is_storage_handle(initializer, &storage_aliases) {
                     storage_aliases.insert(name.clone());
                 }
             }
@@ -503,7 +506,7 @@ fn walk_expr_for_sites(
                 address_text: text,
             });
         } else if method == "set" || method == "remove" {
-            if chain_contains_method(object, "storage", storage_aliases) {
+            if is_storage_handle(object, storage_aliases) {
                 let kind = if method == "set" {
                     SinkKind::StorageSet
                 } else {
@@ -605,22 +608,22 @@ fn walk_expr_for_sites(
     }
 }
 
-fn chain_contains_method(expr: &ExpressionNode, target: &str, aliases: &HashSet<String>) -> bool {
-    if let ExpressionKind::Identifier(name) = &expr.kind {
-        if target == "storage" && aliases.contains(name) {
-            return true;
-        }
-    }
+/// Is `expr` a storage handle itself -- `env.storage()`, `.instance()`/
+/// `.persistent()`/`.temporary()` on one, or a local bound to one -- as
+/// opposed to any chain that merely *passes through* `.storage()`?
+/// `env.storage().instance().get(..)` mentions storage but is a value read
+/// out of it, and a `.set(..)` on that value is in memory only.
+fn is_storage_handle(expr: &ExpressionNode, aliases: &HashSet<String>) -> bool {
     match &expr.kind {
-        ExpressionKind::MethodCall { object, method, .. } => {
-            method == target || chain_contains_method(object, target, aliases)
-        }
-        ExpressionKind::FieldAccess { object, .. }
-        | ExpressionKind::Reference {
-            expression: object, ..
-        }
-        | ExpressionKind::Dereference(object)
-        | ExpressionKind::Try(object) => chain_contains_method(object, target, aliases),
+        ExpressionKind::Identifier(name) => aliases.contains(name),
+        ExpressionKind::MethodCall { object, method, .. } => match method.as_str() {
+            "storage" => true,
+            "instance" | "persistent" | "temporary" => is_storage_handle(object, aliases),
+            _ => false,
+        },
+        ExpressionKind::Reference {
+            expression: inner, ..
+        } => is_storage_handle(inner, aliases),
         _ => false,
     }
 }

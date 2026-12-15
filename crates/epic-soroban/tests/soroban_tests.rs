@@ -271,9 +271,8 @@ fn test_duplicate_exposed_sinks_are_deduped() {
 /// Pins the type-annotated half of review finding #4. One real write-back,
 /// and the in-memory `balances.set(..)` is not reported -- because
 /// `convert_stmt` names a `Pat::Type` binding "destructured", so the
-/// storage alias never registers under `balances`. The untyped variant
-/// does produce a spurious finding and is recorded as a known false
-/// positive in docs/soroban-eval.md.
+/// storage alias never registers under `balances`. The untyped variant is
+/// the test below.
 #[test]
 fn test_storage_read_into_local_reports_only_the_writeback() {
     let f = findings("soroban-storage-read-into-local");
@@ -283,6 +282,27 @@ fn test_storage_read_into_local_reports_only_the_writeback() {
     let src = std::fs::read_to_string(format!(
         "{}/src/lib.rs",
         fixture_path("soroban-storage-read-into-local")
+    ))
+    .unwrap();
+    let reported = src.lines().nth(f[0].location.line - 1).unwrap();
+    assert!(
+        reported.contains("env.storage()"),
+        "expected the real write-back, got line {}: {reported:?}",
+        f[0].location.line
+    );
+}
+
+/// Review finding #4, untyped half: the alias pass registered any `let`
+/// whose initializer mentioned `.storage()` -- including a `.get(..)`
+/// result -- so the in-memory `balances.set(..)` was reported as a second
+/// storage write.
+#[test]
+fn test_untyped_storage_read_into_local_reports_only_the_writeback() {
+    let f = findings("soroban-storage-read-into-local-untyped");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    let src = std::fs::read_to_string(format!(
+        "{}/src/lib.rs",
+        fixture_path("soroban-storage-read-into-local-untyped")
     ))
     .unwrap();
     let reported = src.lines().nth(f[0].location.line - 1).unwrap();

@@ -421,7 +421,7 @@ that address — is genuinely unreachable by an attacker. It is still
 surfaced at INFO rather than suppressed, exactly because it would be a
 real fund-drain bug if that semantics ever changed.
 
-## Review finding #4, re-opened: verified, out of scope
+## Review finding #4, re-opened: verified, fixed after Deliverable 1
 
 #4 (the storage-alias pass also matching reads) was recorded as **not
 reproduced** and dropped from Phase 2. While pinning the shape with a
@@ -458,7 +458,16 @@ either the alias pass or `convert_stmt` cannot move it silently. The
 untyped variant is deliberately **not** fixed: #4 was dropped from this
 phase's scope.
 
-Two candidate fixes, both outside Phase 2:
+**Fixed after Deliverable 1** (fixture
+`soroban-storage-read-into-local-untyped`, 1 finding on the write-back).
+Candidate 1 below was taken: a `let` registers as a storage alias, and a
+`.set`/`.remove` counts as a sink, only when the receiver *is* a storage
+handle (`env.storage()`, `.instance()`/`.persistent()`/`.temporary()` on
+one, or an alias of one). Sweep 248 byte-identical; Soroban eval findings
+byte-identical (0 FP, 11 TP). `convert_stmt`'s `Pat::Type` gap (candidate 2)
+remains open.
+
+The two candidates as originally recorded:
 
 1. require the alias chain to be a storage *handle*
    (`.storage().instance()` with no terminal `.get(..)`), not any chain

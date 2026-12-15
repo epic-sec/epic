@@ -13,9 +13,8 @@ use soroban_sdk::{contract, contractimpl, Address, Env, Map, Symbol};
 /// matched. One bug masks the other.
 ///
 /// Expected here: exactly 1 finding, the real write-back. The untyped
-/// variant that does produce the spurious extra finding is recorded as a
-/// known false positive in docs/soroban-eval.md; it was explicitly out of
-/// scope for this phase.
+/// variant is `soroban-storage-read-into-local-untyped`; both now hold
+/// because the alias pass only registers storage *handles*.
 
 #[contract]
 pub struct Token;
