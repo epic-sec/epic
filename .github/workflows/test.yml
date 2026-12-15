@@ -2,9 +2,9 @@ name: CI Workspace Tests
 
 on:
   push:
-    branches: [ main, dev ]
+    branches: [ main, dev, soroban-v0 ]
   pull_request:
-    branches: [ main, dev ]
+    branches: [ main, dev, soroban-v0 ]
 
 jobs:
   test:
