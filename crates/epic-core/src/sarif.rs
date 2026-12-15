@@ -78,6 +78,20 @@ fn sarif_with_invocation(
             "fullDescription": { "text": "Token accounts missing an `authority` constraint could be owned by an attacker." },
             "defaultConfiguration": { "level": "error" }
         }),
+        json!({
+            "id": "EPIC-SOROBAN-001",
+            "name": "SorobanMissingAuth",
+            "shortDescription": { "text": "State Write or Transfer Without Authorization" },
+            "fullDescription": { "text": "A Soroban contract storage write or token transfer is reachable on a path that never calls `require_auth`/`require_auth_for_args` and is not gated and bound by a proof check. Writes in `__constructor` are reported as deploy-time notes." },
+            "defaultConfiguration": { "level": "error" }
+        }),
+        json!({
+            "id": "EPIC-SOROBAN-002",
+            "name": "SorobanWrongAddressAuth",
+            "shortDescription": { "text": "Authorization on the Wrong Address" },
+            "fullDescription": { "text": "A caller-supplied `Address` is stored into contract state while the only authorization on the path is of a different address, e.g. `set_admin` authorizing the outgoing admin but never `new_admin`. The new holder never proves control of the address." },
+            "defaultConfiguration": { "level": "warning" }
+        }),
     ];
 
     let results: Vec<Value> = diagnostics

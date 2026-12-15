@@ -55,3 +55,20 @@ fn anchor_sarif_has_no_invocations() {
     let v = parse(&generate_sarif(&[]));
     assert!(v["runs"][0].get("invocations").is_none());
 }
+
+/// Every rule a result can carry must be in the driver's catalog, or a
+/// SARIF viewer has no name or description for it. EPIC-SOROBAN-001 was
+/// missing.
+#[test]
+fn catalog_lists_the_soroban_rules() {
+    let v = parse(&generate_sarif(&[]));
+    let ids: Vec<&str> = v["runs"][0]["tool"]["driver"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["id"].as_str().unwrap())
+        .collect();
+    for id in ["EPIC-SOROBAN-001", "EPIC-SOROBAN-002"] {
+        assert!(ids.contains(&id), "{id} missing from {ids:?}");
+    }
+}
