@@ -130,6 +130,8 @@ attached with `SHA256SUMS`. From source:
 cargo install --git https://github.com/epic-sec/epic --tag v0.5.0 epic-cli
 ```
 
+v0.5.0 isn't on crates.io yet; crates.io has 0.4.0 (Solana only).
+
 ## Reproduce the numbers
 
 ```bash

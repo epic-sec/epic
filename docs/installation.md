@@ -6,7 +6,8 @@ The EPIC Semantic Engine is now a standalone Rust binary, providing massive perf
 ```bash
 cargo install --git https://github.com/epic-sec/epic --tag v0.5.0 epic-cli
 ```
-EPIC is not on crates.io yet; publishing there comes in a later release.
+v0.5.0 isn't on crates.io yet; crates.io has 0.4.0 (Solana only). `cargo install epic` therefore installs
+0.4.0, without Soroban support.
 
 ## Option 2: Pre-compiled Binaries
 You can download the pre-compiled binaries from the GitHub Releases page.

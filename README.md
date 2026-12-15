@@ -21,7 +21,7 @@ That lets EPIC answer a question a text-matching linter can't: not just *"does a
 
 When `EPIC-SEC-002` (signer verification) reports a finding, it doesn't just assert a bypass — it attaches a **witness**: the concrete control-flow path from function entry to the flagged write, and, when a check exists at all, where it sits relative to that path. SARIF output carries this as a real `codeFlows` entry, not text appended to a message.
 
-**Current state:** v0.5.0, installed from git (crates.io publishing comes later), 10 Solana rules plus 2 Soroban rules (`EPIC-SOROBAN-001`, `EPIC-SOROBAN-002`), 248 findings across a pinned 5-protocol production sweep (Marginfi, Mango-v4, Orca Whirlpools, Squads-mpl, Marinade), deterministically reproducible end to end via `bench/corpus.toml` + `scripts/sweep.sh`, and a vendored, pinned, publicly checked-in scorecard against the `coral-xyz/sealevel-attacks` benchmark (4 of 11 vulnerability classes caught — see [Benchmarks](#benchmarks) below, false negatives and coverage gaps included, not just the wins).
+**Current state:** v0.5.0, installed from git (v0.5.0 isn't on crates.io yet; crates.io has 0.4.0, Solana only), 10 Solana rules plus 2 Soroban rules (`EPIC-SOROBAN-001`, `EPIC-SOROBAN-002`), 248 findings across a pinned 5-protocol production sweep (Marginfi, Mango-v4, Orca Whirlpools, Squads-mpl, Marinade), deterministically reproducible end to end via `bench/corpus.toml` + `scripts/sweep.sh`, and a vendored, pinned, publicly checked-in scorecard against the `coral-xyz/sealevel-attacks` benchmark (4 of 11 vulnerability classes caught — see [Benchmarks](#benchmarks) below, false negatives and coverage gaps included, not just the wins).
 
 ---
 
@@ -59,7 +59,8 @@ Install the EPIC CLI via Cargo, from the tagged release on GitHub:
 cargo install --git https://github.com/epic-sec/epic --tag v0.5.0 epic-cli
 ```
 
-EPIC is not on crates.io yet; publishing there comes in a later release.
+v0.5.0 isn't on crates.io yet; crates.io has 0.4.0 (Solana only). `cargo install epic` therefore installs
+0.4.0, without Soroban support.
 Prebuilt binaries for Linux, macOS and Windows are attached to each
 GitHub release.
 
