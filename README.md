@@ -21,7 +21,7 @@ That lets EPIC answer a question a text-matching linter can't: not just *"does a
 
 When `EPIC-SEC-002` (signer verification) reports a finding, it doesn't just assert a bypass — it attaches a **witness**: the concrete control-flow path from function entry to the flagged write, and, when a check exists at all, where it sits relative to that path. SARIF output carries this as a real `codeFlows` entry, not text appended to a message.
 
-**Current state:** v0.4.0, `cargo install epic`, 10 rules, 248 findings across a pinned 5-protocol production sweep (Marginfi, Mango-v4, Orca Whirlpools, Squads-mpl, Marinade), deterministically reproducible end to end via `bench/corpus.toml` + `scripts/sweep.sh`, and a vendored, pinned, publicly checked-in scorecard against the `coral-xyz/sealevel-attacks` benchmark (4 of 11 vulnerability classes caught — see [Benchmarks](#benchmarks) below, false negatives and coverage gaps included, not just the wins).
+**Current state:** v0.5.0, `cargo install epic`, 10 Solana rules plus 2 Soroban rules (`EPIC-SOROBAN-001`, `EPIC-SOROBAN-002`), 248 findings across a pinned 5-protocol production sweep (Marginfi, Mango-v4, Orca Whirlpools, Squads-mpl, Marinade), deterministically reproducible end to end via `bench/corpus.toml` + `scripts/sweep.sh`, and a vendored, pinned, publicly checked-in scorecard against the `coral-xyz/sealevel-attacks` benchmark (4 of 11 vulnerability classes caught — see [Benchmarks](#benchmarks) below, false negatives and coverage gaps included, not just the wins).
 
 ---
 
@@ -145,20 +145,22 @@ Published deliberately including the misses: 7 of the 11 classes (account-data-m
 ## Soroban support (preview)
 
 `epic soroban-audit` applies the same CFG + dominance analysis to Stellar
-Soroban contracts, as `EPIC-SOROBAN-001`: a state write or token transfer
-reachable on a path that never calls `require_auth` /
-`require_auth_for_args`.
+Soroban contracts, as two rules:
+
+| Rule | Severity | Flags |
+|---|---|---|
+| [`EPIC-SOROBAN-001`](docs/rules/EPIC-SOROBAN-001.md) | Critical | a state write or token transfer reachable on a path that never calls `require_auth` / `require_auth_for_args` |
+| [`EPIC-SOROBAN-002`](docs/rules/EPIC-SOROBAN-002.md) | Medium | an admin/owner slot replaced by an address that never authorized, while only a different address did |
 
 ```bash
 epic soroban-audit ./my-contract
 epic soroban-audit ./my-contract --format json --fail-on critical
+epic soroban-audit ./my-contract --fail-on medium   # also fail on EPIC-SOROBAN-002
 ```
 
-A second rule, `EPIC-SOROBAN-002`, checks that the *right* address
-authorized. It flags a caller-supplied `Address` stored into contract state
-while only a different address authorized, e.g. `set_admin` authorizing the
-outgoing admin but never `new_admin`. See
-[docs/rules/EPIC-SOROBAN-002.md](docs/rules/EPIC-SOROBAN-002.md).
+`EPIC-SOROBAN-002` checks that the *right* address authorized, e.g.
+`set_admin` authorizing the outgoing admin but never `new_admin`. A
+third-party role grant (the admin installing a minter) is not reported.
 
 EPIC-SOROBAN-001 recognises two authorization mechanisms. `require_auth` must dominate
 the write; a cryptographic proof check counts when it both **gates** the

@@ -6,15 +6,27 @@ All notable changes to the EPIC project will be documented in this file. This pr
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-15
+
+Soroban release: EPIC-SOROBAN-001 hardened to 0 false positives on the
+pinned `soroban-examples` corpus (from a corrected v0 baseline of 34), and
+a second rule, EPIC-SOROBAN-002. The full comparison is in
+`docs/soroban-eval.md` and the notes are in `docs/release-notes-v0.5.md`.
+
 ### Added
-*   **`EPIC-SOROBAN-002`: authorization on the wrong address.** Flags a
-    caller-supplied `Address` stored into contract state while only a
-    different address authorized, e.g. `set_admin` authorizing the outgoing
-    admin but never `new_admin`. Follows `let` aliases and one-hop helpers
-    (free fns and `Self::f`), and is INCONCLUSIVE when the authorization
-    cannot be placed. Severity Medium, so it does not trip the default
-    `--fail-on high`. Both Soroban rules are now in the SARIF rule catalog.
-    See `docs/rules/EPIC-SOROBAN-002.md`.
+*   **`EPIC-SOROBAN-002`: authorization on the wrong address.** Flags an
+    admin/owner slot replaced by a caller-supplied `Address` while only a
+    different address authorized, e.g. `set_admin` authorizing the
+    outgoing admin but never `new_admin`. A third-party role grant (the
+    admin installing a minter) is not reported. Follows `let` aliases and
+    one-hop helpers (free fns and `Self::f`). It is INCONCLUSIVE when the
+    authorization or the written key cannot be read. Severity Medium, so
+    it does not trip the default `--fail-on high`; use `--fail-on medium`
+    for stricter CI. Both Soroban rules are now in the SARIF rule catalog.
+    See `docs/rules/EPIC-SOROBAN-001.md` and `-002.md`.
+*   **`scripts/eval-digests.sh`**: path-independent sha256 digests of the
+    sweep and Soroban eval outputs, so a reproduction can be checked
+    byte-for-byte on any machine.
 *   **`epic soroban-audit` exit codes and `--fail-on`.** The command now
     reports its verdict through its exit status: `0` analysed with nothing
     at or above the threshold, `1` findings at or above `--fail-on`, `2`
@@ -37,6 +49,15 @@ All notable changes to the EPIC project will be documented in this file. This pr
     fed the attested leaf). Both are required; gating alone would let any
     valid proof authorise a transfer to an arbitrary address. Anything
     unfollowable reports `INCONCLUSIVE`.
+
+### Changed (build)
+*   **`[profile.release]` now applies.** It sat in
+    `crates/epic-cli/Cargo.toml`, where cargo ignores it, so LTO,
+    `codegen-units = 1`, `panic = "abort"` and `strip` never took effect.
+    It has moved to the workspace root. The release binary drops from
+    6.4 MB to 3.0 MB, with byte-identical analysis output.
+*   The CLI banner reads its version from `CARGO_PKG_VERSION` instead of a
+    hardcoded string.
 
 ### Fixed (Soroban, Deliverable 1 review)
 *   Storage alias pass matched reads: `let m = env.storage()..get(..)`

@@ -18,9 +18,12 @@ pub fn print_banner() {
     );
     println!(
         "{}",
-        "Compiler-grade Semantic Security\nfor Smart Contracts\n\nv0.4.0"
-            .bold()
-            .cyan()
+        concat!(
+            "Compiler-grade Semantic Security\nfor Smart Contracts\n\nv",
+            env!("CARGO_PKG_VERSION")
+        )
+        .bold()
+        .cyan()
     );
     println!("{}", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n".bold().cyan());
 }
