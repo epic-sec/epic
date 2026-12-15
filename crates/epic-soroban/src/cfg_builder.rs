@@ -24,6 +24,16 @@ use std::collections::HashSet;
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 
+pub(crate) struct HelperCallSite {
+    pub node: usize,
+    pub name: String,
+    pub line: usize,
+    /// The call may not run even when its node does: it sits right of
+    /// `&&`/`||`, inside a closure, an `if`/`match` arm or a loop body.
+    /// Its sinks are still exposed, but it can never confirm auth.
+    pub conditional: bool,
+}
+
 pub(crate) struct SorobanCfgBuilder {
     pub graph: ControlFlowGraph,
     /// Exit nodes that terminated via `panic!`/`unreachable!`/
@@ -38,7 +48,7 @@ pub(crate) struct SorobanCfgBuilder {
     /// orca-whirlpools' free-function delegation was invisible to the
     /// shared IR -- so this can only be found by scanning raw syn, not by
     /// walking the converted `CFGNode.statements`.
-    pub helper_call_sites: Vec<(usize, String, usize)>,
+    pub helper_call_sites: Vec<HelperCallSite>,
     helper_names: HashSet<String>,
     /// CFG nodes holding an `if` whose condition is a cryptographic proof
     /// comparison and at least one of whose branches aborts -- so passing
@@ -86,10 +96,16 @@ impl SorobanCfgBuilder {
         let mut visitor = HelperCallVisitor {
             helper_names: &self.helper_names,
             found: Vec::new(),
+            conditional: 0,
         };
         visitor.visit_expr(expr);
-        for (name, line) in visitor.found {
-            self.helper_call_sites.push((node, name, line));
+        for (name, line, conditional) in visitor.found {
+            self.helper_call_sites.push(HelperCallSite {
+                node,
+                name,
+                line,
+                conditional,
+            });
         }
     }
 
@@ -98,28 +114,14 @@ impl SorobanCfgBuilder {
     /// a `return`/tail expression. Review finding #1 -- an auth helper bound
     /// with `let` was invisible, so the handler read as unauthenticated and
     /// produced a false positive, while a sink *inside* a `let`-bound helper
-    /// was missed entirely.
-    ///
-    /// Deliberately **not** extended to loops, nor to a branching `let`
-    /// initializer: a helper called inside a `for`/`while` that may iterate
-    /// zero times, or in only one arm of `let x = if .. {} else {}`, must
-    /// not count as confirmed auth for the whole node. Those stay opaque
-    /// (leak #9) -- a missed sink is acceptable, a wrongly-confirmed guard
-    /// is not.
+    /// was missed entirely. A call in a branch of the initializer
+    /// (`let x = if .. { f() } else { .. }`) is marked conditional by the
+    /// visitor, so it never confirms auth for the whole node.
     fn scan_stmt_helper_calls(&mut self, node: usize, stmt: &syn::Stmt) {
         match stmt {
             syn::Stmt::Local(local) => {
                 if let Some(init) = &local.init {
-                    if !matches!(
-                        &*init.expr,
-                        syn::Expr::If(_)
-                            | syn::Expr::Match(_)
-                            | syn::Expr::Loop(_)
-                            | syn::Expr::While(_)
-                            | syn::Expr::ForLoop(_)
-                    ) {
-                        self.scan_helper_calls(node, &init.expr);
-                    }
+                    self.scan_helper_calls(node, &init.expr);
                 }
             }
             syn::Stmt::Expr(e, _) => self.scan_helper_calls(node, e),
@@ -395,7 +397,19 @@ fn is_abort_macro(mac: &syn::Macro) -> bool {
 /// recurses through `?`, references, parens, nested calls, etc. for free).
 struct HelperCallVisitor<'a> {
     helper_names: &'a HashSet<String>,
-    found: Vec<(String, usize)>,
+    /// `(name, line, conditional)`
+    found: Vec<(String, usize, bool)>,
+    /// Depth of enclosing positions that may not run: the right side of
+    /// `&&`/`||`, a closure body, an `if`/`match` arm, a loop body.
+    conditional: usize,
+}
+
+impl HelperCallVisitor<'_> {
+    fn conditionally(&mut self, f: impl FnOnce(&mut Self)) {
+        self.conditional += 1;
+        f(self);
+        self.conditional -= 1;
+    }
 }
 
 impl<'ast> Visit<'ast> for HelperCallVisitor<'_> {
@@ -410,11 +424,58 @@ impl<'ast> Visit<'ast> for HelperCallVisitor<'_> {
             if is_free_fn_path(&p.path) {
                 if let Some(name) = p.path.segments.last().map(|s| s.ident.to_string()) {
                     if self.helper_names.contains(&name) {
-                        self.found.push((name, call.span().start().line));
+                        self.found
+                            .push((name, call.span().start().line, self.conditional > 0));
                     }
                 }
             }
         }
         syn::visit::visit_expr_call(self, call);
+    }
+
+    fn visit_expr_binary(&mut self, b: &'ast syn::ExprBinary) {
+        if matches!(b.op, syn::BinOp::And(_) | syn::BinOp::Or(_)) {
+            self.visit_expr(&b.left);
+            self.conditionally(|v| v.visit_expr(&b.right));
+        } else {
+            syn::visit::visit_expr_binary(self, b);
+        }
+    }
+
+    fn visit_expr_closure(&mut self, c: &'ast syn::ExprClosure) {
+        self.conditionally(|v| syn::visit::visit_expr_closure(v, c));
+    }
+
+    fn visit_expr_if(&mut self, i: &'ast syn::ExprIf) {
+        self.visit_expr(&i.cond);
+        self.conditionally(|v| {
+            v.visit_block(&i.then_branch);
+            if let Some((_, e)) = &i.else_branch {
+                v.visit_expr(e);
+            }
+        });
+    }
+
+    fn visit_expr_match(&mut self, m: &'ast syn::ExprMatch) {
+        self.visit_expr(&m.expr);
+        self.conditionally(|v| {
+            for arm in &m.arms {
+                v.visit_arm(arm);
+            }
+        });
+    }
+
+    fn visit_expr_while(&mut self, w: &'ast syn::ExprWhile) {
+        self.visit_expr(&w.cond);
+        self.conditionally(|v| v.visit_block(&w.body));
+    }
+
+    fn visit_expr_for_loop(&mut self, f: &'ast syn::ExprForLoop) {
+        self.visit_expr(&f.expr);
+        self.conditionally(|v| v.visit_block(&f.body));
+    }
+
+    fn visit_expr_loop(&mut self, l: &'ast syn::ExprLoop) {
+        self.conditionally(|v| syn::visit::visit_expr_loop(v, l));
     }
 }

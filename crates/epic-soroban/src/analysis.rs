@@ -91,8 +91,12 @@ pub(crate) fn analyze_entrypoint(
     let mut uncertain: HashSet<usize> = HashSet::new();
     let mut uncertain_reasons: HashMap<usize, String> = HashMap::new();
 
-    for (node, name, line) in &builder.helper_call_sites {
+    for site in &builder.helper_call_sites {
+        let (node, name, line) = (&site.node, &site.name, &site.line);
         match helper_index.resolve(name) {
+            // A call that may not run neither confirms auth nor blocks a
+            // bypass path; only its sinks matter.
+            None if site.conditional => {}
             None => {
                 uncertain.insert(*node);
                 uncertain_reasons.insert(
@@ -105,6 +109,7 @@ pub(crate) fn analyze_entrypoint(
             Some(stmts) => {
                 let report = analyze_helper(stmts, &helper_names);
                 match report.result {
+                    _ if site.conditional => {}
                     HelperAuthResult::AlwaysGuards => {
                         confirmed_auth.insert(*node);
                     }

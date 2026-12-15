@@ -407,3 +407,15 @@ fn test_proof_shadowed_recipient_is_not_clean() {
     let f = findings("soroban-proof-shadowed-recipient");
     assert_eq!(f.len(), 1, "{f:#?}");
 }
+
+/// D1 review: a helper call that may not run (right of `||`, in a closure,
+/// in a nested `if`) is not confirmed auth.
+#[test]
+fn test_conditional_helper_call_is_not_auth() {
+    let f = findings("soroban-conditional-helper-call");
+    assert_eq!(f.len(), 3, "{f:#?}");
+    assert!(
+        f.iter().all(|d| d.confidence == FactConfidence::Asserted),
+        "{f:#?}"
+    );
+}
