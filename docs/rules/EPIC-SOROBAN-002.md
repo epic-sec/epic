@@ -3,8 +3,8 @@
 **Command:** `epic soroban-audit` · **Severity:** Medium · **SARIF level:** warning
 
 ## Description
-Flags a Soroban entrypoint that stores a caller-supplied `Address` into
-contract storage while the only authorization on the path is of a
+Flags a Soroban entrypoint that replaces an admin/owner slot with a
+caller-supplied `Address` while the only authorization on the path is of a
 *different* address. EPIC-SOROBAN-001 asks whether any `require_auth`
 guards a write; this asks whether the right one does.
 
@@ -65,9 +65,34 @@ pub fn set_admin(env: Env, new_admin: Address) {
   handed to a call that could not be followed (an unresolved or ambiguous
   helper, a second hop), the finding is INCONCLUSIVE and carries no
   witness.
-- Granting a role to a third party (`add_minter(minter)` signed by the
-  admin) has the same shape and is flagged. Whether that consent matters
-  is a design decision; suppress it if a one-step grant is intended.
+- **Only admin/owner slots.** A write is reported only when its key names
+  `admin` or `owner`: `DataKey::Admin`, `DataKey::NewOwner`,
+  `const OWNER`, `Symbol::new(&env, "admin")`, or a local bound to one
+  (`let key = DataKey::Admin;`). A third-party role grant, such as the
+  admin installing a minter (`set_minter`, `add_minter`), changes someone
+  else's role, not the authorizer's, and is **not** reported. This is a
+  name match, so a role slot named otherwise (`Gov`, `Authority`) is
+  missed.
+- **Unreadable key, INCONCLUSIVE.** If the key cannot be read (an
+  inline `symbol_short!(..)`, a tuple key), whether the write replaces a
+  role or grants one cannot be told, so the finding is INCONCLUSIVE.
+
+## CI
+002 is Medium, below `soroban-audit`'s default `--fail-on high`. A
+finding is printed but does not fail the run. For stricter CI that blocks
+on it, use:
+
+```bash
+epic soroban-audit ./my-contract --fail-on medium
+```
+
+## Known limitations
+See [EPIC-SOROBAN-001 § Known limitations](EPIC-SOROBAN-001.md#known-limitations)
+for the ones shared across the Soroban frontend: `Self::f` not followed by
+001, a `#[cfg(test)] pub fn` in a `#[contractimpl]` block still counted
+as an entrypoint, typed storage aliases missed, and the `testutils`
+rationale. Specific to 002: the admin/owner name match above, addresses
+inside struct literals, and a single hop into helpers.
 
 ## Output
 Asserted findings carry a witness: the CFG route from entry through the

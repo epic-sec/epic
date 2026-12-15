@@ -65,11 +65,11 @@ These run on Soroban contracts only, from `crates/epic-soroban`.
 ## EPIC-SOROBAN-001: State Write or Transfer Without Authorization
 **Severity**: Critical (`__constructor` writes: Info, deploy-time only)
 **Description**: A storage `.set`/`.remove` or token `.transfer` is reachable on a completing path that never calls `require_auth`/`require_auth_for_args` and is not both gated and bound by a proof check. Findings carry a witness path; unfollowable routes are INCONCLUSIVE.
-**Mitigation**: Call `require_auth` on the address whose authority the write depends on, on every path to it.
+**Mitigation**: Call `require_auth` on the address whose authority the write depends on, on every path to it. See [rules/EPIC-SOROBAN-001.md](rules/EPIC-SOROBAN-001.md).
 
 ## EPIC-SOROBAN-002: Authorization on the Wrong Address
 **Severity**: Medium
-**Description**: A caller-supplied `Address` parameter is stored into contract storage while the only authorization on the path is of a different address, e.g. `set_admin` authorizing the outgoing admin but never `new_admin`. Followed through `let` aliases and one-hop helpers. See [rules/EPIC-SOROBAN-002.md](rules/EPIC-SOROBAN-002.md).
+**Description**: An admin/owner slot is replaced with a caller-supplied `Address` while the only authorization on the path is of a different address, e.g. `set_admin` authorizing the outgoing admin but never `new_admin`. Third-party role grants (the admin installing a minter) are not reported. Followed through `let` aliases and one-hop helpers. See [rules/EPIC-SOROBAN-002.md](rules/EPIC-SOROBAN-002.md); use `--fail-on medium` to make it fail CI.
 **Mitigation**: Call `require_auth` on the stored address too (two-step ownership transfer).
 
 ---

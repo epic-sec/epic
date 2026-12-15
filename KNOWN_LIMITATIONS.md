@@ -6,6 +6,15 @@ EPIC uses high-precision static analysis and abstract interpretation to detect s
 
 ---
 
+### Soroban (`EPIC-SOROBAN-001` / `-002`)
+
+Listed in full under [EPIC-SOROBAN-001 § Known limitations](docs/rules/EPIC-SOROBAN-001.md#known-limitations):
+`Self::f` helpers are not followed by 001; a `#[cfg(test)] pub fn` inside
+`#[contractimpl]` still counts as an entrypoint; typed storage aliases
+(`let s: Persistent = ..`) are missed; `cfg(any(test, feature = "testutils"))`
+is treated as test-only because `testutils` cannot build for wasm. 002
+matches admin/owner slots by key name, so a role named otherwise is missed.
+
 ### EPIC-SEC-002: Mutable Write Detection Scope
 
 **Behavior:**  
