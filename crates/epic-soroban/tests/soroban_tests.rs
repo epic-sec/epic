@@ -580,3 +580,20 @@ fn test_002_self_replacement_flags() {
 fn test_002_unreadable_key_is_inconclusive() {
     assert_one_002("soroban-002-unreadable-key", FactConfidence::Inconclusive);
 }
+
+/// gov / governor / authority slots are admin slots too, matched the same
+/// case-insensitive way as admin/owner, through each key form.
+#[test]
+fn test_002_gov_key_flags() {
+    assert_one_002("soroban-002-gov-key", FactConfidence::Asserted);
+}
+
+#[test]
+fn test_002_governor_key_flags() {
+    assert_one_002("soroban-002-governor-key", FactConfidence::Asserted);
+}
+
+#[test]
+fn test_002_authority_key_flags() {
+    assert_one_002("soroban-002-authority-key", FactConfidence::Asserted);
+}

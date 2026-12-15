@@ -144,7 +144,7 @@ network access for the first clone. Measured on Darwin arm64.
 ```bash
 git clone git@github.com:epic-sec/epic.git && cd epic
 git checkout soroban-v0           # or the v0.5.0 tag once cut
-cargo test --workspace            # 167 passed, 1 ignored
+cargo test --workspace            # 170 passed, 1 ignored
 scripts/sweep.sh                  # Solana regression guard: Total 248
 scripts/soroban-eval.sh           # clones + pins both Soroban corpora
 scripts/eval-digests.sh
@@ -833,9 +833,11 @@ scout's `remediated-3`.
 | `soroban-002-role-grant` | safe: third-party grant (admin installs a minter) | no 002 |
 | `soroban-002-self-replacement` | vulnerable: owner slot replaced, `const OWNER` key | 1 Asserted |
 | `soroban-002-unreadable-key` | inline `symbol_short!` key | 1 INCONCLUSIVE |
+| `soroban-002-gov-key`, `-governor-key`, `-authority-key` | vulnerable: gov / governor / authority slot replaced | 1 Asserted each |
 
 **Decision after D2:** third-party role grants are excluded. 002 reports
-a write only when its key names an admin/owner slot; see the rule doc.
+a write only when its key names an admin slot (admin, owner, gov,
+authority); see the rule doc.
 The corpus numbers are unchanged by it: both TPs write `Admin`.
 
 ### Shared changes 001 now also runs on

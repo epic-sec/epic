@@ -8,7 +8,8 @@ measured against pinned public corpora with reproducible digests:
 - **EPIC-SOROBAN-001** (Critical): a state write or token transfer
   reachable without `require_auth`. On `stellar/soroban-examples` it goes
   from 34 false positives to **0**, keeping all **11** true positives.
-- **EPIC-SOROBAN-002** (Medium, new): an admin/owner slot replaced by an
+- **EPIC-SOROBAN-002** (Medium, new): an admin slot (admin, owner,
+  governance, authority) replaced by an
   address that never authorized, such as `set_admin` signing with the
   outgoing admin but never `new_admin`. It finds **2** true positives on
   `soroban-examples`. On CoinFabrik scout-audit's `missing-new-admin-auth`
@@ -39,7 +40,7 @@ accounting, with every one of the 34 traced by location, is in
 ## What's new
 
 ### EPIC-SOROBAN-002: authorization on the wrong address
-Flags an admin/owner slot (`DataKey::Admin`, `const OWNER`,
+Flags an admin slot (`DataKey::Admin`, `const OWNER`, `DataKey::Gov`,
 `Symbol::new(&env, "admin")`, ..) replaced by a caller-supplied `Address`
 that never authorized, when only a different address did. It follows
 `let` aliases and one-hop helpers (free fns and `Self::f`), and respects
@@ -114,8 +115,9 @@ Every fix has a regression fixture that failed first.
   still treated as an entrypoint.
 - A storage handle bound with a type annotation
   (`let s: Persistent = env.storage().persistent();`) is not tracked.
-- 002 recognizes admin/owner slots by key name, so a role slot named
-  otherwise (`Gov`, `Authority`) is missed.
+- 002 recognizes admin slots by key name (`admin`, `owner`, `gov`,
+  `authority`), so a role slot named otherwise (`Manager`, `Operator`) is
+  missed.
 - Loops and closures are opaque to the control-flow graph.
 
 ## Install
@@ -130,7 +132,7 @@ cargo install --git https://github.com/epic-sec/epic --tag v0.5.0 epic-cli
 ## Reproduce the numbers
 
 ```bash
-cargo test --workspace     # 167 passed, 1 ignored
+cargo test --workspace     # 170 passed, 1 ignored
 scripts/sweep.sh           # Solana: Total 248
 scripts/soroban-eval.sh    # clones and pins both Soroban corpora
 scripts/eval-digests.sh    # compare against docs/soroban-eval.md

@@ -69,7 +69,7 @@ These run on Soroban contracts only, from `crates/epic-soroban`.
 
 ## EPIC-SOROBAN-002: Authorization on the Wrong Address
 **Severity**: Medium
-**Description**: An admin/owner slot is replaced with a caller-supplied `Address` while the only authorization on the path is of a different address, e.g. `set_admin` authorizing the outgoing admin but never `new_admin`. Third-party role grants (the admin installing a minter) are not reported. Followed through `let` aliases and one-hop helpers. See [rules/EPIC-SOROBAN-002.md](rules/EPIC-SOROBAN-002.md); use `--fail-on medium` to make it fail CI.
+**Description**: An admin slot (key naming admin, owner, gov/governor or authority) is replaced with a caller-supplied `Address` while the only authorization on the path is of a different address, e.g. `set_admin` authorizing the outgoing admin but never `new_admin`. Third-party role grants (the admin installing a minter) are not reported. Followed through `let` aliases and one-hop helpers. See [rules/EPIC-SOROBAN-002.md](rules/EPIC-SOROBAN-002.md); use `--fail-on medium` to make it fail CI.
 **Mitigation**: Call `require_auth` on the stored address too (two-step ownership transfer).
 
 ---

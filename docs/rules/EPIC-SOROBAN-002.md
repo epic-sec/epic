@@ -3,7 +3,8 @@
 **Command:** `epic soroban-audit` · **Severity:** Medium · **SARIF level:** warning
 
 ## Description
-Flags a Soroban entrypoint that replaces an admin/owner slot with a
+Flags a Soroban entrypoint that replaces an admin slot (admin, owner,
+governance, authority) with a
 caller-supplied `Address` while the only authorization on the path is of a
 *different* address. EPIC-SOROBAN-001 asks whether any `require_auth`
 guards a write; this asks whether the right one does.
@@ -65,14 +66,18 @@ pub fn set_admin(env: Env, new_admin: Address) {
   handed to a call that could not be followed (an unresolved or ambiguous
   helper, a second hop), the finding is INCONCLUSIVE and carries no
   witness.
-- **Only admin/owner slots.** A write is reported only when its key names
-  `admin` or `owner`: `DataKey::Admin`, `DataKey::NewOwner`,
-  `const OWNER`, `Symbol::new(&env, "admin")`, or a local bound to one
+- **Only admin slots.** A write is reported only when its key contains,
+  case-insensitively, `admin`, `owner`, `gov` (which also covers
+  `governor` and `governance`) or `authority`. Examples:
+  `DataKey::Admin`, `DataKey::NewOwner`, `DataKey::Gov`, `const GOVERNOR`,
+  `Symbol::new(&env, "authority")`, or a local bound to one
   (`let key = DataKey::Admin;`). A third-party role grant, such as the
   admin installing a minter (`set_minter`, `add_minter`), changes someone
-  else's role, not the authorizer's, and is **not** reported. This is a
-  name match, so a role slot named otherwise (`Gov`, `Authority`) is
-  missed.
+  else's role, not the authorizer's, and is **not** reported.
+  - This is a substring match on the key name. A role slot named
+    otherwise (`Manager`, `Operator`) is missed.
+  - A key that only contains a role word, such as `MintAuthority`, is
+    treated as an admin slot.
 - **Unreadable key, INCONCLUSIVE.** If the key cannot be read (an
   inline `symbol_short!(..)`, a tuple key), whether the write replaces a
   role or grants one cannot be told, so the finding is INCONCLUSIVE.
@@ -91,7 +96,7 @@ See [EPIC-SOROBAN-001 § Known limitations](EPIC-SOROBAN-001.md#known-limitation
 for the ones shared across the Soroban frontend: `Self::f` not followed by
 001, a `#[cfg(test)] pub fn` in a `#[contractimpl]` block still counted
 as an entrypoint, typed storage aliases missed, and the `testutils`
-rationale. Specific to 002: the admin/owner name match above, addresses
+rationale. Specific to 002: the admin-slot name match above, addresses
 inside struct literals, and a single hop into helpers.
 
 ## Output

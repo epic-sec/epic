@@ -12,9 +12,9 @@
 //! - the address is an entrypoint parameter typed `Address`/`&Address`,
 //!   stored as the *value* of a storage `.set`. A key alone is not a role
 //!   assignment: crediting `to`'s balance needs no consent from `to`.
-//! - the slot written is an admin/owner slot: its key names `admin` or
-//!   `owner` (`DataKey::Admin`, `DataKey::NewOwner`, `const OWNER`,
-//!   `Symbol::new(&env, "admin")`). A third-party role grant -- the admin
+//! - the slot written is an admin slot: its key names `admin`, `owner`,
+//!   `gov`/`governor` or `authority` (`DataKey::Admin`, `DataKey::NewOwner`,
+//!   `const GOVERNOR`, `Symbol::new(&env, "authority")`). A third-party role grant -- the admin
 //!   installing a minter -- changes someone else's role, not the
 //!   authorizer's, and is not reported. A key that cannot be read makes the
 //!   finding INCONCLUSIVE.
@@ -152,15 +152,19 @@ enum KeyRole {
     Role,
 }
 
+/// Key-name fragments that mark an admin slot, matched case-insensitively
+/// as substrings (`gov` also covers `governor` and `governance`).
+const ROLE_WORDS: &[&str] = &["admin", "owner", "gov", "authority"];
+
 /// ponytail: a name match on the key, not a model of which slot holds
 /// whose authority. It is what separates `set_admin` from `set_minter`
 /// when the outgoing holder is read through a helper (`read_administrator`)
-/// and written through another (`write_administrator`). Upgrade to
-/// tracking the key the authorizer was read from if a role is ever named
-/// otherwise in practice (`Gov`, `Authority`).
+/// and written through another (`write_administrator`). A role named
+/// outside `ROLE_WORDS` is missed; upgrade to tracking the key the
+/// authorizer was read from if that turns up in practice.
 fn names_role(word: &str) -> bool {
     let w = word.to_ascii_lowercase();
-    w.contains("admin") || w.contains("owner")
+    ROLE_WORDS.iter().any(|r| w.contains(r))
 }
 
 /// Classifies a key: its own path's last segment (`DataKey::Admin`,
