@@ -1,0 +1,7 @@
+# GitHub language stats: EPIC is a Rust project. These paths hold helper
+# scripts, benchmark harnesses and recorded results, not the analyzer.
+scripts/**       linguist-vendored
+bench/**         linguist-vendored
+benchmarks/**    linguist-vendored
+github-action/** linguist-vendored
+docs/**          linguist-documentation
