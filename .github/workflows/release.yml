@@ -69,7 +69,7 @@ jobs:
       # [profile.release] (LTO, strip, panic = abort) lives in the
       # workspace-root Cargo.toml, so building from the root picks it up.
       - name: Build Release
-        run: cargo build --release --locked -p epic-cli --target ${{ matrix.target }}
+        run: cargo build --release --locked -p epic --target ${{ matrix.target }}
 
       - name: Rename Artifact
         shell: bash

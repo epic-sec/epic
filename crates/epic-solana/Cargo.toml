@@ -7,9 +7,12 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 readme.workspace = true
+rust-version.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
-epic-core = { version = "0.5.0", path = "../epic-core" }
+epic-core = { package = "epic-ir", version = "0.5.1", path = "../epic-core" }
 syn = { version = "2.0", features = ["full", "extra-traits", "visit"] }
 quote = "1.0"
 proc-macro2 = { version = "1.0", features = ["span-locations"] }

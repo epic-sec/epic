@@ -18,15 +18,21 @@ epic check <old_path> <new_path> [options]
     *   `-f, --format <format>`: Output format (text, json).
 
 ### 2. `epic audit` (Security Audit)
-Perform a Security Audit against a repository to catch missing invariants.
+Audit a Solana Anchor program or workspace with the `EPIC-SEC-*` rules.
 ```bash
 epic audit [path] [options]
+epic audit ./my-program --format sarif --fail-on critical
 ```
 *   **Arguments**:
-    *   `[path]`: Directory or file path to scan (defaults to `.`).
+    *   `[path]`: Directory to scan (defaults to `.`).
 *   **Options**:
-    *   `-f, --format <format>`: Output format. Supported options: `text`, `json`, `sarif`, `markdown` (defaults to `text`).
-    *   `--include-tests`: Include test directories in the scan.
+    *   `-f, --format <format>`: `human`, `json` or `sarif` (defaults to `human`). `json` is a bare array of findings.
+    *   `--fail-on <level>`: `critical`, `high`, `medium`, `low` or `never` (defaults to `high`).
+
+Exit codes are the same as `soroban-audit` (below): 0 clean, 1 findings at
+or above `--fail-on`, 2 incomplete run (a file failed to parse, or 0
+instruction handlers found), 3 tool error such as a missing path. Before
+0.5.1 `epic audit` always exited 0.
 
 ### 3. `epic doctor` (Environment Diagnostics)
 Run Environment Diagnostics to verify dependencies.
@@ -60,7 +66,8 @@ epic explain <rule_id>
 ### 7. `epic soroban-audit` (Soroban Authorization Audit)
 
 Audits a Soroban contract for a state write or token transfer reachable
-without a dominating `require_auth` (`EPIC-SOROBAN-001`).
+without a dominating `require_auth` (`EPIC-SOROBAN-001`), or an admin slot
+handed to an address that never authorized (`EPIC-SOROBAN-002`).
 
 ```bash
 epic soroban-audit ./my-contract
@@ -76,7 +83,7 @@ epic soroban-audit ./my-contract --fail-on critical
 `low` is an alias for the `Warning` level, the lowest real severity.
 Deploy-time `INFO` findings never cause a non-zero exit.
 
-**Exit codes** (this command only — `epic audit` always exits 0):
+**Exit codes** (shared with `epic audit`):
 
 | Code | Meaning |
 |---|---|

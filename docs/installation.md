@@ -1,13 +1,13 @@
 # EPIC Installation Guide
 
-The EPIC Semantic Engine is now a standalone Rust binary, providing massive performance improvements and stronger static analysis guarantees for Solana Anchor programs.
+The EPIC Semantic Engine is now a standalone Rust binary, for Solana Anchor programs and Stellar Soroban contracts.
 
-## Option 1: Install with Cargo from GitHub (Recommended)
+## Option 1: Install from crates.io (Recommended)
 ```bash
-cargo install --git https://github.com/epic-sec/epic --tag v0.5.0 epic-cli
+cargo install epic --locked
 ```
-v0.5.0 isn't on crates.io yet; crates.io has 0.4.0 (Solana only). `cargo install epic` therefore installs
-0.4.0, without Soroban support.
+Requires Rust 1.85 or newer. One binary covers Solana Anchor (`epic audit`)
+and Stellar Soroban (`epic soroban-audit`).
 
 ## Option 2: Pre-compiled Binaries
 You can download the pre-compiled binaries from the GitHub Releases page.

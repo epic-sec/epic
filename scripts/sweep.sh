@@ -20,7 +20,7 @@ MANIFEST="$REPO_ROOT/bench/corpus.toml"
 mkdir -p "$CORPUS_DIR" "$RAW_DIR" "$COVERAGE_DIR"
 
 echo "Building epic (release)..."
-cargo build --release --manifest-path "$REPO_ROOT/Cargo.toml" -p epic-cli >/dev/null
+cargo build --release --manifest-path "$REPO_ROOT/Cargo.toml" -p epic >/dev/null
 EPIC_BIN="$REPO_ROOT/target/release/epic"
 
 # Parses bench/corpus.toml's fixed [[protocol]] / name / repo / commit / role
@@ -60,7 +60,7 @@ for i in "${!names[@]}"; do
     (cd "$dest" && { git checkout --quiet "$c" 2>/dev/null || { git fetch --quiet origin "$c" && git checkout --quiet "$c"; }; })
 
     echo "Auditing $n..."
-    /usr/bin/time -l "$EPIC_BIN" audit "$dest" --format json \
+    /usr/bin/time -l "$EPIC_BIN" audit "$dest" --format json --fail-on never \
         > "$RAW_DIR/$n.json" 2> "$RAW_DIR/$n.time"
     secs=$(grep "real" "$RAW_DIR/$n.time" | awk '{print $1}')
     peak_kb=$(( $(grep "peak memory footprint" "$RAW_DIR/$n.time" | awk '{print $1}') / 1024 ))

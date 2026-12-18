@@ -8,12 +8,15 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.5.0"
+version = "0.5.1"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/epic-sec/epic"
 authors = ["EPIC Contributors"]
 readme = "README.md"
+rust-version = "1.85"
+keywords = ["solana", "soroban", "security", "static-analysis", "anchor"]
+categories = ["development-tools", "command-line-utilities"]
 
 # Must live here: cargo ignores profiles on non-root workspace packages, so
 # this block sat inert in crates/epic-cli/Cargo.toml for the project's whole

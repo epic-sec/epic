@@ -13,9 +13,15 @@ npm uninstall -g @solana-epic/cli
 Install the new Rust version via Cargo:
 
 ```bash
-cargo install epic
+cargo install epic --locked
 ```
-*(For pre-compiled binaries, check the GitHub Releases page).*
+This installs 0.5.1 or newer, which covers Solana (`epic audit`) and Stellar
+Soroban (`epic soroban-audit`). *(For pre-compiled binaries, check the GitHub Releases page).*
+
+**Upgrading from `epic` 0.4 or earlier:** `epic audit` now exits non-zero:
+1 when a finding reaches `--fail-on` (default `high`), 2 for a partial run,
+3 for a tool error. Pass `--fail-on never` to keep the old always-zero
+behaviour for findings.
 
 ## Command Changes
 The new CLI offers a streamlined, developer-first experience.
@@ -23,7 +29,7 @@ The new CLI offers a streamlined, developer-first experience.
 ### Auditing
 **Old (TypeScript):**
 ```bash
-epic-cli analyze ./my-program
+epic analyze ./my-program
 ```
 
 **New (Rust):**
@@ -35,7 +41,7 @@ epic audit ./my-program
 ### Diffing Workspaces
 **Old (TypeScript):**
 ```bash
-epic-cli diff ./v1 ./v2
+epic diff ./v1 ./v2
 ```
 
 **New (Rust):**

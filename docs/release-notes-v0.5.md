@@ -1,6 +1,24 @@
-# EPIC v0.5.0: Soroban
+# EPIC v0.5: Soroban
 
-**Status:** draft, not yet tagged or published.
+## v0.5.1
+
+- **On crates.io.** `cargo install epic --locked` installs this release,
+  Solana and Soroban in one binary. The core library is published as
+  `epic-ir` (the name `epic-core` belongs to an unrelated project), next to
+  `epic-solana` and `epic-soroban`.
+- **`epic audit` exit codes.** It now exits like `soroban-audit`: 1 when a
+  finding reaches `--fail-on` (default `high`), 2 for an incomplete run
+  (a file failed to parse, or no instruction handlers found), 3 for a tool
+  error such as a missing path. It used to exit 0 in every case. Use
+  `--fail-on never` to keep the old behaviour for findings.
+- **Soroban witnesses name the check that was found** but does not guard
+  the write; `explain` knows `EPIC-SOROBAN-001` and `-002`.
+- The GitHub Action installs from crates.io, takes `command: soroban-audit`
+  and `fail-on`, and still uploads SARIF when the audit fails.
+
+The sweep stays at 248 with a byte-identical digest. See `CHANGELOG.md`.
+
+## v0.5.0
 
 v0.5 is the Soroban release. `epic soroban-audit` now ships two rules,
 measured against pinned public corpora with reproducible digests:
@@ -127,10 +145,8 @@ Binaries for Linux x86_64, macOS arm64 and x86_64, and Windows x86_64 are
 attached with `SHA256SUMS`. From source:
 
 ```bash
-cargo install --git https://github.com/epic-sec/epic --tag v0.5.0 epic-cli
+cargo install epic --locked
 ```
-
-v0.5.0 isn't on crates.io yet; crates.io has 0.4.0 (Solana only).
 
 ## Reproduce the numbers
 

@@ -1,5 +1,8 @@
 [package]
-name = "epic-core"
+# Published as epic-ir: crates.io treats epic-core and epic_core as one
+# name, and epic_core belongs to an unrelated project. The library keeps
+# the name epic_core, so no `use` changes.
+name = "epic-ir"
 description = "EPIC analysis core: IR, AST, CFG, SSA, dominance, findings and SARIF output."
 version.workspace = true
 edition.workspace = true
@@ -7,6 +10,12 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 readme.workspace = true
+rust-version.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+name = "epic_core"
 
 [dependencies]
 syn = { version = "2.0", features = ["full", "extra-traits", "visit"] }

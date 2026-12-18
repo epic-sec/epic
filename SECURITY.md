@@ -2,16 +2,24 @@
 
 ## Supported Versions
 
-Only the latest release (specifically `v0.2.0-beta.0` or newer) is supported with security updates.
+Only the latest release line receives security fixes.
 
 | Version | Supported |
 | ------- | --------- |
-| v0.2.0-beta.0 | :white_check_mark: |
-| < v0.2.0-beta.0 | :x: |
+| 0.5.x   | :white_check_mark: |
+| < 0.5   | :x: |
+
+The npm packages under `@solana-epic/*` are an older, unrelated TypeScript
+tool and are not supported.
 
 ## Reporting a Vulnerability
 
-We take the security of EPIC seriously. If you find a security vulnerability or bug, please report it immediately by sending an email to **security@solana-epic.org** (or open an issue with appropriate security classifications).
+Report it privately through GitHub:
+<https://github.com/epic-sec/epic/security/advisories/new>. Please do not
+open a public issue for a vulnerability.
+
+This covers bugs in EPIC itself, including a missed detection (false
+negative) that you believe hides a real vulnerability class.
 
 Please include:
 - A description of the issue or vulnerability.

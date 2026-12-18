@@ -184,13 +184,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "34aa73646ffb006b8f5147f3dc182bd4bcb190227ce861fc4a4844bf8e3cb2c0"
 
 [[package]]
-name = "epic-cli"
-version = "0.5.0"
+name = "epic"
+version = "0.5.1"
 dependencies = [
  "anyhow",
  "clap",
  "colored",
- "epic-core",
+ "epic-ir",
  "epic-solana",
  "epic-soroban",
  "indicatif",
@@ -199,8 +199,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "epic-core"
-version = "0.5.0"
+name = "epic-ir"
+version = "0.5.1"
 dependencies = [
  "anyhow",
  "proc-macro2",
@@ -212,10 +212,10 @@ dependencies = [
 
 [[package]]
 name = "epic-solana"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "anyhow",
- "epic-core",
+ "epic-ir",
  "hex",
  "proc-macro2",
  "quote",
@@ -227,9 +227,9 @@ dependencies = [
 
 [[package]]
 name = "epic-soroban"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
- "epic-core",
+ "epic-ir",
  "proc-macro2",
  "syn",
  "walkdir",
@@ -355,9 +355,9 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "portable-atomic"

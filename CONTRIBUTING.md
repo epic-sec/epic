@@ -1,6 +1,6 @@
 # Contributing to EPIC
 
-Thank you for your interest in contributing to EPIC! We welcome contributions from Solana protocol engineers, developer experience enthusiasts, and Rust/TypeScript developer tooling enthusiasts.
+Thank you for your interest in contributing to EPIC! We welcome contributions from Solana protocol engineers, developer experience enthusiasts, and Rust developer tooling enthusiasts.
 
 This guide will walk you through setting up your local environment, building the codebase, and running tests.
 
@@ -9,7 +9,7 @@ This guide will walk you through setting up your local environment, building the
 ## Code of Conduct
 
 As a contributor, you agree to uphold our values of:
-*   **Trust and Correctness**: EPIC is a security safety tool. Ensure that layout offset calculations and AST parsers are deterministic and correct.
+*   **Trust and Correctness**: EPIC is a security safety tool. Analysis must be deterministic: the same input gives byte-identical output.
 *   **Developer Focus**: Keep tools fast, clean, and local-first. We do not integrate tracking, analytics, or third-party SaaS dependencies.
 
 ---
@@ -17,72 +17,47 @@ As a contributor, you agree to uphold our values of:
 ## Getting Started
 
 ### Prerequisites
-Before you start, make sure you have installed:
-*   **Node.js** (v20 or higher)
-*   **npm** (v10 or higher)
-*   **Rust and Cargo** (only if editing the native Rust parser engine `parser-v2`)
+*   **Rust and Cargo**, 1.85 or newer (`rustup` recommended)
+*   `jq` and `git`, for the regression scripts
 
 ### 1. Repository Setup
-Clone the repository and install all node dependencies. We use npm workspaces to manage monorepo packages:
-
 ```bash
 git clone https://github.com/epic-sec/epic.git
 cd epic
-
-# Install monorepo dependencies and link local workspaces
-npm install
+cargo build --workspace
 ```
-
-### 2. Building the Project
-We use [Turborepo](https://turbo.build/) to coordinate builds. Build all workspaces with:
-
-```bash
-npm run build
-```
-
-This compiles TypeScript source files in `packages/*/src/` to compiled files in `packages/*/dist/`.
 
 ---
 
-## Monorepo Architecture
+## Workspace Architecture
 
-EPIC is structured as a monorepo under `packages/`:
+A Cargo workspace of four crates under `crates/`:
 
-*   [`packages/cli`](file:///Users/aksh/Documents/Solana%20EPIC/packages/cli): The command-line entrypoint (`epic` CLI). Contains the native binary loader.
-*   [`packages/parser`](file:///Users/aksh/Documents/Solana%20EPIC/packages/parser): Handles configuration (`epic.toml`), schema validation using Zod, and Rust source/IDL loading.
-*   [`packages/diff-engine`](file:///Users/aksh/Documents/Solana%20EPIC/packages/diff-engine): Performs ABI difference comparisons and maps differences to severities.
-*   [`packages/github-action`](file:///Users/aksh/Documents/Solana%20EPIC/packages/github-action): The GitHub Action wrapper that displays warning banners and status tables.
-*   [`packages/cli-*`](file:///Users/aksh/Documents/Solana%20EPIC/packages/): OS/CPU specific prebuilt packages containing pre-compiled `parser-v2` binaries (e.g. `@epic/cli-darwin-arm64`).
-*   [`packages/parser-v2`](file:///Users/aksh/Documents/Solana%20EPIC/packages/parser-v2): The core Rust program analysis AST parser.
+*   `crates/epic-core` (published as `epic-ir`, library name `epic_core`): IR, AST, CFG/SSA, dominance, findings and SARIF output.
+*   `crates/epic-solana`: the Solana/Anchor frontend and the `EPIC-SEC-*` rules.
+*   `crates/epic-soroban`: the Soroban frontend and the `EPIC-SOROBAN-*` rules. Depends only on `epic-core`.
+*   `crates/epic-cli` (published as `epic`): the `epic` binary.
 
 ---
 
 ## Development Workflow
 
-### Running Tests
-Our test suite uses Node's native test runner (`node --test`). Run all tests in the workspace with:
-
+### Checks CI runs
 ```bash
-npm test
+cargo fmt --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
 ```
 
-### Modifying the Rust Engine
-If you make changes to the Rust AST parsing logic inside `packages/parser-v2`:
-1.  Run tests inside the Rust crate:
-    ```bash
-    cd packages/parser-v2
-    cargo test
-    ```
-2.  Build the release binary:
-    ```bash
-    cargo build --release
-    ```
-3.  Run the local packaging test utility to confirm integration:
-    ```bash
-    cd ../../
-    node scripts/package-local.mjs
-    node scripts/test-local-install.mjs
-    ```
+### Regression gate
+A change to analysis code must not move the evaluation outputs unless that
+is the point of the change:
+
+```bash
+scripts/sweep.sh           # Solana sweep, must stay at Total 248
+scripts/soroban-eval.sh    # Soroban corpora
+scripts/eval-digests.sh    # compare with docs/soroban-eval.md
+```
 
 ### Documentation Policy
 *   **Do not delete or modify docstrings/comments** unless you are directly correcting outdated behavior.
@@ -95,6 +70,6 @@ If you make changes to the Rust AST parsing logic inside `packages/parser-v2`:
 
 1.  Create a feature branch from `main` (e.g., `git checkout -b feature/my-feature`).
 2.  Make your changes. Ensure you add unit tests if you are introducing new logic or resolving bugs.
-3.  Run `npm run build` and `npm test` locally.
+3.  Run the CI checks above locally, and the regression gate if you touched analysis code.
 4.  Commit your changes following standard commit conventions.
 5.  Open a Pull Request against the `main` branch. CI must pass cleanly before merge.

@@ -1,15 +1,23 @@
 name: 'EPIC Semantic Engine'
-description: 'Semantic static analysis engine for Solana Anchor protocols.'
-author: 'Solana EPIC'
+description: 'Semantic static analysis for Solana Anchor programs and Stellar Soroban contracts.'
+author: 'EPIC Contributors'
 inputs:
+  command:
+    description: 'audit (Solana Anchor) or soroban-audit (Stellar Soroban)'
+    required: false
+    default: 'audit'
   path:
-    description: 'Path to the repository or program to audit'
+    description: 'Path to the repository, program or contract crate to audit'
     required: false
     default: '.'
   format:
     description: 'Output format (human, json, sarif)'
     required: false
     default: 'sarif'
+  fail-on:
+    description: 'Lowest severity that fails the job (critical, high, medium, low, never)'
+    required: false
+    default: 'high'
   upload-sarif:
     description: 'Upload SARIF results to GitHub Code Scanning'
     required: false
@@ -22,18 +30,37 @@ runs:
       shell: bash
       run: |
         if ! command -v epic &> /dev/null; then
-          echo "Installing epic from crates.io..."
-          cargo install epic || cargo install --path ${{ github.action_path }}/../crates/epic
+          cargo install epic --locked || cargo install --locked --path "$GITHUB_ACTION_PATH/../crates/epic-cli"
         fi
 
+    # Inputs go through env, not ${{ }} in the script, so a crafted value
+    # cannot inject shell. The exit code is kept, not acted on, so the SARIF
+    # still uploads when the audit finds something.
     - name: Run EPIC Audit
+      id: audit
       shell: bash
+      env:
+        EPIC_COMMAND: ${{ inputs.command }}
+        EPIC_PATH: ${{ inputs.path }}
+        EPIC_FORMAT: ${{ inputs.format }}
+        EPIC_FAIL_ON: ${{ inputs.fail-on }}
       run: |
-        epic audit ${{ inputs.path }} --format ${{ inputs.format }} > epic-results.sarif
+        case "$EPIC_COMMAND" in audit|soroban-audit) ;; *) echo "::error::command must be audit or soroban-audit"; exit 3 ;; esac
+        set +e
+        epic "$EPIC_COMMAND" "$EPIC_PATH" --format "$EPIC_FORMAT" --fail-on "$EPIC_FAIL_ON" > epic-results.sarif
+        code=$?
+        set -e
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
         cat epic-results.sarif
 
     - name: Upload SARIF file
-      if: inputs.upload-sarif == 'true' && inputs.format == 'sarif'
+      if: always() && inputs.upload-sarif == 'true' && inputs.format == 'sarif'
       uses: github/codeql-action/upload-sarif@v3
       with:
         sarif_file: epic-results.sarif
+
+    # 1 findings at or above fail-on, 2 partial run, 3 tool error.
+    - name: Fail on findings
+      if: steps.audit.outputs.exit-code != '0'
+      shell: bash
+      run: exit ${{ steps.audit.outputs.exit-code }}

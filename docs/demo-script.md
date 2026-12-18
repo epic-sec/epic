@@ -6,7 +6,7 @@ Showcase EPIC as an essential tool for Solana developers to prevent mainnet stat
 ## Setup
 1. Open a clean terminal.
 2. Ensure you are in the `Solana EPIC` root directory.
-3. Ensure the project is built: `npm run build`
+3. Ensure the project is built: `cargo build --release -p epic` (binary at `target/release/epic`)
 
 ## Act 1: The Promise
 "Deploying Solana programs is terrifying. A single changed byte in a struct can corrupt every user's account on mainnet. Security scanners catch bugs, but they don't catch *migrations*. Today, we're introducing EPIC: Upgrade Intelligence for Solana."

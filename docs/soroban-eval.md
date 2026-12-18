@@ -441,6 +441,9 @@ code uses `catch_unwind`, so `panic = "abort"` changes no behaviour.
 `report::`. It is declared `pub mod report;` in `lib.rs` and never used.
 Deletion candidate for `/simplify` after Phase 2.
 
+**Resolved in 0.5.1:** deleted before the crates.io publish, so it never
+became public API.
+
 ## Soroban v0 review findings
 
 Eight issues raised by a `/code-review high` pass over the Soroban v0

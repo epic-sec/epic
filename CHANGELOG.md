@@ -6,7 +6,57 @@ All notable changes to the EPIC project will be documented in this file. This pr
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-18
+
+Distribution release: EPIC is published on crates.io, and `epic audit`
+can gate CI.
+
+### Changed
+*   **`epic audit` exit codes (behaviour change).** It used to exit 0 in
+    every case, including Critical findings and a path that does not
+    exist (which also printed "Files Analyzed: 100% complete"). It now
+    uses `soroban-audit`'s scheme and takes the same `--fail-on` flag
+    (default `high`): 0 clean, 1 findings at or above `--fail-on`, 2
+    incomplete (a file failed to parse, or 0 instruction handlers found),
+    3 tool error. A missing path exits 3 and prints nothing on stdout.
+    `--format json` is still a bare array of findings; incompleteness
+    shows in the exit code and on stderr. CI that relied on exit 0 should
+    pass `--fail-on never`. `scripts/sweep.sh` does.
+*   **crates.io package names.** The core crate is published as `epic-ir`
+    (library name `epic_core`, so no `use` changes): crates.io treats
+    `epic-core` and `epic_core` as one name, and `epic_core` belongs to an
+    unrelated project. The CLI package is `epic` (was `epic-cli`), so
+    `cargo install epic` gets Solana and Soroban instead of 0.4.0. The
+    directories under `crates/` keep their names.
+*   Workspace metadata: `rust-version = "1.85"` (clap 4.6's floor; checked
+    with `cargo +1.85 check`), `keywords`, `categories`. `epic doctor`
+    printed "Rust compiler (v) is active"; it now prints "Built for Rust
+    1.85 or newer".
+*   The GitHub Action installs `epic` from crates.io with `--locked`
+    (the fallback pointed at `crates/epic`, which no longer exists), takes
+    `command: audit | soroban-audit` and `fail-on`, passes inputs through
+    the environment instead of interpolating them into the script, and
+    uploads SARIF before failing the job on the audit's exit code.
+
+### Added
+*   `epic explain EPIC-SOROBAN-001` and `EPIC-SOROBAN-002`.
+*   `epic_solana::audit_report`, which returns the findings together with
+    the handler count and parse failures (`run_audit` is unchanged).
+
+### Removed
+*   `epic_solana::report` (dead since the crate split, never referenced).
+*   The npm-era scripts (`publish.sh`, `package-local.mjs`,
+    `test-local-install.mjs`, `prepare-beta2.py`, `migrate-scope.py`) and
+    `tsconfig.base.json`, which all targeted a `packages/` tree that no
+    longer exists. The `@solana-epic/*` npm packages are superseded.
+
 ### Fixed
+*   Stale docs: README and installation guide now install from crates.io;
+    CONTRIBUTING describes the Cargo workspace instead of npm workspaces;
+    the migration guide names the real old commands and the new exit
+    codes; SECURITY.md lists 0.5.x as supported and replaces the dead
+    `solana-epic.org` address with GitHub private vulnerability reporting.
+*   `pin-project-lite` 0.2.17 (yanked) updated to 0.2.19 in `Cargo.lock`.
 *   **Soroban witnesses name the check that was found.** A `require_auth`
     that exists but does not guard the write on every path is now
     recorded as the finding's `witness.check`, as the Witness type

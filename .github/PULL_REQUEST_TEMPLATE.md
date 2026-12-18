@@ -16,7 +16,7 @@ Fixes # (issue)
 Please describe the tests that you ran to verify your changes. Provide instructions so we can reproduce. Please also list any relevant details for your test configuration.
 
 - [ ] Test A (e.g. `cargo test`)
-- [ ] Test B (e.g. `npm test`)
+- [ ] Test B (e.g. `scripts/sweep.sh`, Total 248)
 
 ## Checklist:
 

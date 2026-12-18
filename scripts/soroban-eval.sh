@@ -28,7 +28,7 @@ SUMMARY="$RESULTS_DIR/summary.md"
 mkdir -p "$CORPUS_DIR" "$RESULTS_DIR/raw"
 
 echo "Building epic (release)..."
-cargo build --release --manifest-path "$REPO_ROOT/Cargo.toml" -p epic-cli >/dev/null
+cargo build --release --manifest-path "$REPO_ROOT/Cargo.toml" -p epic >/dev/null
 EPIC="$REPO_ROOT/target/release/epic"
 
 # `soroban-audit` exits 1 on findings and 2 on a partial run, so every

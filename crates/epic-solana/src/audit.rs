@@ -464,9 +464,21 @@ pub(crate) fn discover_raw_functions(
 /// here rather than rebuilding the pipeline.
 pub fn for_each_analysis_context(
     root_path: &str,
-    mut visit: impl FnMut(&AnalysisContext),
+    visit: impl FnMut(&AnalysisContext),
 ) -> anyhow::Result<()> {
-    let (workspace, raw_functions, _parse_failures) = discover_raw_functions(root_path);
+    analyze_contexts(root_path, visit);
+    Ok(())
+}
+
+/// The body of `for_each_analysis_context`. Also returns how many handlers
+/// were discovered and which files failed to parse, so `audit_report` can
+/// tell a clean run from one that analyzed nothing or skipped files.
+fn analyze_contexts(
+    root_path: &str,
+    mut visit: impl FnMut(&AnalysisContext),
+) -> (usize, Vec<String>) {
+    let (workspace, raw_functions, parse_failures) = discover_raw_functions(root_path);
+    let handlers = raw_functions.len();
 
     // Interprocedural guard analysis (stages 1-3): a crate-wide call graph,
     // built once and reused across every instruction handler below, plus a
@@ -645,18 +657,40 @@ pub fn for_each_analysis_context(
         }
     }
 
-    Ok(())
+    (handlers, parse_failures)
+}
+
+/// What `epic audit` needs beyond the findings to choose an exit code.
+pub struct AuditReport {
+    pub findings: Vec<RuleDiagnostic>,
+    /// `Context<T>`-taking instruction handlers discovered.
+    pub handlers: usize,
+    /// `.rs` files that failed to parse; their handlers were never seen.
+    pub parse_failures: Vec<String>,
+}
+
+impl AuditReport {
+    /// Nothing was found to analyze, or some files were skipped, so an
+    /// empty finding list is not a clean result.
+    pub fn is_partial(&self) -> bool {
+        self.handlers == 0 || !self.parse_failures.is_empty()
+    }
 }
 
 /// Runs every registered rule over every instruction handler under `root_path`.
 pub fn run_audit(root_path: &str) -> anyhow::Result<Vec<RuleDiagnostic>> {
+    Ok(audit_report(root_path).findings)
+}
+
+/// `run_audit` plus the handler count and parse failures.
+pub fn audit_report(root_path: &str) -> AuditReport {
     let mut rule_engine = RuleEngine::new();
     crate::rules::register_standard_rules(&mut rule_engine);
 
     let mut diagnostics = Vec::new();
-    for_each_analysis_context(root_path, |ctx| {
+    let (handlers, parse_failures) = analyze_contexts(root_path, |ctx| {
         diagnostics.extend(rule_engine.run_all(ctx));
-    })?;
+    });
 
     // Final safety-net deduplication pass: drop exact duplicate diagnostics on
     // (rule_id, file, line, column, target_symbol / message)
@@ -676,5 +710,9 @@ pub fn run_audit(root_path: &str) -> anyhow::Result<Vec<RuleDiagnostic>> {
         }
     }
 
-    Ok(deduped_diagnostics)
+    AuditReport {
+        findings: deduped_diagnostics,
+        handlers,
+        parse_failures,
+    }
 }

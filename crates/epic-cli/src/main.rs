@@ -68,6 +68,10 @@ struct Cli {
 enum Commands {
     /// Audit a Solana program or workspace for security vulnerabilities
     Audit {
+        /// Lowest severity that makes the command exit 1. `low` is an alias
+        /// for the Warning level, the bottom of the severity ladder.
+        #[arg(long, value_enum, default_value_t = FailOn::High)]
+        fail_on: FailOn,
         /// Path to the repository or program to audit
         #[arg(default_value = ".")]
         path: String,
@@ -132,7 +136,11 @@ fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
-        Commands::Audit { path, format } => run_audit(&path, format),
+        Commands::Audit {
+            path,
+            format,
+            fail_on,
+        } => exit_with(run_audit(&path, format, fail_on)),
         Commands::Explain { rule_id } => run_explain(&rule_id),
         Commands::Doctor => run_doctor(),
         Commands::Check { path } => run_check(&path),
@@ -142,18 +150,27 @@ fn main() -> anyhow::Result<()> {
             path,
             format,
             fail_on,
-        } => match run_soroban_audit(&path, format, fail_on) {
-            Ok(code) => std::process::exit(code),
-            Err(e) => {
-                eprintln!("error: {e:#}");
-                std::process::exit(EXIT_TOOL_ERROR);
-            }
-        },
+        } => exit_with(run_soroban_audit(&path, format, fail_on)),
     }
 }
 
-fn run_audit(path: &str, format: OutputFormat) -> anyhow::Result<()> {
-    match format {
+fn exit_with(result: anyhow::Result<i32>) -> ! {
+    match result {
+        Ok(code) => std::process::exit(code),
+        Err(e) => {
+            eprintln!("error: {e:#}");
+            std::process::exit(EXIT_TOOL_ERROR);
+        }
+    }
+}
+
+fn run_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyhow::Result<i32> {
+    if !std::path::Path::new(path).exists() {
+        eprintln!("error: no such path: {path}");
+        return Ok(EXIT_TOOL_ERROR);
+    }
+
+    let report = match format {
         OutputFormat::Human => {
             print_banner();
             print_info(&format!("Target: {}", path));
@@ -182,7 +199,7 @@ fn run_audit(path: &str, format: OutputFormat) -> anyhow::Result<()> {
             let pb_sem = create_spinner("Semantic Analysis...");
 
             // Run the audit
-            let diagnostics = epic_solana::audit::run_audit(path)?;
+            let report = epic_solana::audit_report(path);
 
             pb_sem.finish_with_message("Semantic Analysis... Done.");
 
@@ -190,21 +207,64 @@ fn run_audit(path: &str, format: OutputFormat) -> anyhow::Result<()> {
             std::thread::sleep(Duration::from_millis(150));
             pb_rules.finish_with_message("Running Security Rules... Done.");
 
-            print_diagnostics_report(path, &diagnostics, false);
+            print_diagnostics_report(path, &report.findings, report.is_partial());
             print_footer();
+            report
         }
         OutputFormat::Json => {
-            let diagnostics = epic_solana::audit::run_audit(path)?;
-            println!("{}", serde_json::to_string_pretty(&diagnostics)?);
+            // Still a bare array, so existing consumers and the sweep
+            // digests are unaffected. Incompleteness shows in the exit code
+            // and on stderr.
+            let report = epic_solana::audit_report(path);
+            println!("{}", serde_json::to_string_pretty(&report.findings)?);
+            report
         }
         OutputFormat::Sarif => {
-            let diagnostics = epic_solana::audit::run_audit(path)?;
-            let sarif_output = epic_core::sarif::generate_sarif(&diagnostics);
-            println!("{}", sarif_output);
+            let report = epic_solana::audit_report(path);
+            println!("{}", epic_core::sarif::generate_sarif(&report.findings));
+            report
+        }
+    };
+
+    if !report.parse_failures.is_empty() {
+        eprintln!(
+            "ERROR: {} file(s) failed to parse. This run is INCOMPLETE -- any",
+            report.parse_failures.len()
+        );
+        eprintln!("instruction handler they define was not analyzed:");
+        for f in &report.parse_failures {
+            eprintln!("  {f}");
         }
     }
+    if report.handlers == 0 {
+        eprintln!("ERROR: 0 instruction handlers found. This is a blind spot, not a");
+        eprintln!("verified-clean program -- nothing was analyzed.");
+    }
 
-    Ok(())
+    Ok(verdict(report.is_partial(), &report.findings, fail_on))
+}
+
+/// Incompleteness outranks findings: an analysis that did not fully run
+/// must not report a clean pass/fail verdict. Info findings (Soroban
+/// deploy-time notes) never fail a run.
+fn verdict(
+    partial: bool,
+    findings: &[epic_core::findings::RuleDiagnostic],
+    fail_on: FailOn,
+) -> i32 {
+    use epic_core::findings::RuleSeverity;
+    let fails = fail_on.threshold().is_some_and(|t| {
+        findings
+            .iter()
+            .any(|d| d.severity >= t && d.severity != RuleSeverity::Info)
+    });
+    if partial {
+        EXIT_PARTIAL
+    } else if fails {
+        EXIT_FINDINGS
+    } else {
+        EXIT_CLEAN
+    }
 }
 
 use crate::ui::DocCard;
@@ -282,6 +342,26 @@ fn run_explain(rule_id: &str) -> anyhow::Result<()> {
             example: "```rust\n#[account(token::authority = user)]\npub token_account: Account<'info, TokenAccount>,\n```",
             references: "- https://docs.rs/anchor-spl/latest/anchor_spl/token/struct.TokenAccount.html",
         }),
+        "EPIC-SOROBAN-001" => print_doc_card(&DocCard {
+            rule_id,
+            name: "State Write or Transfer Without Authorization",
+            description: "A storage write or token transfer in a #[contractimpl] entrypoint is reachable on some completing path without a require_auth/require_auth_for_args call. Reported by `epic soroban-audit`.",
+            risk: "Critical (writes in __constructor: Info, deploy-time only)",
+            impact: "Every pub fn in a #[contractimpl] block is callable by anyone. An unauthorized write lets anyone overwrite the admin, mint balances or move funds.",
+            mitigation: "Call `require_auth()` on the authorizing address on every completing path to the write.",
+            example: "```rust\nlet admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();\nadmin.require_auth();\nenv.storage().instance().set(&DataKey::Admin, &new_admin);\n```",
+            references: "- docs/rules/EPIC-SOROBAN-001.md\n- https://developers.stellar.org/docs/build/smart-contracts/example-contracts/auth",
+        }),
+        "EPIC-SOROBAN-002" => print_doc_card(&DocCard {
+            rule_id,
+            name: "Authorization on the Wrong Address",
+            description: "A caller-supplied Address is stored into an admin slot (admin, owner, governance, authority) while the only authorization on the path is of a different address. Reported by `epic soroban-audit`.",
+            risk: "Medium",
+            impact: "The new holder never proves control of the address. A typo or wrong paste installs an address nobody holds, and admin control is lost for good.",
+            mitigation: "Also call `new_admin.require_auth()`, the on-chain form of a two-step ownership transfer.",
+            example: "```rust\nadmin.require_auth();\nnew_admin.require_auth();\nenv.storage().instance().set(&DataKey::Admin, &new_admin);\n```",
+            references: "- docs/rules/EPIC-SOROBAN-002.md",
+        }),
         _ => print_info(&format!("Unknown rule ID: {}", rule_id)),
     }
     print_footer();
@@ -292,7 +372,7 @@ fn run_doctor() -> anyhow::Result<()> {
     print_banner();
     println!("\n{}", "▌ Environment Diagnostics".bold().blue());
     print_success(&format!(
-        "Rust compiler (v{}) is active",
+        "Built for Rust {} or newer",
         env!("CARGO_PKG_RUST_VERSION")
     ));
     print_success("EPIC Core is configured correctly");
@@ -442,8 +522,7 @@ fn run_coverage(path: &str, format: OutputFormat) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Exit codes, `soroban-audit` only. The Solana `audit` path keeps its
-/// existing always-zero behaviour.
+/// Exit codes shared by `audit` and `soroban-audit`.
 const EXIT_CLEAN: i32 = 0;
 const EXIT_FINDINGS: i32 = 1;
 const EXIT_PARTIAL: i32 = 2;
@@ -478,13 +557,6 @@ fn run_soroban_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyho
     let report = epic_soroban::audit(path);
     let partial = report.is_partial();
     let status = if partial { "partial" } else { "ok" };
-
-    let fails = fail_on.threshold().is_some_and(|t| {
-        report
-            .findings
-            .iter()
-            .any(|d| d.severity >= t && d.severity != RuleSeverity::Info)
-    });
 
     match format {
         OutputFormat::Json => {
@@ -543,15 +615,7 @@ fn run_soroban_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyho
         }
     }
 
-    // Incompleteness outranks findings: an analysis that did not fully run
-    // must not report a clean pass/fail verdict.
-    Ok(if partial {
-        EXIT_PARTIAL
-    } else if fails {
-        EXIT_FINDINGS
-    } else {
-        EXIT_CLEAN
-    })
+    Ok(verdict(partial, &report.findings, fail_on))
 }
 
 fn run_diff(old_path: &str, new_path: &str) -> anyhow::Result<()> {
