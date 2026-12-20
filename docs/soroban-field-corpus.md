@@ -1,12 +1,13 @@
 # Soroban field corpus: EPIC v0.5 on 14 public repos
 
-**357 non-INFO findings, 28 true and 329 false. Of the 28 true ones, five
-are front-runnable initializers, one finding is withheld pending
+**357 non-INFO findings, 29 true and 328 false. Of the 29 true ones, five
+are front-runnable initializers, two findings are withheld pending
 disclosure, and the rest are true by the rule's letter but low-impact,
-benign or permissionless by design.** 234 of the 329 false positives are in code that is never
-deployed (test modules, `tests/` dirs, mock crates). The other 95 come
-from five fixable analysis gaps. One gap accounts for 55 of them: rule 001
-ignores `Self::f()` guards.
+benign or permissionless by design.** 234 of the 328 false positives are in code that is never
+deployed (test modules, `tests/` dirs, mock crates). The other 94 come
+from five fixable analysis gaps. One gap accounts for 54 of them: rule 001
+ignores `Self::f()` guards. (One label was corrected after publication;
+see Label correction.)
 
 The bigger result is a recall gap. **EPIC only treats `pub fn`s in a
 `#[contractimpl]` block as entrypoints, so every function in a
@@ -65,9 +66,9 @@ crates. 14 were kept. The other 14 are listed with the reason.
 | allbridge-io/allbridge-core-soroban-contracts | 0 | 2025-11-13 | none | 20.4.0 | 4 (0) | 92 | +0 | 0 | 4 | 0 | 4 (0) |
 | defindex-io/defindex-strategies | 0 | 2026-12-08 | none | 25.3.1 | 3 (0) | 77 | +12 | 2 | 23 | 0 | 23 (23) |
 | Neziahtech/streampay | 22 | 2026-12-20 | Apache-2.0 | 30.0.0 | 7 (0) | 248 | +1 | 6 | 44 | 12 | 32 (0) |
-| mux-labs/mux-contracts | 5 | 2026-12-19 | MIT | 21.7.7 | 10 (1) | 100 | +0 | 0 | 42 | 1 | 41 (0) |
+| mux-labs/mux-contracts | 5 | 2026-12-19 | MIT | 21.7.7 | 10 (1) | 100 | +0 | 0 | 42 | 2 | 40 (0) |
 | XOXNO/rs-lending-xlm | 2 | 2026-12-07 | NOASSERTION | 28.0.0 | 18 (0) | 413 | +222 | 30 | 180 | 0 | 180 (166) |
-| **Total** | | | | | **146 (7)** | **1443** | **+962** | **167** | **357** | **28** | **329 (234)** |
+| **Total** | | | | | **146 (7)** | **1443** | **+962** | **167** | **357** | **29** | **328 (234)** |
 
 ¹ Extra entrypoints EPIC reports when the functions in `#[contractimpl]
 impl Trait for X` blocks are textually made `pub` in a scratch copy.
@@ -121,15 +122,15 @@ trait-impl blind spot alone.
 | | Count |
 |---|---|
 | Non-INFO findings | 357 |
-| True positives | 28 (24 Asserted, 4 Inconclusive) |
-| False positives | 329 (301 Asserted, 28 Inconclusive) |
+| True positives | 29 (25 Asserted, 4 Inconclusive) |
+| False positives | 328 (300 Asserted, 28 Inconclusive) |
 | Unclear | 0 |
 | …FP in non-deployable code | 234 |
-| …FP in deployable code | 95 |
-| Precision, all findings | 7.8% |
-| Precision, deployable code only | 22.8% (28 / 123) |
+| …FP in deployable code | 94 |
+| Precision, all findings | 8.1% |
+| Precision, deployable code only | 23.6% (29 / 123) |
 | Front-runnable initializers among the TPs | 5 sinks in 2 contracts |
-| Withheld | one finding withheld pending disclosure (2 sinks) |
+| Withheld | two findings withheld pending disclosure (3 sinks) |
 
 **How "TP" was decided.** A finding is TP only if I traced the path by
 hand and the rule's claim holds: no `require_auth` (or equivalent) on
@@ -141,16 +142,25 @@ was right.
 
 | TP impact | Sinks | What |
 |---|---|---|
-| Withheld | 2 | one finding withheld pending disclosure |
+| Withheld | 3 | two findings withheld pending disclosure |
 | Front-runnable initializer | 5 | comet `factory/src/lib.rs:41` `init`; streampay `stream-nft/src/lib.rs:161–168` `initialize`. Both are guarded only by a `has()` check and deployed separately from their initializer |
 | Rule 002, low | 3 | phoenix token `set_admin:62`, mux `approve_admin:583`, streampay `set_admin_contract:2868`: a new admin is stored without its own signature. Same class D2 counted as TP in soroban-examples |
 | Low | 1 | phoenix vesting `migrate_config:523`: anyone overwrites `Config.is_with_minter`. Only `query_config` reads it back |
 | By design | 5 | permissionless cleanup or execution: streampay `sweep_stream`, `reclaim_expired`, `expire_sender_transfer`, `policy_execute_asset` (timelocked), multisig `execute` (after threshold) |
 | None | 12 | phoenix `add_new_key_to_storage` ×7 (writes a constant `true` migration marker), OZ example contracts ×5 (public demo counter, demo leaderboard, lazy migration) |
 
-All 28 are reported at Critical (001) or Medium (002). Severity does not
+All 29 are reported at Critical (001) or Medium (002). Severity does not
 reflect impact: a constant migration marker gets the same Critical as a
 fund-moving bypass.
+
+### Label correction
+
+The first version of this report counted 28 TP / 329 FP. One finding was
+labelled FP-ASSOC by mistake: its reason was copied from the row above, and
+the function calls no guard at all. Traced again and confirmed with a PoC,
+it is a true positive and is now withheld pending disclosure. The counts
+above are corrected to 29 TP / 328 FP (FP-ASSOC 55 → 54, deployable-code
+FPs 95 → 94).
 
 ## False-positive root causes (fix candidates)
 
@@ -172,11 +182,11 @@ runs (predictify). FP-MOCKCRATE is better fixed in the harness: skip
 `publish = false` crates and `mock*`/`test*`/`fuzz` crates, and record
 them as skipped.
 
-### In deployable code: 95
+### In deployable code: 94
 
 | Cause | FPs | Confidence EPIC gave | Example | Where in EPIC |
 |---|---|---|---|---|
-| **FP-ASSOC**: guard is a `Self::f()` associated fn | 55 | 55 Asserted | mux `Self::require_owner(&env)?` → `owner.require_auth()` (×41); streampay `Self::require_governor` (×14) | Rule 001's `analyze_entrypoint` gets only the free-fn `helper_index` (`lib.rs:401`). The `assoc_index` already built for rule 002 (`wrong_auth.rs:422`) is never consulted, and `Self::`/`Type::` calls are dropped (`cfg_builder.rs:341`, `:451`). The call is not even marked uncertain, so a fully guarded function comes out Critical/Asserted. Reproduced with a 15-line fixture |
+| **FP-ASSOC**: guard is a `Self::f()` associated fn | 54 | 54 Asserted | mux `Self::require_owner(&env)?` → `owner.require_auth()` (×40); streampay `Self::require_governor` (×14) | Rule 001's `analyze_entrypoint` gets only the free-fn `helper_index` (`lib.rs:401`). The `assoc_index` already built for rule 002 (`wrong_auth.rs:422`) is never consulted, and `Self::`/`Type::` calls are dropped (`cfg_builder.rs:341`, `:451`). The call is not even marked uncertain, so a fully guarded function comes out Critical/Asserted. Reproduced with a 15-line fixture |
 | **FP-MACRO**: `#[only_owner]` attribute macro | 13 | 13 Asserted | xoxno oracle admin setters ×12, OZ `ownable` example | Attributes are not read. OZ's `stellar_macros` access-control attributes are a common Soroban idiom |
 | **FP-PROOF**: authorization by signature or proof EPIC can't bind | 11 | 3 Asserted, 8 Inconclusive | streampay multisig `ed25519_verify` (×4), passkey-signer WebAuthn P-256 (×3), OZ airdrop/merkle-voting via library `Distributor::verify_and_set_claimed` (×3, Asserted), migration Merkle import (×1) | `proof.rs` recognizes same-crate Merkle leaves. `ed25519_verify` over a payload and cross-crate proof helpers are not bound |
 | **FP-DEEP**: guard two hops down, or in another crate | 9 | 4 Asserted, 5 Inconclusive | allbridge helper → `Admin::require_exist_auth()` (other crate) / `Bridge::require_exist_auth()` (×4, Asserted); streampay `policy::*` → `require_admin()` (×5, Inconclusive) | The Inconclusive ones behave as documented. The 4 Asserted ones are a confidence bug: `analyze_helper` (`analysis.rs:393`) marks a helper's sink as exposed unless the helper's *own* confirmed auth dominates it. An unresolved or second-hop call that does dominate is ignored, and the sink lands on the call node as Asserted. The module doc says "anything deeper is INCONCLUSIVE, never a guess" |
@@ -184,7 +194,7 @@ them as skipped.
 | **FP-FEATURE**: entrypoints behind a non-default `testing` feature | 2 | 2 Inconclusive | xoxno price-aggregator `seed_oracle`, `remove_oracle` under `#[cfg(any(test, feature = "testing"))]` | Deliberate (`lib.rs:200`), since a feature can be on in production. Could become INFO when the feature isn't in `default` |
 | **FP-XCONTRACT**: auth enforced by the callee contract | 1 | 1 Asserted | streampay `accept_governor`: the core's `apply_accept_governor` calls `actor.require_auth()` before the admin writes | Cross-contract sub-invocation auth is not modelled |
 
-**Fix value.** FP-ASSOC alone is 55 of 95 (58%) and the fix is mostly
+**Fix value.** FP-ASSOC alone is 54 of 94 (57%) and the fix is mostly
 wiring: the index exists. FP-ASSOC + FP-MACRO + the FP-DEEP confidence
 bug would leave 23 deployable-code FPs, all Inconclusive or
 proof-related. Each fix needs a fixture before it lands. The mux and
@@ -250,7 +260,7 @@ Two UX defects showed up on every partial run:
 
 **They do show:**
 - On code nobody tuned EPIC for, the deployable-code FP rate is high
-  (95 of 123), and 58% of it is one wiring bug.
+  (94 of 123), and 57% of it is one wiring bug.
 - The v0.5 FP work generalizes poorly to real codebases. soroban-examples
   puts guards inline, while real repos use `Self::require_admin()`,
   `#[only_owner]` and cross-crate helpers.
@@ -266,7 +276,7 @@ Two UX defects showed up on every partial run:
 - **Precision in general.** 14 repos picked by repo search, not
   sampled. xoxno alone produces half the findings (180 of 357), and
   xoxno, mux and streampay together produce 75%. The 234 non-deployable
-  FPs, 166 of them from xoxno, are what move the headline from 23% to 8%.
+  FPs, 166 of them from xoxno, are what move the headline from 24% to 8%.
 - **Inter-rater agreement.** One person classified everything. The 234
   non-deployable FPs were classified by location (path, `#[cfg(test)]`
   declaration, crate purpose) with spot checks, not read one by one. The
