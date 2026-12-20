@@ -1,0 +1,44 @@
+[
+  {
+    "crate": "contracts/multisig",
+    "status": "ok",
+    "entrypoints": 15,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/passkey-signer",
+    "status": "ok",
+    "entrypoints": 10,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/payout-router",
+    "status": "ok",
+    "entrypoints": 6,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/stream-admin",
+    "status": "ok",
+    "entrypoints": 95,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/stream-nft",
+    "status": "ok",
+    "entrypoints": 20,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/streaming-payments",
+    "status": "ok",
+    "entrypoints": 94,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/vault",
+    "status": "ok",
+    "entrypoints": 8,
+    "parse_failures": []
+  }
+]

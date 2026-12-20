@@ -1,0 +1,3 @@
+contracts/cap85-beacon
+contracts/multicall-router
+crates/stellar-agent-smart-account

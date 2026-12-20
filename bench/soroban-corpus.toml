@@ -46,3 +46,94 @@ subdir = "test-cases/soroban"
 # and EPIC is not expected to fire on them, so including them would
 # measure nothing.
 detectors = "set-contract-storage unprotected-mapping-operation missing-new-admin-auth"
+
+# role = "field": public third-party Soroban repos, pinned 2026-12-20 at
+#   their default-branch HEAD. Audited by scripts/soroban-field.sh, never
+#   by soroban-eval.sh, so they cannot move the precision/recall gates
+#   above. No ground truth: every finding was classified by hand in
+#   docs/soroban-field-corpus.md. Chosen because EPIC reaches entrypoints
+#   in them; repos it cannot analyse are listed in that doc, not here.
+
+[[corpus]]
+name = "oz-stellar-contracts"
+repo = "https://github.com/OpenZeppelin/stellar-contracts.git"
+commit = "7b3274c8c9b0fc3a5044c59a83f4f578c8b6cd3f"
+role = "field"
+
+[[corpus]]
+name = "blend-v2"
+repo = "https://github.com/blend-capital/blend-contracts-v2.git"
+commit = "0bf9b74d22affa230554c0422d29936011c61e75"
+role = "field"
+
+[[corpus]]
+name = "trustless-work"
+repo = "https://github.com/Trustless-Work/trustlesswork-smart-contract-stellar.git"
+commit = "ec4182547a0258d4f81694fa596ab90c11a06bd0"
+role = "field"
+
+[[corpus]]
+name = "axelar-stellar"
+repo = "https://github.com/axelarnetwork/axelar-amplifier-stellar.git"
+commit = "6bcf034cd2cacc1899d2231c9b9cd362f4c6e2eb"
+role = "field"
+
+[[corpus]]
+name = "nethermind-private-payments"
+repo = "https://github.com/NethermindEth/stellar-private-payments.git"
+commit = "111c8d2fd35bcd1f5e5fec667903a66ea17cfd34"
+role = "field"
+
+[[corpus]]
+name = "phoenix"
+repo = "https://github.com/Phoenix-Protocol-Group/phoenix-contracts.git"
+commit = "aa9bfc000166e3ccdc30281b5181bbd8046fd35d"
+role = "field"
+
+[[corpus]]
+name = "reflector"
+repo = "https://github.com/reflector-network/reflector-contract.git"
+commit = "b006d297ac1a11dbf97de5f74b9e45dac1acb14a"
+role = "field"
+
+[[corpus]]
+name = "comet"
+repo = "https://github.com/CometDEX/comet-contracts-v1.git"
+commit = "b3a2d827ed6c158341f8e67ea91eb3b0395d3871"
+role = "field"
+
+[[corpus]]
+name = "soneso-agent-wallet"
+repo = "https://github.com/Soneso/stellar-agent-wallet.git"
+commit = "953823f9224e503efc28b7ac8e38244a05f48563"
+role = "field"
+
+[[corpus]]
+name = "allbridge-core"
+repo = "https://github.com/allbridge-io/allbridge-core-soroban-contracts.git"
+commit = "de8c416bea06b013252280c4d98e895a2995cc6e"
+role = "field"
+
+[[corpus]]
+name = "defindex-strategies"
+repo = "https://github.com/defindex-io/defindex-strategies.git"
+commit = "90720084ccea87aa75a1d99aa32052c3de54ab0a"
+role = "field"
+
+[[corpus]]
+name = "streampay"
+repo = "https://github.com/Neziahtech/streampay.git"
+commit = "11e2bf0cfe0822f73516934be1dc9c87d248be35"
+role = "field"
+
+[[corpus]]
+name = "mux"
+repo = "https://github.com/mux-labs/mux-contracts.git"
+commit = "872d675f56131d800760429f00890e3e6116ab94"
+role = "field"
+
+[[corpus]]
+name = "xoxno-lending"
+repo = "https://github.com/XOXNO/rs-lending-xlm.git"
+commit = "661779436652d652ae5e674b25bb73cc1d1dbad0"
+role = "field"

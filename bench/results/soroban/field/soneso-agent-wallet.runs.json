@@ -1,0 +1,20 @@
+[
+  {
+    "crate": "contracts/cap85-beacon",
+    "status": "ok",
+    "entrypoints": 4,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/multicall-router",
+    "status": "ok",
+    "entrypoints": 6,
+    "parse_failures": []
+  },
+  {
+    "crate": "crates/stellar-agent-smart-account",
+    "status": "partial",
+    "entrypoints": 0,
+    "parse_failures": []
+  }
+]

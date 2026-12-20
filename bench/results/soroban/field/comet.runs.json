@@ -1,0 +1,14 @@
+[
+  {
+    "crate": "contracts",
+    "status": "ok",
+    "entrypoints": 19,
+    "parse_failures": []
+  },
+  {
+    "crate": "factory",
+    "status": "ok",
+    "entrypoints": 3,
+    "parse_failures": []
+  }
+]

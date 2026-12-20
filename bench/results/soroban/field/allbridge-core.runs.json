@@ -1,0 +1,26 @@
+[
+  {
+    "crate": "contracts/bridge",
+    "status": "ok",
+    "entrypoints": 29,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/gas_oracle",
+    "status": "ok",
+    "entrypoints": 10,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/messenger",
+    "status": "ok",
+    "entrypoints": 20,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/pool",
+    "status": "ok",
+    "entrypoints": 33,
+    "parse_failures": []
+  }
+]

@@ -1,0 +1,358 @@
+repo	location	rule	severity	confidence	function	verdict	cause	reason
+allbridge-core	contracts/bridge/src/contract.rs:201	EPIC-SOROBAN-001	Critical	Asserted	withdraw_gas_tokens	FP	FP-DEEP	helper guards with Admin::require_exist_auth() (crate common/bridge_storage); sink reported Asserted at the call site
+allbridge-core	contracts/bridge/src/contract.rs:211	EPIC-SOROBAN-001	Critical	Asserted	withdraw_bridging_fee_in_tokens	FP	FP-DEEP	helper guards with Admin::require_exist_auth() (crate common/bridge_storage); sink reported Asserted at the call site
+allbridge-core	contracts/messenger/src/contract.rs:124	EPIC-SOROBAN-001	Critical	Asserted	withdraw_gas_tokens	FP	FP-DEEP	helper guards with Admin::require_exist_auth() (crate common/bridge_storage); sink reported Asserted at the call site
+allbridge-core	contracts/pool/src/contract.rs:78	EPIC-SOROBAN-001	Critical	Asserted	swap_from_v_usd	FP	FP-DEEP	helper guards with Bridge::require_exist_auth() (same crate, 2nd hop); sink reported Asserted at the call site
+blend-v2	mocks/mock-pool/src/lib.rs:36	EPIC-SOROBAN-001	Critical	Asserted	set_positions	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+blend-v2	mocks/moderc3156/src/lib.rs:16	EPIC-SOROBAN-001	Critical	Asserted	set_re_entrant	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+comet	factory/src/lib.rs:41	EPIC-SOROBAN-001	Critical	Asserted	init	TP	TP-INIT-RACE	one-time init guarded only by has(WasmHash); first caller sets the pool wasm hash
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:265	EPIC-SOROBAN-001	Critical	Asserted	set_broken	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:268	EPIC-SOROBAN-001	Critical	Asserted	set_skim	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:271	EPIC-SOROBAN-001	Critical	Asserted	set_exit_fee_bps	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:276	EPIC-SOROBAN-001	Critical	Asserted	set_reported_burn	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:277	EPIC-SOROBAN-001	Critical	Asserted	set_reported_burn	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:283	EPIC-SOROBAN-001	Critical	Asserted	set_hidden_exit_fee_bps	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:287	EPIC-SOROBAN-001	Critical	Asserted	seize	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:291	EPIC-SOROBAN-001	Critical	Asserted	set_gain_bps	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:295	EPIC-SOROBAN-001	Critical	Asserted	set_break_convert_on_withdraw	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:299	EPIC-SOROBAN-001	Critical	Asserted	set_break_convert_on_deposit	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:303	EPIC-SOROBAN-001	Critical	Asserted	set_convert_broken	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:332	EPIC-SOROBAN-001	Critical	Asserted	deposit	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:337	EPIC-SOROBAN-001	Critical	Asserted	deposit	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:339	EPIC-SOROBAN-001	Critical	Asserted	deposit	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:350	EPIC-SOROBAN-001	Critical	Asserted	withdraw	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:351	EPIC-SOROBAN-001	Critical	Asserted	withdraw	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/testutils.rs:353	EPIC-SOROBAN-001	Critical	Asserted	withdraw	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/test_merkl.rs:516	EPIC-SOROBAN-001	Critical	Asserted	arm	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	contracts/vault4626-strategy/src/test_merkl.rs:517	EPIC-SOROBAN-001	Critical	Asserted	arm	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+defindex-strategies	test-support/upstream-probes/src/templar.rs:120	EPIC-SOROBAN-001	Critical	Asserted	supply	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+defindex-strategies	test-support/upstream-probes/src/templar.rs:127	EPIC-SOROBAN-001	Critical	Asserted	accrue	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+defindex-strategies	test-support/upstream-probes/src/templar.rs:138	EPIC-SOROBAN-001	Critical	Asserted	progress_withdrawal	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+defindex-strategies	test-support/upstream-probes/src/templar.rs:145	EPIC-SOROBAN-001	Critical	Asserted	progress_withdrawal	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+mux	contracts/mux-account/src/lib.rs:404	EPIC-SOROBAN-001	Critical	Asserted	pause	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-account/src/lib.rs:413	EPIC-SOROBAN-001	Critical	Asserted	unpause	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-account/src/lib.rs:477	EPIC-SOROBAN-001	Critical	Asserted	set_delegate	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-account/src/lib.rs:503	EPIC-SOROBAN-001	Critical	Asserted	remove_delegate	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-account/src/lib.rs:533	EPIC-SOROBAN-001	Critical	Asserted	set_spend_limit	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-account/src/lib.rs:595	EPIC-SOROBAN-001	Critical	Asserted	execute	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-account/src/lib.rs:754	EPIC-SOROBAN-001	Critical	Asserted	register_session_key	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-account/src/lib.rs:756	EPIC-SOROBAN-001	Critical	Asserted	register_session_key	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-account/src/lib.rs:781	EPIC-SOROBAN-001	Critical	Asserted	revoke_session_key	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-account/src/lib.rs:788	EPIC-SOROBAN-001	Critical	Asserted	revoke_session_key	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-account/src/lib.rs:917	EPIC-SOROBAN-001	Critical	Asserted	set_metadata	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-batcher/src/lib.rs:563	EPIC-SOROBAN-001	Critical	Asserted	set_registry_metadata	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-permissions/src/lib.rs:334	EPIC-SOROBAN-001	Critical	Asserted	create_role	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-permissions/src/lib.rs:338	EPIC-SOROBAN-001	Critical	Asserted	create_role	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-permissions/src/lib.rs:375	EPIC-SOROBAN-001	Critical	Asserted	grant_role	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-permissions/src/lib.rs:389	EPIC-SOROBAN-001	Critical	Asserted	grant_role	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-permissions/src/lib.rs:418	EPIC-SOROBAN-001	Critical	Asserted	revoke_role	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-permissions/src/lib.rs:431	EPIC-SOROBAN-001	Critical	Asserted	revoke_role	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-permissions/src/lib.rs:499	EPIC-SOROBAN-001	Critical	Asserted	set_admin_threshold	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-permissions/src/lib.rs:528	EPIC-SOROBAN-001	Critical	Asserted	propose_admin	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-permissions/src/lib.rs:532	EPIC-SOROBAN-001	Critical	Asserted	propose_admin	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-permissions/src/lib.rs:583	EPIC-SOROBAN-002	Medium	Asserted	approve_admin	TP	TP-002-LOW	new_admin promoted to DataKey::Admin after admin approvals, never signs itself
+mux	contracts/mux-permissions/src/lib.rs:619	EPIC-SOROBAN-001	Critical	Asserted	set_metadata	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-policy/src/lib.rs:214	EPIC-SOROBAN-001	Critical	Asserted	set_daily_limit	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-policy/src/lib.rs:201	EPIC-SOROBAN-001	Critical	Asserted	set_daily_limit	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-policy/src/lib.rs:317	EPIC-SOROBAN-001	Critical	Asserted	reset_daily_counter	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-recovery/src/lib.rs:432	EPIC-SOROBAN-001	Critical	Asserted	cancel_recovery	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-recovery/src/lib.rs:529	EPIC-SOROBAN-001	Critical	Asserted	add_guardian	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-recovery/src/lib.rs:555	EPIC-SOROBAN-001	Critical	Asserted	remove_guardian	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-recovery/src/lib.rs:675	EPIC-SOROBAN-001	Critical	Asserted	set_quorum_threshold	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-registry/src/lib.rs:213	EPIC-SOROBAN-001	Critical	Asserted	register	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-registry/src/lib.rs:211	EPIC-SOROBAN-001	Critical	Asserted	register	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-registry/src/lib.rs:246	EPIC-SOROBAN-001	Critical	Asserted	register_with_metadata	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-registry/src/lib.rs:255	EPIC-SOROBAN-001	Critical	Asserted	register_with_metadata	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-registry/src/lib.rs:244	EPIC-SOROBAN-001	Critical	Asserted	register_with_metadata	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-spending-policy/src/lib.rs:172	EPIC-SOROBAN-001	Critical	Asserted	set_policy	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-wallet-registry/src/lib.rs:204	EPIC-SOROBAN-001	Critical	Asserted	register_wallet	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-wallet-registry/src/lib.rs:201	EPIC-SOROBAN-001	Critical	Asserted	register_wallet	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-wallet-registry/src/lib.rs:262	EPIC-SOROBAN-001	Critical	Asserted	register_wallet_with_metadata	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-wallet-registry/src/lib.rs:266	EPIC-SOROBAN-001	Critical	Asserted	register_wallet_with_metadata	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	contracts/mux-wallet-registry/src/lib.rs:259	EPIC-SOROBAN-001	Critical	Asserted	register_wallet_with_metadata	FP	FP-ASSOC	Self::require_owner/require_admin() loads the stored address and calls require_auth()
+mux	withheld	EPIC-SOROBAN-001	Critical	Asserted	withheld	FP	FP-ASSOC	one finding withheld pending disclosure
+nethermind-private-payments	contracts/pool-gvk/src/test.rs:2024	EPIC-SOROBAN-001	Critical	Asserted	set_root	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+nethermind-private-payments	contracts/pool/src/test.rs:1742	EPIC-SOROBAN-001	Critical	Asserted	set_root	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+nethermind-private-payments	contracts/public-key-registry/src/test.rs:43	EPIC-SOROBAN-001	Critical	Asserted	verify	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	examples/confidential/compliant-token/src/test.rs:65	EPIC-SOROBAN-001	Critical	Asserted	allow	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	examples/confidential/compliant-token/src/test.rs:69	EPIC-SOROBAN-001	Critical	Asserted	disallow	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	examples/confidential/permissioned-token/src/test.rs:68	EPIC-SOROBAN-001	Critical	Asserted	allow	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	examples/fungible-governor-timelock/token/src/test.rs:24	EPIC-SOROBAN-001	Critical	Asserted	set_value	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	examples/fungible-governor/token/src/test.rs:22	EPIC-SOROBAN-001	Critical	Asserted	set_value	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	examples/fungible-merkle-airdrop/src/contract.rs:76	EPIC-SOROBAN-001	Critical	Asserted	claim	FP	FP-PROOF	authorized by Merkle proof in library Distributor::verify_and_set_claimed (other crate)
+oz-stellar-contracts	examples/merkle-voting/src/contract.rs:64	EPIC-SOROBAN-001	Critical	Asserted	vote	FP	FP-PROOF	authorized by Merkle proof in library Distributor::verify_and_set_claimed (other crate)
+oz-stellar-contracts	examples/merkle-voting/src/contract.rs:70	EPIC-SOROBAN-001	Critical	Asserted	vote	FP	FP-PROOF	authorized by Merkle proof in library Distributor::verify_and_set_claimed (other crate)
+oz-stellar-contracts	examples/multisig-smart-account/account/src/test.rs:89	EPIC-SOROBAN-001	Critical	Asserted	set_failing	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	examples/multisig-smart-account/account/src/test.rs:91	EPIC-SOROBAN-001	Critical	Asserted	set_failing	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	examples/ownable/src/contract.rs:33	EPIC-SOROBAN-001	Critical	Asserted	increment	FP	FP-MACRO	guarded by `#[only_owner]` attribute macro
+oz-stellar-contracts	examples/pausable/src/contract.rs:46	EPIC-SOROBAN-001	Critical	Asserted	increment	TP	TP-NONE	example counter, public by design (`#[when_not_paused]` is not auth)
+oz-stellar-contracts	examples/pausable/src/contract.rs:53	EPIC-SOROBAN-001	Critical	Asserted	emergency_reset	TP	TP-NONE	example: only `#[when_paused]`, no owner gate; anyone resets the demo counter while paused
+oz-stellar-contracts	examples/rwa/compliance-country-allow/src/test.rs:139	EPIC-SOROBAN-001	Critical	Asserted	set_country_data_entries	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	examples/rwa/compliance-country-restrict/src/test.rs:139	EPIC-SOROBAN-001	Critical	Asserted	set_country_data_entries	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	examples/rwa/compliance-max-balance/src/test.rs:126	EPIC-SOROBAN-001	Critical	Asserted	set_identity	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	examples/rwa/compliance-time-transfers-limits/src/test.rs:133	EPIC-SOROBAN-001	Critical	Asserted	set_identity	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	examples/timelock-controller/src/test.rs:25	EPIC-SOROBAN-001	Critical	Asserted	set_value	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	examples/upgradeable/lazy-v1/src/contract.rs:30	EPIC-SOROBAN-001	Critical	Asserted	set_score	TP	TP-NONE	example leaderboard: anyone sets any score (upgrade demo, no auth by design)
+oz-stellar-contracts	examples/upgradeable/lazy-v2/src/contract.rs:40	EPIC-SOROBAN-001	Critical	Asserted	set_score	TP	TP-NONE	example leaderboard: anyone sets any score (upgrade demo, no auth by design)
+oz-stellar-contracts	examples/upgradeable/lazy-v2/src/contract.rs:56	EPIC-SOROBAN-001	Critical	Asserted	get_score	TP	TP-NONE	example lazy migration rewrites the same score in the new layout
+oz-stellar-contracts	packages/accounts/src/policies/test/social_recovery.rs:44	EPIC-SOROBAN-001	Critical	Asserted	set_mode	FP	FP-TESTCFG	file sits under a grandparent `#[cfg(test)] mod test;`
+oz-stellar-contracts	packages/confidential/src/compliance/test/permissioned.rs:122	EPIC-SOROBAN-001	Critical	Asserted	block	FP	FP-TESTCFG	file sits under a grandparent `#[cfg(test)] mod test;`
+oz-stellar-contracts	packages/finance/src/vesting/test.rs:152	EPIC-SOROBAN-001	Critical	Asserted	set_balance	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/finance/src/vesting/test.rs:157	EPIC-SOROBAN-001	Critical	Asserted	set_reenter	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/finance/src/vesting/test.rs:175	EPIC-SOROBAN-001	Critical	Asserted	transfer	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/finance/src/vesting/test.rs:177	EPIC-SOROBAN-001	Critical	Asserted	transfer	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/governance/src/timelock/test.rs:20	EPIC-SOROBAN-001	Critical	Asserted	set_counter	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/governance/src/governor/timelock_control/test.rs:170	EPIC-SOROBAN-001	Critical	Asserted	set_failing	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/rwa/test.rs:84	EPIC-SOROBAN-001	Critical	Asserted	transferred	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/rwa/compliance/modules/time_transfers_limits/test.rs:129	EPIC-SOROBAN-001	Critical	Asserted	set_identity	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/rwa/compliance/modules/country_restrict/test.rs:134	EPIC-SOROBAN-001	Critical	Asserted	set_country_data_entries	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/rwa/compliance/modules/max_balance/test.rs:142	EPIC-SOROBAN-001	Critical	Asserted	set_identity	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/rwa/compliance/modules/max_balance/test.rs:151	EPIC-SOROBAN-001	Critical	Asserted	recover	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/rwa/compliance/modules/max_balance/test.rs:152	EPIC-SOROBAN-001	Critical	Asserted	recover	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/rwa/compliance/modules/max_balance/test.rs:153	EPIC-SOROBAN-001	Critical	Asserted	recover	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/rwa/compliance/modules/max_balance/test.rs:159	EPIC-SOROBAN-001	Critical	Asserted	remove	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/rwa/compliance/modules/max_balance/test.rs:160	EPIC-SOROBAN-001	Critical	Asserted	remove	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/rwa/compliance/modules/country_allow/test.rs:134	EPIC-SOROBAN-001	Critical	Asserted	set_country_data_entries	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/rwa/identity_verification/identity_registry_storage/test.rs:36	EPIC-SOROBAN-001	Critical	Asserted	set_balance	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/vault/test.rs:38	EPIC-SOROBAN-001	Critical	Asserted	transfer	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/vault/test.rs:39	EPIC-SOROBAN-001	Critical	Asserted	transfer	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/vault/test.rs:53	EPIC-SOROBAN-001	Critical	Asserted	transfer_from	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/vault/test.rs:58	EPIC-SOROBAN-001	Critical	Asserted	transfer_from	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/vault/test.rs:59	EPIC-SOROBAN-001	Critical	Asserted	transfer_from	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/vault/test.rs:70	EPIC-SOROBAN-001	Critical	Asserted	approve	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+oz-stellar-contracts	packages/tokens/src/vault/test.rs:80	EPIC-SOROBAN-001	Critical	Asserted	mint	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+phoenix	contracts/factory/src/contract.rs:719	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	no auth, but writes a constant `true` migration marker ("TODO: remove")
+phoenix	contracts/multihop/src/contract.rs:456	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	no auth, but writes a constant `true` migration marker ("TODO: remove")
+phoenix	contracts/pool_blended/src/contract.rs:1296	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	no auth, but writes a constant `true` migration marker ("TODO: remove")
+phoenix	contracts/pool_stable/src/contract.rs:1007	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	no auth, but writes a constant `true` migration marker ("TODO: remove")
+phoenix	contracts/pool/src/contract.rs:978	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	no auth, but writes a constant `true` migration marker ("TODO: remove")
+phoenix	contracts/token/src/contract.rs:62	EPIC-SOROBAN-002	Medium	Asserted	set_admin	TP	TP-002-LOW	admin.require_auth() present; new_admin stored without its own auth (one-step admin transfer)
+phoenix	contracts/trader/src/contract.rs:455	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	no auth, but writes a constant `true` migration marker ("TODO: remove")
+phoenix	contracts/vesting/src/contract.rs:510	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	no auth, but writes a constant `true` migration marker ("TODO: remove")
+phoenix	contracts/vesting/src/contract.rs:523	EPIC-SOROBAN-001	Critical	Asserted	migrate_config	TP	TP-LOW	deployed, no auth: anyone overwrites Config.is_with_minter; only read back by query_config
+soneso-agent-wallet	contracts/multicall-router/src/test.rs:24	EPIC-SOROBAN-001	Critical	Asserted	add	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+soneso-agent-wallet	contracts/multicall-router/src/test.rs:30	EPIC-SOROBAN-001	Critical	Asserted	mul	FP	FP-TESTCFG	file reached only via `#[cfg(test)] mod ..;` in its parent
+streampay	contracts/multisig/src/lib.rs:314	EPIC-SOROBAN-001	Critical	Inconclusive	propose	FP	FP-PROOF	ed25519_verify over the signed proposal payload
+streampay	contracts/multisig/src/lib.rs:313	EPIC-SOROBAN-001	Critical	Inconclusive	propose	FP	FP-PROOF	ed25519_verify over the signed proposal payload
+streampay	contracts/multisig/src/lib.rs:357	EPIC-SOROBAN-001	Critical	Inconclusive	approve	FP	FP-PROOF	ed25519_verify over the signed approval payload
+streampay	contracts/multisig/src/lib.rs:385	EPIC-SOROBAN-001	Critical	Inconclusive	revoke	FP	FP-PROOF	ed25519_verify by the proposer
+streampay	contracts/multisig/src/lib.rs:404	EPIC-SOROBAN-001	Critical	Inconclusive	execute	TP	TP-BY-DESIGN	permissionless executor once approvals reach threshold
+streampay	contracts/passkey-signer/src/lib.rs:223	EPIC-SOROBAN-001	Critical	Inconclusive	verify_and_record	FP	FP-PROOF	WebAuthn P-256 assertion verified before the write
+streampay	contracts/passkey-signer/src/lib.rs:360	EPIC-SOROBAN-001	Critical	Inconclusive	verify_and_record_with_guards	FP	FP-PROOF	WebAuthn P-256 assertion verified before the write
+streampay	contracts/passkey-signer/src/lib.rs:361	EPIC-SOROBAN-001	Critical	Inconclusive	verify_and_record_with_guards	FP	FP-PROOF	WebAuthn P-256 assertion verified before the write
+streampay	contracts/stream-admin/src/lib.rs:563	EPIC-SOROBAN-001	Critical	Inconclusive	governance_bootstrap	FP	FP-ASSOC	Self::require_governor() calls caller.require_auth()
+streampay	contracts/stream-admin/src/lib.rs:571	EPIC-SOROBAN-001	Critical	Inconclusive	governance_propose	FP	FP-DEEP	governance::propose -> require_signer() calls caller.require_auth() (2nd hop)
+streampay	contracts/stream-admin/src/lib.rs:759	EPIC-SOROBAN-001	Critical	Asserted	accept_governor	FP	FP-XCONTRACT	core admin_apply -> apply_accept_governor calls actor.require_auth(); write unreachable unless it succeeds
+streampay	contracts/stream-admin/src/lib.rs:1067	EPIC-SOROBAN-001	Critical	Inconclusive	reclaim_expired	TP	TP-BY-DESIGN	permissionless after expiry; refund goes to the intent sender
+streampay	contracts/stream-admin/src/lib.rs:1133	EPIC-SOROBAN-001	Critical	Inconclusive	import_legacy_intent	FP	FP-ASSOC	Self::require_governor()
+streampay	contracts/stream-admin/src/lib.rs:1135	EPIC-SOROBAN-001	Critical	Inconclusive	import_legacy_intent	FP	FP-ASSOC	Self::require_governor()
+streampay	contracts/stream-admin/src/lib.rs:1281	EPIC-SOROBAN-001	Critical	Inconclusive	policy_propose_asset	FP	FP-DEEP	policy::propose_asset -> require_admin() (2nd hop)
+streampay	contracts/stream-admin/src/lib.rs:1286	EPIC-SOROBAN-001	Critical	Inconclusive	policy_execute_asset	TP	TP-BY-DESIGN	timelocked: admin queued it, anyone executes after executable_after
+streampay	contracts/stream-admin/src/lib.rs:1290	EPIC-SOROBAN-001	Critical	Inconclusive	policy_propose_handoff	FP	FP-DEEP	policy::propose_handoff -> require_admin() (2nd hop)
+streampay	contracts/stream-admin/src/lib.rs:1298	EPIC-SOROBAN-001	Critical	Inconclusive	policy_cancel_handoff	FP	FP-DEEP	policy::cancel_handoff -> require_admin() (2nd hop)
+streampay	contracts/stream-admin/src/lib.rs:1314	EPIC-SOROBAN-001	Critical	Inconclusive	policy_set_timelock_delay	FP	FP-DEEP	policy::set_timelock_delay -> require_admin() (2nd hop)
+streampay	contracts/stream-admin/src/lib.rs:1708	EPIC-SOROBAN-001	Critical	Asserted	expire_sender_transfer	TP	TP-BY-DESIGN	permissionless cleanup of an expired pending transfer
+streampay	withheld	EPIC-SOROBAN-001	Critical	Asserted	withheld	TP	WITHHELD	one finding withheld pending disclosure
+streampay	withheld	EPIC-SOROBAN-001	Critical	Asserted	withheld	TP	WITHHELD	one finding withheld pending disclosure
+streampay	contracts/stream-admin/src/lib.rs:2496	EPIC-SOROBAN-001	Critical	Inconclusive	register_template	FP	FP-ASSOC	Self::require_governor()
+streampay	contracts/stream-admin/src/lib.rs:2508	EPIC-SOROBAN-001	Critical	Inconclusive	deprecate_template	FP	FP-ASSOC	Self::require_governor()
+streampay	contracts/stream-admin/src/lib.rs:2521	EPIC-SOROBAN-001	Critical	Inconclusive	supersede_template	FP	FP-ASSOC	Self::require_governor()
+streampay	contracts/stream-admin/src/lib.rs:2737	EPIC-SOROBAN-001	Critical	Inconclusive	approve_template	FP	FP-ASSOC	Self::require_governor()
+streampay	contracts/stream-nft/src/lib.rs:161	EPIC-SOROBAN-001	Critical	Asserted	initialize	TP	TP-INIT-RACE	one-time init guarded only by has(CoreContract); deployed separately from core
+streampay	contracts/stream-nft/src/lib.rs:164	EPIC-SOROBAN-001	Critical	Asserted	initialize	TP	TP-INIT-RACE	one-time init guarded only by has(CoreContract); deployed separately from core
+streampay	contracts/stream-nft/src/lib.rs:165	EPIC-SOROBAN-001	Critical	Asserted	initialize	TP	TP-INIT-RACE	one-time init guarded only by has(CoreContract); deployed separately from core
+streampay	contracts/stream-nft/src/lib.rs:168	EPIC-SOROBAN-001	Critical	Asserted	initialize	TP	TP-INIT-RACE	one-time init guarded only by has(CoreContract); deployed separately from core
+streampay	contracts/stream-nft/src/lib.rs:181	EPIC-SOROBAN-002	Medium	Asserted	mint	FP	FP-002-HOLDER	002 matched NftDataKey::Owner, the NFT holder slot, not a contract admin
+streampay	contracts/stream-nft/src/lib.rs:212	EPIC-SOROBAN-001	Critical	Asserted	mint_linked	FP	FP-ASSOC	Self::mint_internal() calls admin.require_auth() on every success path
+streampay	contracts/stream-nft/src/lib.rs:202	EPIC-SOROBAN-002	Medium	Asserted	mint_linked	FP	FP-002-HOLDER	002 matched NftDataKey::Owner, the NFT holder slot, not a contract admin
+streampay	contracts/stream-nft/src/lib.rs:389	EPIC-SOROBAN-002	Medium	Asserted	transfer	FP	FP-002-HOLDER	002 matched NftDataKey::Owner, the NFT holder slot, not a contract admin
+streampay	contracts/stream-nft/src/lib.rs:416	EPIC-SOROBAN-002	Medium	Asserted	transfer_from	FP	FP-002-HOLDER	002 matched NftDataKey::Owner, the NFT holder slot, not a contract admin
+streampay	contracts/streaming-payments/src/lib.rs:667	EPIC-SOROBAN-001	Critical	Asserted	create_stream_with_nft	FP	FP-ASSOC	Self::create_stream_with_oracle() calls sender.require_auth() first
+streampay	contracts/streaming-payments/src/lib.rs:667	EPIC-SOROBAN-001	Critical	Asserted	create_stream_with_nft	FP	FP-ASSOC	Self::create_stream_with_oracle() calls sender.require_auth() first
+streampay	contracts/streaming-payments/src/lib.rs:687	EPIC-SOROBAN-001	Critical	Asserted	create_stream_with_nft	FP	FP-ASSOC	Self::create_stream_with_oracle() calls sender.require_auth() first
+streampay	contracts/streaming-payments/src/lib.rs:687	EPIC-SOROBAN-001	Critical	Asserted	create_stream_with_nft	FP	FP-ASSOC	Self::create_stream_with_oracle() calls sender.require_auth() first
+streampay	contracts/streaming-payments/src/lib.rs:700	EPIC-SOROBAN-001	Critical	Asserted	create_stream_with_nft	FP	FP-ASSOC	Self::create_stream_with_oracle() calls sender.require_auth() first
+streampay	contracts/streaming-payments/src/lib.rs:826	EPIC-SOROBAN-001	Critical	Inconclusive	create_stream_with_refund	FP	FP-ASSOC	Self::create_stream_with_oracle() calls sender.require_auth() first
+streampay	contracts/streaming-payments/src/lib.rs:2868	EPIC-SOROBAN-002	Medium	Asserted	set_admin_contract	TP	TP-002-LOW	governor wires an admin contract (pairing-checked) that never signs itself
+streampay	contracts/streaming-payments/src/lib.rs:3828	EPIC-SOROBAN-001	Critical	Inconclusive	migration_import_page	FP	FP-PROOF	every record Merkle-verified against the committed session root
+streampay	contracts/streaming-payments/src/lib.rs:4240	EPIC-SOROBAN-001	Critical	Inconclusive	sweep_stream	TP	TP-BY-DESIGN	permissionless dust sweep behind sweep_blocker()
+xoxno-lending	contracts/controller/tests/events.rs:345	EPIC-SOROBAN-001	Critical	Asserted	mint	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/controller/tests/events.rs:355	EPIC-SOROBAN-001	Critical	Asserted	set_shortfall	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/controller/tests/events.rs:376	EPIC-SOROBAN-001	Critical	Asserted	seed	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/controller/tests/events.rs:472	EPIC-SOROBAN-001	Critical	Asserted	withdraw	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/controller/tests/events.rs:487	EPIC-SOROBAN-001	Critical	Asserted	seize_positions	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/controller/tests/context/market_indexes.rs:22	EPIC-SOROBAN-001	Critical	Asserted	get_bulk_indexes	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/controller/tests/strategies/mod.rs:22	EPIC-SOROBAN-001	Critical	Asserted	prices	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/controller/tests/positions/liquidation_zero_threshold.rs:106	EPIC-SOROBAN-001	Critical	Asserted	seize_positions	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/controller/tests/risk/params.rs:18	EPIC-SOROBAN-001	Critical	Asserted	get_bulk_indexes	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/governance/tests/flows.rs:790	EPIC-SOROBAN-001	Critical	Asserted	set_registrar_suspended	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/governance/tests/flows.rs:946	EPIC-SOROBAN-001	Critical	Asserted	create_liquidity_pool	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/pool/tests/flows.rs:194	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_loan	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/curve_provider.rs:212	EPIC-SOROBAN-001	Critical	Asserted	set_state	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/support.rs:313	EPIC-SOROBAN-001	Critical	Asserted	set_price	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/support.rs:319	EPIC-SOROBAN-001	Critical	Asserted	set_short	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/support.rs:337	EPIC-SOROBAN-001	Critical	Asserted	read_price_data	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/support.rs:474	EPIC-SOROBAN-001	Critical	Asserted	set_share	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/support.rs:479	EPIC-SOROBAN-001	Critical	Asserted	set_tokens	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/support.rs:480	EPIC-SOROBAN-001	Critical	Asserted	set_tokens	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/support.rs:485	EPIC-SOROBAN-001	Critical	Asserted	set_reserves	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/support.rs:486	EPIC-SOROBAN-001	Critical	Asserted	set_reserves	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/support.rs:490	EPIC-SOROBAN-001	Critical	Asserted	set_pool_type	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/support.rs:498	EPIC-SOROBAN-001	Critical	Asserted	set_amp	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/support.rs:553	EPIC-SOROBAN-001	Critical	Asserted	script	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/support.rs:554	EPIC-SOROBAN-001	Critical	Asserted	script	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/tests/oracle/support.rs:623	EPIC-SOROBAN-001	Critical	Asserted	set_base	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/price-aggregator/src/lib.rs:151	EPIC-SOROBAN-001	Critical	Inconclusive	seed_oracle	FP	FP-FEATURE	impl is `#[cfg(any(test, feature = "testing"))]`; `testing` is not a default feature
+xoxno-lending	contracts/price-aggregator/src/lib.rs:157	EPIC-SOROBAN-001	Critical	Inconclusive	remove_oracle	FP	FP-FEATURE	impl is `#[cfg(any(test, feature = "testing"))]`; `testing` is not a default feature
+xoxno-lending	contracts/swap-aggregator/tests/unit/venues/aquarius_lp_bounds.rs:238	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/venues/aquarius_lp_bounds.rs:259	EPIC-SOROBAN-001	Critical	Asserted	deposit	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/venues/aquarius_lp_bounds.rs:275	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/venues/aquarius_lp_bounds.rs:472	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/venues/aquarius_lp_bounds.rs:475	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/venues/aquarius_lp_bounds.rs:478	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/venues/aquarius_lp_bounds.rs:522	EPIC-SOROBAN-001	Critical	Asserted	withdraw	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:29	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:30	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:31	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:34	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:70	EPIC-SOROBAN-001	Critical	Asserted	swap	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:73	EPIC-SOROBAN-001	Critical	Asserted	swap	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:92	EPIC-SOROBAN-001	Critical	Asserted	swap	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:95	EPIC-SOROBAN-001	Critical	Asserted	swap	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:117	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:118	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:191	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:192	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:193	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:194	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:213	EPIC-SOROBAN-001	Critical	Asserted	set_shortfall	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:217	EPIC-SOROBAN-001	Critical	Asserted	set_stable	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:361	EPIC-SOROBAN-001	Critical	Asserted	withdraw	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:362	EPIC-SOROBAN-001	Critical	Asserted	withdraw	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:363	EPIC-SOROBAN-001	Critical	Asserted	withdraw	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:401	EPIC-SOROBAN-001	Critical	Asserted	init_with_pull	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:402	EPIC-SOROBAN-001	Critical	Asserted	init_with_pull	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:403	EPIC-SOROBAN-001	Critical	Asserted	init_with_pull	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:404	EPIC-SOROBAN-001	Critical	Asserted	init_with_pull	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:405	EPIC-SOROBAN-001	Critical	Asserted	init_with_pull	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:439	EPIC-SOROBAN-001	Critical	Asserted	swap	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:443	EPIC-SOROBAN-001	Critical	Asserted	swap	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:465	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:466	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:573	EPIC-SOROBAN-001	Critical	Asserted	swap_exact_amount_in	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:593	EPIC-SOROBAN-001	Critical	Asserted	swap_exact_amount_in	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:608	EPIC-SOROBAN-001	Critical	Asserted	swap_exact_amount_out	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:627	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:628	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:669	EPIC-SOROBAN-001	Critical	Asserted	swap	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:671	EPIC-SOROBAN-001	Critical	Asserted	swap	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:714	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:742	EPIC-SOROBAN-001	Critical	Asserted	mint	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:752	EPIC-SOROBAN-001	Critical	Asserted	transfer	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:753	EPIC-SOROBAN-001	Critical	Asserted	transfer	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:763	EPIC-SOROBAN-001	Critical	Asserted	approve	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:810	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:815	EPIC-SOROBAN-001	Critical	Asserted	mint	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:855	EPIC-SOROBAN-001	Critical	Asserted	approve	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:896	EPIC-SOROBAN-001	Critical	Asserted	mint	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:924	EPIC-SOROBAN-001	Critical	Asserted	trust	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:957	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:958	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:959	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:1035	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:1036	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/swap-aggregator/tests/unit/support/mocks.rs:1110	EPIC-SOROBAN-001	Critical	Asserted	init	FP	FP-TESTDIR	integration test under the crate's tests/ dir
+xoxno-lending	contracts/xoxno-oracle/src/admin.rs:42	EPIC-SOROBAN-001	Critical	Asserted	add_signer	FP	FP-MACRO	guarded by `#[only_owner]` (stellar_macros)
+xoxno-lending	contracts/xoxno-oracle/src/admin.rs:67	EPIC-SOROBAN-001	Critical	Asserted	remove_signer	FP	FP-MACRO	guarded by `#[only_owner]` (stellar_macros)
+xoxno-lending	contracts/xoxno-oracle/src/admin.rs:73	EPIC-SOROBAN-001	Critical	Asserted	remove_signer	FP	FP-MACRO	guarded by `#[only_owner]` (stellar_macros)
+xoxno-lending	contracts/xoxno-oracle/src/admin.rs:92	EPIC-SOROBAN-001	Critical	Asserted	set_threshold	FP	FP-MACRO	guarded by `#[only_owner]` (stellar_macros)
+xoxno-lending	contracts/xoxno-oracle/src/admin.rs:106	EPIC-SOROBAN-001	Critical	Asserted	set_max_stale_seconds	FP	FP-MACRO	guarded by `#[only_owner]` (stellar_macros)
+xoxno-lending	contracts/xoxno-oracle/src/admin.rs:122	EPIC-SOROBAN-001	Critical	Asserted	set_max_submission_age_seconds	FP	FP-MACRO	guarded by `#[only_owner]` (stellar_macros)
+xoxno-lending	contracts/xoxno-oracle/src/admin.rs:139	EPIC-SOROBAN-001	Critical	Asserted	set_max_relative_skew_seconds	FP	FP-MACRO	guarded by `#[only_owner]` (stellar_macros)
+xoxno-lending	contracts/xoxno-oracle/src/admin.rs:157	EPIC-SOROBAN-001	Critical	Asserted	set_max_cluster_spread_bps	FP	FP-MACRO	guarded by `#[only_owner]` (stellar_macros)
+xoxno-lending	contracts/xoxno-oracle/src/admin.rs:212	EPIC-SOROBAN-001	Critical	Inconclusive	add_feed	FP	FP-MACRO	guarded by `#[only_owner]` (stellar_macros)
+xoxno-lending	contracts/xoxno-oracle/src/admin.rs:215	EPIC-SOROBAN-001	Critical	Inconclusive	add_feed	FP	FP-MACRO	guarded by `#[only_owner]` (stellar_macros)
+xoxno-lending	contracts/xoxno-oracle/src/admin.rs:239	EPIC-SOROBAN-001	Critical	Asserted	set_resolution	FP	FP-MACRO	guarded by `#[only_owner]` (stellar_macros)
+xoxno-lending	contracts/xoxno-oracle/src/admin.rs:256	EPIC-SOROBAN-001	Critical	Inconclusive	purge_feed	FP	FP-MACRO	guarded by `#[only_owner]` (stellar_macros)
+xoxno-lending	mock/flash-loan-receiver/src/lib.rs:79	EPIC-SOROBAN-001	Critical	Asserted	set_plan	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	mock/flash-loan-receiver/src/lib.rs:125	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_loan	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	mock/flash-position-receiver/src/lib.rs:67	EPIC-SOROBAN-001	Critical	Asserted	set_plan	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	mock/flash-position-receiver/src/lib.rs:100	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_position	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	mock/flash-position-receiver/src/lib.rs:101	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_position	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	mock/flash-position-receiver/src/lib.rs:106	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_position	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	mock/mock-oracle/src/lib.rs:33	EPIC-SOROBAN-001	Critical	Asserted	set_base	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	mock/mock-oracle/src/lib.rs:43	EPIC-SOROBAN-001	Critical	Asserted	set_price_at	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	mock/mock-oracle/src/lib.rs:46	EPIC-SOROBAN-001	Critical	Asserted	set_price_at	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	mock/mock-redstone/src/lib.rs:47	EPIC-SOROBAN-001	Critical	Asserted	set_chainlink_round	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	mock/mock-redstone/src/lib.rs:91	EPIC-SOROBAN-001	Critical	Asserted	set_price_data	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:74	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:75	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:76	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:77	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:78	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:79	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:120	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:121	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:122	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:123	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:127	EPIC-SOROBAN-001	Critical	Asserted	set_feed	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:172	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:173	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:174	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:208	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:209	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:210	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:211	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:212	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:213	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:214	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:262	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:263	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:264	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:265	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:266	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/fuzz/src/oracle_mocks.rs:297	EPIC-SOROBAN-001	Critical	Asserted	setup	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/tests/poc_multiply_reentrancy.rs:16	EPIC-SOROBAN-001	Critical	Asserted	arm	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/tests/poc_multiply_reentrancy.rs:17	EPIC-SOROBAN-001	Critical	Asserted	arm	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/tests/poc_multiply_reentrancy.rs:18	EPIC-SOROBAN-001	Critical	Asserted	arm	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/tests/poc_multiply_reentrancy.rs:19	EPIC-SOROBAN-001	Critical	Asserted	arm	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/tests/poc_multiply_reentrancy.rs:20	EPIC-SOROBAN-001	Critical	Asserted	arm	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/tests/poc_multiply_reentrancy.rs:48	EPIC-SOROBAN-001	Critical	Asserted	transfer	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/tests/strategy/rogue_hop_pool_transfer_joins_caller_auth_tree.rs:69	EPIC-SOROBAN-001	Critical	Asserted	swap	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_blend.rs:76	EPIC-SOROBAN-001	Critical	Asserted	set_hook	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_blend.rs:80	EPIC-SOROBAN-001	Critical	Inconclusive	seed	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_blend.rs:84	EPIC-SOROBAN-001	Critical	Inconclusive	seed	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_blend.rs:98	EPIC-SOROBAN-001	Critical	Asserted	set_b_rate	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_redstone.rs:56	EPIC-SOROBAN-001	Critical	Asserted	set_price_data	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_redstone.rs:62	EPIC-SOROBAN-001	Critical	Asserted	set_decimals	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_redstone.rs:66	EPIC-SOROBAN-001	Critical	Asserted	set_bulk_truncate	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/freezable_token.rs:18	EPIC-SOROBAN-001	Critical	Asserted	set_blocked	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/freezable_token.rs:19	EPIC-SOROBAN-001	Critical	Asserted	set_blocked	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/freezable_token.rs:33	EPIC-SOROBAN-001	Critical	Asserted	set_decimals	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/receivers/flash_position.rs:124	EPIC-SOROBAN-001	Critical	Asserted	set_nft_transfer_target	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/receivers/flash_position.rs:211	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_position	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/receivers/flash_position.rs:232	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_position	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/receivers/flash_position.rs:243	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_position	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/receivers/flash_position.rs:147	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_position	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/receivers/flash_position.rs:158	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_position	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/receivers/flash_position.rs:163	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_position	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/receivers/flash_position.rs:171	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_position	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/receivers/flash_position.rs:219	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_position	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/receivers/flash_position.rs:236	EPIC-SOROBAN-001	Critical	Asserted	execute_flash_position	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/weird_token.rs:56	EPIC-SOROBAN-001	Critical	Asserted	set_decimals	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/weird_token.rs:73	EPIC-SOROBAN-001	Critical	Asserted	set_shortfall_bps	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/weird_token.rs:78	EPIC-SOROBAN-001	Critical	Asserted	set_extra_bps	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/weird_token.rs:85	EPIC-SOROBAN-001	Critical	Asserted	set_hook	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/rwa_gated_token.rs:38	EPIC-SOROBAN-001	Critical	Asserted	set_gate_active	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/rwa_gated_token.rs:56	EPIC-SOROBAN-001	Critical	Asserted	freeze	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/rwa_gated_token.rs:60	EPIC-SOROBAN-001	Critical	Asserted	unfreeze	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/rwa_gated_token.rs:65	EPIC-SOROBAN-001	Critical	Asserted	set_metadata	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_reflector.rs:27	EPIC-SOROBAN-001	Critical	Asserted	set_price_at	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_reflector.rs:39	EPIC-SOROBAN-001	Critical	Asserted	set_twap_price_at	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_reflector.rs:45	EPIC-SOROBAN-001	Critical	Asserted	set_base_other	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_reflector.rs:51	EPIC-SOROBAN-001	Critical	Asserted	set_base_stellar	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_reflector.rs:57	EPIC-SOROBAN-001	Critical	Asserted	set_decimals	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_reflector.rs:61	EPIC-SOROBAN-001	Critical	Asserted	set_resolution	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_reflector.rs:67	EPIC-SOROBAN-001	Critical	Asserted	set_twap_history_mode	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_round_reflector.rs:74	EPIC-SOROBAN-001	Critical	Asserted	publish	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed
+xoxno-lending	tests/test-harness/src/mock_round_reflector.rs:75	EPIC-SOROBAN-001	Critical	Asserted	publish	FP	FP-MOCKCRATE	mock / test-harness / fuzz crate, never deployed

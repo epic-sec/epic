@@ -1,0 +1,410 @@
+[
+  {
+    "crate": "examples/confidential/allowlist-policy",
+    "status": "ok",
+    "entrypoints": 4,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/confidential/auditor",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/confidential/compliant-token",
+    "status": "ok",
+    "entrypoints": 3,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/confidential/factory",
+    "status": "ok",
+    "entrypoints": 6,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/confidential/permissioned-token",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/confidential/verifier",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/fee-forwarder-permissioned",
+    "status": "ok",
+    "entrypoints": 8,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/fee-forwarder-permissionless",
+    "status": "ok",
+    "entrypoints": 4,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/fungible-allowlist",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/fungible-blocklist",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/fungible-capped",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/fungible-governor-timelock/governor",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/fungible-governor-timelock/token",
+    "status": "ok",
+    "entrypoints": 4,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/fungible-governor/governor",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/fungible-governor/token",
+    "status": "ok",
+    "entrypoints": 4,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/fungible-merkle-airdrop",
+    "status": "ok",
+    "entrypoints": 5,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/fungible-pausable",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/fungible-vault",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/fungible-votes",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/merkle-voting",
+    "status": "ok",
+    "entrypoints": 4,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/multisig-smart-account/account",
+    "status": "ok",
+    "entrypoints": 15,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/multisig-smart-account/ed25519-verifier",
+    "status": "partial",
+    "entrypoints": 0,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/multisig-smart-account/factory",
+    "status": "ok",
+    "entrypoints": 11,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/multisig-smart-account/recipient-guard-policy",
+    "status": "ok",
+    "entrypoints": 3,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/multisig-smart-account/social-recovery-policy",
+    "status": "ok",
+    "entrypoints": 12,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/multisig-smart-account/spending-limit-policy",
+    "status": "ok",
+    "entrypoints": 3,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/multisig-smart-account/threshold-policy",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/multisig-smart-account/webauthn-verifier",
+    "status": "partial",
+    "entrypoints": 0,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/multisig-smart-account/weighted-threshold-policy",
+    "status": "ok",
+    "entrypoints": 4,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/nft-access-control",
+    "status": "ok",
+    "entrypoints": 5,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/nft-consecutive",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/nft-enumerable",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/nft-royalties",
+    "status": "ok",
+    "entrypoints": 3,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/nft-sequential-minting",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/ownable",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/pausable",
+    "status": "ok",
+    "entrypoints": 3,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/claim-issuer",
+    "status": "ok",
+    "entrypoints": 4,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/claim-topics-and-issuers",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/compliance-country-allow",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/compliance-country-restrict",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/compliance-initial-lockup-period",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/compliance-max-balance",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/compliance-supply-limit",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/compliance-time-transfers-limits",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/compliance-transfer-allow",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/compliance",
+    "status": "ok",
+    "entrypoints": 5,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/identity-registry",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/identity-verifier",
+    "status": "ok",
+    "entrypoints": 8,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/identity",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/rwa/token",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/sac-admin-generic",
+    "status": "ok",
+    "entrypoints": 6,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/sac-admin-wrapper",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/timelock-controller",
+    "status": "ok",
+    "entrypoints": 3,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/upgradeable/lazy-v1",
+    "status": "ok",
+    "entrypoints": 3,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/upgradeable/lazy-v2",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/upgradeable/upgrader",
+    "status": "ok",
+    "entrypoints": 3,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/upgradeable/v1",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/upgradeable/v2",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/vesting-wallet/linear",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "examples/vesting-wallet/monthly-steps",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "packages/accounts",
+    "status": "ok",
+    "entrypoints": 12,
+    "parse_failures": []
+  },
+  {
+    "crate": "packages/confidential",
+    "status": "ok",
+    "entrypoints": 6,
+    "parse_failures": []
+  },
+  {
+    "crate": "packages/contract-utils",
+    "status": "partial",
+    "entrypoints": 0,
+    "parse_failures": []
+  },
+  {
+    "crate": "packages/fee-abstraction",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "packages/finance",
+    "status": "ok",
+    "entrypoints": 7,
+    "parse_failures": []
+  },
+  {
+    "crate": "packages/governance",
+    "status": "ok",
+    "entrypoints": 11,
+    "parse_failures": []
+  },
+  {
+    "crate": "packages/tokens",
+    "status": "ok",
+    "entrypoints": 26,
+    "parse_failures": []
+  },
+  {
+    "crate": "test-utils",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  }
+]

@@ -1,0 +1,1196 @@
+[
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/factory/src/contract.rs",
+      "line": 683,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 664
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/factory/src/contract.rs",
+      "line": 667,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 664
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/factory/src/contract.rs",
+      "line": 679,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 664
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/factory/src/contract.rs",
+      "line": 681,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 664
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/factory/src/contract.rs",
+      "line": 719,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `add_new_key_to_storage` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 719
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/multihop/src/contract.rs",
+      "line": 433,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 429
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/multihop/src/contract.rs",
+      "line": 429,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 429
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/multihop/src/contract.rs",
+      "line": 431,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 429
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/multihop/src/contract.rs",
+      "line": 456,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `add_new_key_to_storage` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 456
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_blended/src/contract.rs",
+      "line": 1280,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_blended/src/contract.rs",
+      "line": 1272,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_blended/src/contract.rs",
+      "line": 1273,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_blended/src/contract.rs",
+      "line": 1275,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_blended/src/contract.rs",
+      "line": 1276,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_blended/src/contract.rs",
+      "line": 1277,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_blended/src/contract.rs",
+      "line": 1278,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_blended/src/contract.rs",
+      "line": 1296,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `add_new_key_to_storage` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 1296
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_stable/src/contract.rs",
+      "line": 990,
+      "node_id": 9,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_stable/src/contract.rs",
+      "line": 925,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_stable/src/contract.rs",
+      "line": 963,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_stable/src/contract.rs",
+      "line": 976,
+      "node_id": 9,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_stable/src/contract.rs",
+      "line": 985,
+      "node_id": 9,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_stable/src/contract.rs",
+      "line": 986,
+      "node_id": 9,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_stable/src/contract.rs",
+      "line": 987,
+      "node_id": 9,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_stable/src/contract.rs",
+      "line": 988,
+      "node_id": 9,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_stable/src/contract.rs",
+      "line": 1007,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `add_new_key_to_storage` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 1007
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 962,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 954,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 955,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 957,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 958,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 959,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 960,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 978,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `add_new_key_to_storage` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 978
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stake/src/contract.rs",
+      "line": 87,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 87
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 0
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 0
+        },
+        {
+          "label": "node 11",
+          "line": 0
+        },
+        {
+          "label": "node 12",
+          "line": 109
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stake/src/contract.rs",
+      "line": 120,
+      "node_id": 12,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 87
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 0
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 0
+        },
+        {
+          "label": "node 11",
+          "line": 0
+        },
+        {
+          "label": "node 12",
+          "line": 109
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stake/src/contract.rs",
+      "line": 122,
+      "node_id": 12,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 87
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 0
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 0
+        },
+        {
+          "label": "node 11",
+          "line": 0
+        },
+        {
+          "label": "node 12",
+          "line": 109
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stake/src/contract.rs",
+      "line": 123,
+      "node_id": 12,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 87
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 0
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 0
+        },
+        {
+          "label": "node 11",
+          "line": 0
+        },
+        {
+          "label": "node 12",
+          "line": 109
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stake/src/contract.rs",
+      "line": 124,
+      "node_id": 12,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 87
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 0
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 0
+        },
+        {
+          "label": "node 11",
+          "line": 0
+        },
+        {
+          "label": "node 12",
+          "line": 109
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/token/src/contract.rs",
+      "line": 30,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 30
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/token/src/contract.rs",
+      "line": 62,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `set_admin` stores caller-supplied address `new_admin` through `write_administrator`, but `new_admin` never authorizes on this path: the `require_auth` guarding it is on `admin` (line 56). The role or record it lands in changes hands without the new holder proving control of it.",
+    "rule_id": "EPIC-SOROBAN-002",
+    "severity": "Medium",
+    "target_symbol": 0,
+    "witness": {
+      "check": {
+        "line": 56,
+        "text": "require_auth at line 56 is on `admin`, not on `new_admin`"
+      },
+      "path": [
+        {
+          "label": "node 0",
+          "line": 55
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/trader/src/contract.rs",
+      "line": 455,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `add_new_key_to_storage` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 455
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/vesting/src/contract.rs",
+      "line": 471,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 471
+        },
+        {
+          "label": "node 1",
+          "line": 494
+        },
+        {
+          "label": "node 3",
+          "line": 497
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/vesting/src/contract.rs",
+      "line": 489,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 471
+        },
+        {
+          "label": "node 1",
+          "line": 494
+        },
+        {
+          "label": "node 3",
+          "line": 497
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/vesting/src/contract.rs",
+      "line": 490,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 471
+        },
+        {
+          "label": "node 1",
+          "line": 494
+        },
+        {
+          "label": "node 3",
+          "line": 497
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/vesting/src/contract.rs",
+      "line": 494,
+      "node_id": 1,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 471
+        },
+        {
+          "label": "node 1",
+          "line": 494
+        },
+        {
+          "label": "node 3",
+          "line": 497
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/vesting/src/contract.rs",
+      "line": 500,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 471
+        },
+        {
+          "label": "node 1",
+          "line": 494
+        },
+        {
+          "label": "node 3",
+          "line": 497
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/vesting/src/contract.rs",
+      "line": 510,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `add_new_key_to_storage` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 510
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/vesting/src/contract.rs",
+      "line": 523,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `migrate_config` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 523
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,64 @@
+[
+  {
+    "crate": "contracts/mux-account-factory",
+    "status": "ok",
+    "entrypoints": 10,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/mux-account",
+    "status": "ok",
+    "entrypoints": 21,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/mux-batcher",
+    "status": "ok",
+    "entrypoints": 9,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/mux-delegation",
+    "status": "partial",
+    "entrypoints": 0,
+    "parse_failures": [
+      "contracts/mux-delegation/src/lib.rs"
+    ]
+  },
+  {
+    "crate": "contracts/mux-permissions",
+    "status": "ok",
+    "entrypoints": 16,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/mux-policy",
+    "status": "ok",
+    "entrypoints": 6,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/mux-recovery",
+    "status": "ok",
+    "entrypoints": 18,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/mux-registry",
+    "status": "ok",
+    "entrypoints": 8,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/mux-spending-policy",
+    "status": "ok",
+    "entrypoints": 5,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/mux-wallet-registry",
+    "status": "ok",
+    "entrypoints": 7,
+    "parse_failures": []
+  }
+]

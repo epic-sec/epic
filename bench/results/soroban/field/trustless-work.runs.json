@@ -1,0 +1,8 @@
+[
+  {
+    "crate": "contracts/escrow",
+    "status": "ok",
+    "entrypoints": 15,
+    "parse_failures": []
+  }
+]

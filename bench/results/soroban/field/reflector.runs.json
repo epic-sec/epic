@@ -1,0 +1,14 @@
+[
+  {
+    "crate": "beam-contract",
+    "status": "ok",
+    "entrypoints": 23,
+    "parse_failures": []
+  },
+  {
+    "crate": "pulse-contract",
+    "status": "ok",
+    "entrypoints": 23,
+    "parse_failures": []
+  }
+]

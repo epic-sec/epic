@@ -1,0 +1,71 @@
+[
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/cap85-beacon/src/lib.rs",
+      "line": 42,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 42
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/multicall-router/src/test.rs",
+      "line": 24,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `add` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 23
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/multicall-router/src/test.rs",
+      "line": 30,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `mul` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 29
+        }
+      ]
+    }
+  }
+]

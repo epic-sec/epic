@@ -1,0 +1,8 @@
+contracts/asp-membership
+contracts/asp-non-membership
+contracts/circom-groth16-verifier
+contracts/pool-core
+contracts/pool-gvk
+contracts/pool
+contracts/public-key-registry
+contracts/soroban-utils

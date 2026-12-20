@@ -1,0 +1,1143 @@
+[
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/multisig/src/lib.rs",
+      "line": 212,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/multisig/src/lib.rs",
+      "line": 203,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/multisig/src/lib.rs",
+      "line": 314,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `propose` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `payload`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/multisig/src/lib.rs",
+      "line": 313,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `propose` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `payload`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/multisig/src/lib.rs",
+      "line": 357,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `approve` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `load_open_proposal`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/multisig/src/lib.rs",
+      "line": 385,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `revoke` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `payload`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/multisig/src/lib.rs",
+      "line": 404,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `execute` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `load_open_proposal`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/passkey-signer/src/lib.rs",
+      "line": 223,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `verify_and_record` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `verify_client_data_json`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/passkey-signer/src/lib.rs",
+      "line": 360,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `verify_and_record_with_guards` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `update_device_usage`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/passkey-signer/src/lib.rs",
+      "line": 361,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `verify_and_record_with_guards` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `update_device_usage`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/payout-router/src/lib.rs",
+      "line": 155,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 155
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 488,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 488
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 491,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 488
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 563,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `governance_bootstrap` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `bootstrap`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 571,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `governance_propose` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `propose`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 759,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `accept_governor` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 753
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 1067,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `reclaim_expired` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `get_intent`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 1133,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `import_legacy_intent` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `get_intent`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 1135,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `import_legacy_intent` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `get_intent`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 1281,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `policy_propose_asset` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `propose_asset`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 1286,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.remove) in `policy_execute_asset` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `execute_asset`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 1290,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `policy_propose_handoff` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `propose_handoff`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 1298,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.remove) in `policy_cancel_handoff` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `cancel_handoff`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 1314,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `policy_set_timelock_delay` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `set_timelock_delay`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 1708,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.remove) in `expire_sender_transfer` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 1702
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 1708
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "withheld",
+      "line": 0,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "one finding withheld pending disclosure",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": "withheld",
+    "witness": null
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "withheld",
+      "line": 0,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "one finding withheld pending disclosure",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": "withheld",
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 2496,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `register_template` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `register_template`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 2508,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `deprecate_template` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `deprecate_template`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 2521,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `supersede_template` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `supersede_template`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-admin/src/lib.rs",
+      "line": 2737,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `approve_template` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `approve_template`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-nft/src/lib.rs",
+      "line": 161,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `initialize` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 161
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-nft/src/lib.rs",
+      "line": 164,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `initialize` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 161
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-nft/src/lib.rs",
+      "line": 165,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `initialize` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 161
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-nft/src/lib.rs",
+      "line": 168,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `initialize` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 161
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-nft/src/lib.rs",
+      "line": 181,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `mint` stores caller-supplied address `recipient` through `mint_internal`, but `recipient` never authorizes on this path: the only authorization guarding it is of a different address. The role or record it lands in changes hands without the new holder proving control of it.",
+    "rule_id": "EPIC-SOROBAN-002",
+    "severity": "Medium",
+    "target_symbol": 0,
+    "witness": {
+      "check": {
+        "line": 181,
+        "text": "the authorization on this path is of a different address, not `recipient`"
+      },
+      "path": [
+        {
+          "label": "node 0",
+          "line": 180
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-nft/src/lib.rs",
+      "line": 212,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `mint_linked` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 197
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 201
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-nft/src/lib.rs",
+      "line": 202,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `mint_linked` stores caller-supplied address `recipient` through `mint_internal`, but `recipient` never authorizes on this path: the only authorization guarding it is of a different address. The role or record it lands in changes hands without the new holder proving control of it.",
+    "rule_id": "EPIC-SOROBAN-002",
+    "severity": "Medium",
+    "target_symbol": 0,
+    "witness": {
+      "check": {
+        "line": 202,
+        "text": "the authorization on this path is of a different address, not `recipient`"
+      },
+      "path": [
+        {
+          "label": "node 0",
+          "line": 197
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 201
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-nft/src/lib.rs",
+      "line": 389,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `transfer` stores caller-supplied address `to` through `transfer_internal`, but `to` never authorizes on this path: the `require_auth` guarding it is on `from` (line 388). The role or record it lands in changes hands without the new holder proving control of it.",
+    "rule_id": "EPIC-SOROBAN-002",
+    "severity": "Medium",
+    "target_symbol": 0,
+    "witness": {
+      "check": {
+        "line": 388,
+        "text": "require_auth at line 388 is on `from`, not on `to`"
+      },
+      "path": [
+        {
+          "label": "node 0",
+          "line": 388
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stream-nft/src/lib.rs",
+      "line": 416,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `transfer_from` stores caller-supplied address `to` through `transfer_internal`, but `to` never authorizes on this path: the `require_auth` guarding it is on `spender` (line 401). The role or record it lands in changes hands without the new holder proving control of it.",
+    "rule_id": "EPIC-SOROBAN-002",
+    "severity": "Medium",
+    "target_symbol": 0,
+    "witness": {
+      "check": {
+        "line": 401,
+        "text": "require_auth at line 401 is on `spender`, not on `to`"
+      },
+      "path": [
+        {
+          "label": "node 0",
+          "line": 401
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 406
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 412
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/streaming-payments/src/lib.rs",
+      "line": 385,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 385
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/streaming-payments/src/lib.rs",
+      "line": 667,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `create_stream_with_nft` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 655
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 686
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 700
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/streaming-payments/src/lib.rs",
+      "line": 667,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.remove) in `create_stream_with_nft` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 655
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 686
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 700
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/streaming-payments/src/lib.rs",
+      "line": 687,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `create_stream_with_nft` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 655
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 686
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 700
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/streaming-payments/src/lib.rs",
+      "line": 687,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.remove) in `create_stream_with_nft` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 655
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 686
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 700
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/streaming-payments/src/lib.rs",
+      "line": 700,
+      "node_id": 9,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `create_stream_with_nft` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 655
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 686
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 700
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/streaming-payments/src/lib.rs",
+      "line": 826,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `create_stream_with_refund` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `put_refund_target`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/streaming-payments/src/lib.rs",
+      "line": 2868,
+      "node_id": 4,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `set_admin_contract` stores caller-supplied address `admin`, but `admin` never authorizes on this path: the only authorization guarding it is of a different address. The role or record it lands in changes hands without the new holder proving control of it.",
+    "rule_id": "EPIC-SOROBAN-002",
+    "severity": "Medium",
+    "target_symbol": 0,
+    "witness": {
+      "check": {
+        "line": 2868,
+        "text": "the authorization on this path is of a different address, not `admin`"
+      },
+      "path": [
+        {
+          "label": "node 0",
+          "line": 2842
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 2852
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 4",
+          "line": 2868
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/streaming-payments/src/lib.rs",
+      "line": 3828,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `migration_import_page` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `import_page`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/streaming-payments/src/lib.rs",
+      "line": 4240,
+      "node_id": 3,
+      "statement_index": null
+    },
+    "message": "storage write (.remove) in `sweep_stream` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `sweep_blocker`: its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  }
+]

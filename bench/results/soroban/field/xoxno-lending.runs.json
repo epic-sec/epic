@@ -1,0 +1,110 @@
+[
+  {
+    "crate": "contracts/controller",
+    "status": "ok",
+    "entrypoints": 33,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/curator",
+    "status": "ok",
+    "entrypoints": 24,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/defindex-strategy",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/governance",
+    "status": "ok",
+    "entrypoints": 7,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/pool",
+    "status": "ok",
+    "entrypoints": 5,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/position-nft",
+    "status": "ok",
+    "entrypoints": 5,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/price-aggregator",
+    "status": "ok",
+    "entrypoints": 33,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/swap-aggregator",
+    "status": "ok",
+    "entrypoints": 100,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/xoxno-oracle",
+    "status": "ok",
+    "entrypoints": 32,
+    "parse_failures": []
+  },
+  {
+    "crate": "mock/flash-loan-receiver",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "mock/flash-position-receiver",
+    "status": "ok",
+    "entrypoints": 2,
+    "parse_failures": []
+  },
+  {
+    "crate": "mock/mock-blend-backstop",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "mock/mock-oracle",
+    "status": "ok",
+    "entrypoints": 9,
+    "parse_failures": []
+  },
+  {
+    "crate": "mock/mock-redstone",
+    "status": "ok",
+    "entrypoints": 9,
+    "parse_failures": []
+  },
+  {
+    "crate": "mock/production-fixture",
+    "status": "ok",
+    "entrypoints": 9,
+    "parse_failures": []
+  },
+  {
+    "crate": "mock/script-runner",
+    "status": "ok",
+    "entrypoints": 8,
+    "parse_failures": []
+  },
+  {
+    "crate": "tests/fuzz",
+    "status": "ok",
+    "entrypoints": 28,
+    "parse_failures": []
+  },
+  {
+    "crate": "tests/test-harness",
+    "status": "ok",
+    "entrypoints": 105,
+    "parse_failures": []
+  }
+]

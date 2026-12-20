@@ -1,0 +1,50 @@
+[
+  {
+    "crate": "contracts/asp-membership",
+    "status": "ok",
+    "entrypoints": 10,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/asp-non-membership",
+    "status": "ok",
+    "entrypoints": 12,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/circom-groth16-verifier",
+    "status": "ok",
+    "entrypoints": 1,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/pool-core",
+    "status": "partial",
+    "entrypoints": 0,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/pool-gvk",
+    "status": "ok",
+    "entrypoints": 34,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/pool",
+    "status": "ok",
+    "entrypoints": 29,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/public-key-registry",
+    "status": "ok",
+    "entrypoints": 7,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/soroban-utils",
+    "status": "partial",
+    "entrypoints": 0,
+    "parse_failures": []
+  }
+]
