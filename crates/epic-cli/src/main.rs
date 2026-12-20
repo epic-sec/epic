@@ -545,6 +545,7 @@ fn run_soroban_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyho
                     "status": "error",
                     "entrypoints": 0,
                     "parse_failures": [],
+                    "parse_errors": [],
                     "findings": [],
                 }))?
             );
@@ -557,6 +558,11 @@ fn run_soroban_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyho
     let report = epic_soroban::audit(path);
     let partial = report.is_partial();
     let status = if partial { "partial" } else { "ok" };
+    let failed_paths: Vec<String> = report
+        .parse_failures
+        .iter()
+        .map(|p| p.file.clone())
+        .collect();
 
     match format {
         OutputFormat::Json => {
@@ -566,7 +572,12 @@ fn run_soroban_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyho
                     "schema_version": SOROBAN_SCHEMA_VERSION,
                     "status": status,
                     "entrypoints": report.entrypoints,
-                    "parse_failures": report.parse_failures,
+                    // Paths, unchanged for schema v1 consumers; the errors
+                    // ride alongside additively.
+                    "parse_failures": failed_paths,
+                    "parse_errors": report.parse_failures.iter()
+                        .map(|p| serde_json::json!({ "file": p.file, "error": p.error }))
+                        .collect::<Vec<_>>(),
                     "findings": report.findings,
                 }))?
             );
@@ -576,7 +587,7 @@ fn run_soroban_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyho
                 "{}",
                 epic_core::sarif::generate_sarif_with_status(
                     &report.findings,
-                    &report.parse_failures,
+                    &failed_paths,
                     report.entrypoints == 0,
                 )
             );
@@ -603,7 +614,7 @@ fn run_soroban_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyho
                 );
                 eprintln!("entrypoint or helper they define was not analyzed:");
                 for f in &report.parse_failures {
-                    eprintln!("  {f}");
+                    eprintln!("  {}: {}", f.file, f.error);
                 }
             }
             if report.entrypoints == 0 {

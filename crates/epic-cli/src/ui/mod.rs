@@ -172,7 +172,9 @@ pub fn print_diagnostics_report(path: &str, diagnostics: &[RuleDiagnostic], inco
     println!();
 
     println!("{}", "▌ Final Verdict".bold().blue());
-    if diagnostics.is_empty() {
+    if diagnostics.is_empty() && incomplete {
+        println!("  {}", "INCOMPLETE -- NOT VERIFIED".yellow().bold());
+    } else if diagnostics.is_empty() {
         println!("  {}", "SECURE".green().bold());
     } else {
         println!("  {}", "ACTION REQUIRED".red().bold());

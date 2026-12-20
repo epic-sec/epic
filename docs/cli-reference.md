@@ -104,8 +104,11 @@ a verified-clean crate.**
   "status": "ok",
   "entrypoints": 12,
   "parse_failures": [],
+  "parse_errors": [],
   "findings": [ ... ]
 }
 ```
 
-`status` is `ok`, `partial` or `error`.
+`status` is `ok`, `partial` or `error`. `parse_failures` lists the paths
+of files that failed to parse; `parse_errors` gives the same files as
+`{ "file", "error" }` with syn's message (and line, when it has one).

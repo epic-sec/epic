@@ -76,3 +76,28 @@ fn footer_is_neutral() {
         "{out}"
     );
 }
+
+/// Field corpus: an INCOMPLETE run still printed "Final Verdict: SECURE",
+/// and parse failures listed the file but not why it failed.
+#[test]
+fn partial_run_verdict_is_not_secure_and_names_parse_error() {
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../epic-soroban/tests/fixtures/soroban-parse-failure"
+    );
+    let out = Command::new(env!("CARGO_BIN_EXE_epic"))
+        .args(["soroban-audit", fixture, "--format", "human"])
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!stdout.contains("SECURE"), "{stdout}");
+    assert!(stdout.contains("NOT VERIFIED"), "{stdout}");
+    // `path: <syn error>`, not a bare path.
+    assert!(
+        stderr
+            .lines()
+            .any(|l| l.contains("lib.rs: ") && l.len() > l.find("lib.rs: ").unwrap() + 8),
+        "{stderr}"
+    );
+}

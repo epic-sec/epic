@@ -27,6 +27,16 @@ use std::path::{Path, PathBuf};
 use syn::visit::Visit;
 use walkdir::WalkDir;
 
+/// A `.rs` file that was reached through the module tree but failed to
+/// parse, with syn's error. The error is kept, not just the path, so the
+/// report can say *why* a file was skipped instead of only that it was
+/// (docs/soroban-field-corpus.md, "Parse failures and incomplete runs").
+#[derive(Debug, Clone)]
+pub struct ParseFailure {
+    pub file: String,
+    pub error: String,
+}
+
 pub struct SorobanEntrypoint {
     pub name: String,
     pub file_path: String,
@@ -161,7 +171,8 @@ impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
             self.assoc_index
                 .record(i.sig.ident.to_string(), Helper::new(&i.sig, &i.block));
         }
-        if self.in_contractimpl && (self.in_trait_impl || matches!(i.vis, syn::Visibility::Public(_)))
+        if self.in_contractimpl
+            && (self.in_trait_impl || matches!(i.vis, syn::Visibility::Public(_)))
         {
             let address_params = i
                 .sig
@@ -399,11 +410,7 @@ fn source_files(root: &Path) -> Vec<PathBuf> {
 /// `#[cfg(test)]`/testutils-gated) onto `stack`, descending into inline
 /// `mod name { .. }` blocks to reach the file modules nested in them. A
 /// `#[path = "..."]` attribute overrides the conventional filename.
-fn collect_child_modules(
-    items: &[syn::Item],
-    mod_dir: &Path,
-    stack: &mut Vec<(PathBuf, PathBuf)>,
-) {
+fn collect_child_modules(items: &[syn::Item], mod_dir: &Path, stack: &mut Vec<(PathBuf, PathBuf)>) {
     for item in items {
         let syn::Item::Mod(m) = item else { continue };
         if is_cfg_test(&m.attrs) {
@@ -470,7 +477,7 @@ fn discover(
     Vec<SorobanEntrypoint>,
     HelperIndex,
     HelperIndex,
-    Vec<String>,
+    Vec<ParseFailure>,
 ) {
     let root = Path::new(root_path);
     let mut entrypoints = Vec::new();
@@ -483,9 +490,20 @@ fn discover(
             continue;
         };
         let file_path = path.to_string_lossy().into_owned();
-        let Ok(file) = syn::parse_file(&content) else {
-            parse_failures.push(file_path);
-            continue;
+        let file = match syn::parse_file(&content) {
+            Ok(f) => f,
+            Err(e) => {
+                parse_failures.push(ParseFailure {
+                    file: file_path,
+                    error: match e.span().start() {
+                        // Some lexer errors (e.g. an unclosed delimiter) carry no
+                        // span, so there is no line to report.
+                        lc if lc.line == 0 => e.to_string(),
+                        lc => format!("line {}:{}: {e}", lc.line, lc.column + 1),
+                    },
+                });
+                continue;
+            }
         };
 
         // A file-level `#![cfg(test)]` inner attribute makes the whole
@@ -535,8 +553,8 @@ pub fn run_soroban_audit(root_path: &str) -> Vec<RuleDiagnostic> {
 pub struct SorobanReport {
     /// Entrypoints discovered. Zero means nothing was analyzed.
     pub entrypoints: usize,
-    /// Paths of `.rs` files that failed to parse.
-    pub parse_failures: Vec<String>,
+    /// Reachable `.rs` files that failed to parse, each with syn's error.
+    pub parse_failures: Vec<ParseFailure>,
     pub findings: Vec<RuleDiagnostic>,
 }
 
@@ -552,7 +570,11 @@ pub fn audit(root_path: &str) -> SorobanReport {
     let (entrypoints, helper_index, assoc_index, parse_failures) = discover(root_path);
     let mut findings = Vec::new();
     for ep in &entrypoints {
-        findings.extend(analysis::analyze_entrypoint(ep, &helper_index, &assoc_index));
+        findings.extend(analysis::analyze_entrypoint(
+            ep,
+            &helper_index,
+            &assoc_index,
+        ));
         findings.extend(wrong_auth::analyze_entrypoint(
             ep,
             &helper_index,
@@ -573,7 +595,7 @@ pub fn audit(root_path: &str) -> SorobanReport {
 /// this. A 0 here means a blind spot (nothing to analyze was even found),
 /// not a verified-clean crate; `run_soroban_audit` returning 0 findings on
 /// a crate with >0 entrypoints is the only legitimate "clean."
-pub fn count_entrypoints(root_path: &str) -> (usize, Vec<String>) {
+pub fn count_entrypoints(root_path: &str) -> (usize, Vec<ParseFailure>) {
     let (entrypoints, _, _, parse_failures) = discover(root_path);
     (entrypoints.len(), parse_failures)
 }
