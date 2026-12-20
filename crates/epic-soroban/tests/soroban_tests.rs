@@ -630,3 +630,24 @@ fn test_self_assoc_require_admin_guard_is_clean() {
     // the `Self::` guard was invisible and the write was a false positive.
     assert!(findings("soroban-001-self-require-admin").is_empty());
 }
+
+#[test]
+fn test_module_tree_skips_test_and_orphan_files() {
+    // Only `admin::rotate` (a real, non-test submodule) should be analyzed.
+    // The `#[cfg(test)] mod test`, the `tests/` dir, and the unparseable
+    // orphan must be invisible, and the orphan must not mark the run
+    // INCOMPLETE.
+    let report = epic_soroban::audit(&fixture_path("soroban-module-tree"));
+    assert!(
+        !report.is_partial(),
+        "orphan/test files must not make the run partial: {:?}",
+        report.parse_failures
+    );
+    let f: Vec<_> = report
+        .findings
+        .iter()
+        .filter(|d| d.rule_id == "EPIC-SOROBAN-001")
+        .collect();
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert!(f[0].message.contains("rotate"), "{}", f[0].message);
+}

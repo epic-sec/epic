@@ -23,7 +23,7 @@ mod wrong_auth;
 
 use epic_core::findings::RuleDiagnostic;
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use syn::visit::Visit;
 use walkdir::WalkDir;
 
@@ -314,12 +314,136 @@ fn is_build_artifact_dir(entry: &walkdir::DirEntry) -> bool {
                     .is_some_and(|p| p.join("Cargo.toml").is_file())))
 }
 
-/// Walks every `.rs` file under `root_path`, discovering entrypoints and
-/// building the same-crate helper index -- shared by `run_soroban_audit`
-/// and `count_entrypoints` so the two can never see a different set of
-/// entrypoints from each other. Also returns the path of every `.rs` file
-/// that failed to parse, so a 0-entrypoint result can be told apart from a
-/// parse failure that hid them.
+/// The `.rs` files that make up the deployable crate(s) under `root`,
+/// found by walking the **module tree** from each crate root rather than
+/// every file in the folder. A `#[cfg(test)] mod` (or `feature =
+/// "testutils"`) is not followed, an in-crate `tests/` dir is not a module
+/// and so is never reached, and a file wired into no `mod` (an orphan or a
+/// commented-out WIP) is skipped -- so it can neither add a false positive
+/// nor, if it fails to parse, mark the whole run INCOMPLETE. These were the
+/// FP-TESTCFG, FP-TESTDIR and spurious-partial gaps in the field corpus
+/// (docs/soroban-field-corpus.md).
+///
+/// A crate root is `src/lib.rs`, `src/main.rs`, or a bare `lib.rs`/`main.rs`
+/// directly under `root`. If none is found (a loose directory of sources,
+/// or a workspace/repo with no root crate), falls back to walking every
+/// `.rs` file -- the pre-module-tree behavior -- so such layouts still
+/// audit.
+fn source_files(root: &Path) -> Vec<PathBuf> {
+    let roots: Vec<PathBuf> = ["src/lib.rs", "src/main.rs", "lib.rs", "main.rs"]
+        .iter()
+        .map(|c| root.join(c))
+        .filter(|p| p.is_file())
+        .collect();
+    if roots.is_empty() {
+        return WalkDir::new(root)
+            .into_iter()
+            .filter_entry(|e| !is_build_artifact_dir(e))
+            .filter_map(|e| e.ok())
+            .map(|e| e.into_path())
+            .filter(|p| p.extension().is_some_and(|e| e == "rs"))
+            .collect();
+    }
+
+    let mut out = Vec::new();
+    let mut seen: HashSet<PathBuf> = HashSet::new();
+    // (file, the directory its child `mod`s resolve against).
+    let mut stack: Vec<(PathBuf, PathBuf)> = roots
+        .into_iter()
+        .map(|r| {
+            let dir = r.parent().unwrap_or(root).to_path_buf();
+            (r, dir)
+        })
+        .collect();
+
+    while let Some((file, mod_dir)) = stack.pop() {
+        if !seen.insert(file.clone()) {
+            continue;
+        }
+        // A reachable but unparseable file is a genuine parse failure: keep
+        // it so `discover` records it. Child modules can't be read from it.
+        let Ok(content) = std::fs::read_to_string(&file) else {
+            continue;
+        };
+        let Ok(parsed) = syn::parse_file(&content) else {
+            out.push(file);
+            continue;
+        };
+        collect_child_modules(&parsed.items, &mod_dir, &mut stack);
+        out.push(file);
+    }
+    out
+}
+
+/// Pushes the file of every external `mod name;` declaration (not
+/// `#[cfg(test)]`/testutils-gated) onto `stack`, descending into inline
+/// `mod name { .. }` blocks to reach the file modules nested in them. A
+/// `#[path = "..."]` attribute overrides the conventional filename.
+fn collect_child_modules(
+    items: &[syn::Item],
+    mod_dir: &Path,
+    stack: &mut Vec<(PathBuf, PathBuf)>,
+) {
+    for item in items {
+        let syn::Item::Mod(m) = item else { continue };
+        if is_cfg_test(&m.attrs) {
+            continue;
+        }
+        let name = m.ident.to_string();
+        match &m.content {
+            // Inline module: its items are in this same file (the entry
+            // visitors already descend into it), but a file module nested
+            // inside resolves under `mod_dir/name`.
+            Some((_, inner)) => collect_child_modules(inner, &mod_dir.join(&name), stack),
+            // External `mod name;`: `mod_dir/name.rs` or `mod_dir/name/mod.rs`,
+            // unless `#[path = "..."]` names the file explicitly. Either way
+            // its own children resolve under `mod_dir/name`.
+            None => {
+                let child_dir = mod_dir.join(&name);
+                let target = path_attr(&m.attrs)
+                    .map(|p| mod_dir.join(p))
+                    .filter(|p| p.is_file())
+                    .or_else(|| {
+                        let f = mod_dir.join(format!("{name}.rs"));
+                        f.is_file().then_some(f)
+                    })
+                    .or_else(|| {
+                        let f = child_dir.join("mod.rs");
+                        f.is_file().then_some(f)
+                    });
+                if let Some(t) = target {
+                    stack.push((t, child_dir));
+                }
+            }
+        }
+    }
+}
+
+/// The string of a `#[path = "foo.rs"]` attribute, if present.
+fn path_attr(attrs: &[syn::Attribute]) -> Option<String> {
+    attrs.iter().find_map(|a| {
+        if !a.path().is_ident("path") {
+            return None;
+        }
+        match &a.meta {
+            syn::Meta::NameValue(nv) => match &nv.value {
+                syn::Expr::Lit(syn::ExprLit {
+                    lit: syn::Lit::Str(s),
+                    ..
+                }) => Some(s.value()),
+                _ => None,
+            },
+            _ => None,
+        }
+    })
+}
+
+/// Walks the module tree from each crate root under `root_path`, discovering
+/// entrypoints and building the same-crate helper index -- shared by
+/// `run_soroban_audit` and `count_entrypoints` so the two can never see a
+/// different set of entrypoints from each other. Also returns the path of
+/// every reachable `.rs` file that failed to parse, so a 0-entrypoint result
+/// can be told apart from a parse failure that hid them.
 fn discover(
     root_path: &str,
 ) -> (
@@ -334,46 +458,42 @@ fn discover(
     let mut assoc_index = HelperIndex::default();
     let mut parse_failures = Vec::new();
 
-    for entry in WalkDir::new(root)
-        .into_iter()
-        .filter_entry(|e| !is_build_artifact_dir(e))
-        .filter_map(|e| e.ok())
-    {
-        if entry.path().extension().is_some_and(|e| e == "rs") {
-            let Ok(content) = std::fs::read_to_string(entry.path()) else {
-                continue;
-            };
-            let file_path = entry.path().to_string_lossy().into_owned();
-            let Ok(file) = syn::parse_file(&content) else {
-                parse_failures.push(file_path);
-                continue;
-            };
+    for path in source_files(root) {
+        let Ok(content) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let file_path = path.to_string_lossy().into_owned();
+        let Ok(file) = syn::parse_file(&content) else {
+            parse_failures.push(file_path);
+            continue;
+        };
 
-            // A file-level `#![cfg(test)]` inner attribute makes the whole
-            // file test-only -- a different construct from an outer
-            // `#[cfg(test)]` on one item, and the cause of the single
-            // false positive at privacy-pools/contract/src/test.rs:22
-            // (leak #11). Skipped for entrypoints and the helper index
-            // alike, since none of it is deployable.
-            if is_cfg_test(&file.attrs) {
-                continue;
-            }
-
-            let mut ev = EntrypointVisitor {
-                file_path: file_path.clone(),
-                in_contractimpl: false,
-                in_trait_impl: false,
-                entrypoints: Vec::new(),
-                assoc_index: &mut assoc_index,
-            };
-            ev.visit_file(&file);
-            entrypoints.extend(ev.entrypoints);
-
-            let mut fv = FreeFnVisitor {
-                index: &mut helper_index,
-            };
-            fv.visit_file(&file);
+        // A file-level `#![cfg(test)]` inner attribute makes the whole
+        // file test-only -- a different construct from an outer
+        // `#[cfg(test)]` on one item, and the cause of the single
+        // false positive at privacy-pools/contract/src/test.rs:22
+        // (leak #11). Skipped for entrypoints and the helper index
+        // alike, since none of it is deployable. (The module walk below
+        // already drops a file reached only through a `#[cfg(test)] mod`;
+        // this still covers a file-level attribute on a reachable file.)
+        if is_cfg_test(&file.attrs) {
+            continue;
         }
+
+        let mut ev = EntrypointVisitor {
+            file_path: file_path.clone(),
+            in_contractimpl: false,
+            in_trait_impl: false,
+            entrypoints: Vec::new(),
+            assoc_index: &mut assoc_index,
+        };
+        ev.visit_file(&file);
+        entrypoints.extend(ev.entrypoints);
+
+        let mut fv = FreeFnVisitor {
+            index: &mut helper_index,
+        };
+        fv.visit_file(&file);
     }
     (entrypoints, helper_index, assoc_index, parse_failures)
 }

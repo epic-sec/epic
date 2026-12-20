@@ -44,7 +44,13 @@ while read -r name repo commit; do
 
     while IFS= read -r ct; do
         d=$(dirname "$ct")
-        grep -rqs contractimpl "$d/src" && echo "${d#"$dest"/}"
+        rel="${d#"$dest"/}"
+        # Mock and test-support crates build only for a repo's own tests and
+        # are never deployed; every field FP-MOCKCRATE lived under one of
+        # these dirs (docs/soroban-field-corpus.md). A `tests/` segment also
+        # covers test-harness and fuzz crates nested under it.
+        case "/$rel/" in */tests/*|*/mock/*|*/mocks/*|*/test-support/*) continue ;; esac
+        grep -rqs contractimpl "$d/src" && echo "$rel"
     done < <(grep -rl soroban-sdk --include=Cargo.toml "$dest" | grep -v /target/ | sort) \
         > "$OUT/$name.crates.txt"
 

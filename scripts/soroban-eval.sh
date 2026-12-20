@@ -83,6 +83,11 @@ for i in "${!names[@]}"; do
         : > "$RESULTS_DIR/raw/$n.crates.txt"
         while IFS= read -r ct; do
             d=$(dirname "$ct")
+            # Same deployable-crate rule as scripts/soroban-field.sh: skip
+            # mock and test-support crates, which build only for a repo's own
+            # tests. (soroban-examples has none, so this is a no-op here; kept
+            # identical so the two harnesses select crates the same way.)
+            case "/${d#"$dest"/}/" in */tests/*|*/mock/*|*/mocks/*|*/test-support/*) continue ;; esac
             grep -rqs "contractimpl" "$d/src" 2>/dev/null && echo "$d" >> "$RESULTS_DIR/raw/$n.crates.txt"
         done < <(grep -rl "soroban-sdk" --include=Cargo.toml "$dest" | sort)
 
