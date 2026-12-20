@@ -680,3 +680,12 @@ fn test_001_deep_guard() {
     assert_eq!(open.len(), 1, "{f:#?}");
     assert_eq!(open[0].confidence, FactConfidence::Asserted);
 }
+
+#[test]
+fn test_002_nft_holder_slot_is_not_admin() {
+    // FP-002-HOLDER: a token transfer or mint stores a recipient who never
+    // signs, by design. Only the admin-handoff shape still fires.
+    let f = findings_002("soroban-002-nft-holder");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert!(f[0].message.contains("in `transfer_ownership`"), "{f:#?}");
+}

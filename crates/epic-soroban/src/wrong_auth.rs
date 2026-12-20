@@ -144,6 +144,19 @@ fn bypass(
     Some((to_sink, to_exit))
 }
 
+/// A token transfer or mint: the recipient never signs, under SEP-41 and
+/// every Soroban NFT standard, so storing them unauthorized is the design,
+/// not a role handoff. `Owner` in such a contract is the holder slot
+/// (FP-002-HOLDER, docs/soroban-field-corpus.md). Exact names, so an
+/// admin handoff like `transfer_ownership` is still checked.
+///
+/// ponytail: matched on the entrypoint name; a token interface under other
+/// names is still checked. Detect a token contract (`balance`/`owner_of`
+/// entrypoints) if that turns up.
+fn moves_a_token(name: &str) -> bool {
+    matches!(name, "transfer" | "transfer_from" | "mint") || name.starts_with("mint_")
+}
+
 /// Which kind of slot a storage key names.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum KeyRole {
@@ -369,7 +382,11 @@ pub(crate) fn analyze_entrypoint(
     // shows, so EPIC cannot reason about which address they authorize
     // (FP-MACRO); don't guess a wrong-address finding against an invisible
     // check.
-    if ep.is_constructor || ep.macro_guarded || ep.address_params.is_empty() {
+    if ep.is_constructor
+        || ep.macro_guarded
+        || ep.address_params.is_empty()
+        || moves_a_token(&ep.name)
+    {
         return Vec::new();
     }
     let free_names = free.names();
