@@ -47,29 +47,59 @@ pub(crate) struct ProofContext {
     /// statement mentions: a transfer to an attacker-chosen address whose
     /// `amount` happens to come from the leaf would pass that weaker test.
     pub sink_bindings: HashMap<usize, HashSet<String>>,
-    /// A top-level `let` shadows a name already in play. Bindings are
-    /// tracked by name, so the attested value and its shadow cannot be told
-    /// apart: the binding question is unanswerable, and a sink a proof
-    /// gates is INCONCLUSIVE rather than either guarded or reported. (An
-    /// empty `attested` -- a crypto call whose inputs could not be followed
-    /// -- is treated the same way by the caller.)
-    pub unfollowable: bool,
+    /// Names a top-level `let` shadows (a parameter, or an earlier `let`).
+    /// Bindings are tracked by name, so the attested value and its shadow
+    /// cannot be told apart: a binding that only goes through one of these
+    /// is unanswerable, and the sink is INCONCLUSIVE rather than either
+    /// guarded or reported.
+    pub shadowed: HashSet<String>,
+    /// `attested` was expanded through a shadowed name's `let`, so it may
+    /// hold names that never fed the leaf.
+    attested_poisoned: bool,
+    /// Per sink line: its binding was expanded through a shadowed `let`.
+    sink_poisoned: HashSet<usize>,
+    /// The body calls a Merkle-proof verifier (`verifier_call`).
+    pub has_verifier: bool,
+}
+
+/// Whether a proof gate authorizes one sink.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Binding {
+    /// The sink names a value that fed the attested leaf.
+    Bound,
+    /// It names nothing the proof attests.
+    Unbound,
+    /// Can't tell: nothing attested could be followed, or the only link
+    /// goes through a shadowed name.
+    Unknown,
 }
 
 impl ProofContext {
     /// Is this sink's recipient bound to the attested leaf? A sink whose
     /// binding argument was never recorded counts as unbound, so an
     /// unrecognized sink shape keeps its finding rather than losing it.
-    pub(crate) fn binds(&self, sink_line: usize) -> bool {
-        self.sink_bindings
-            .get(&sink_line)
-            .is_some_and(|refs| !refs.is_disjoint(&self.attested))
+    pub(crate) fn binding(&self, sink_line: usize) -> Binding {
+        if self.attested.is_empty() {
+            return Binding::Unknown;
+        }
+        let Some(refs) = self.sink_bindings.get(&sink_line) else {
+            return Binding::Unbound;
+        };
+        let common: HashSet<&String> = refs.intersection(&self.attested).collect();
+        let poisoned = self.attested_poisoned || self.sink_poisoned.contains(&sink_line);
+        if !poisoned && common.iter().any(|n| !self.shadowed.contains(*n)) {
+            Binding::Bound
+        } else if poisoned || !common.is_empty() {
+            Binding::Unknown
+        } else {
+            Binding::Unbound
+        }
     }
 
-    /// Did we find any proof-shaped code at all? With no crypto local no
-    /// condition can be a proof gate.
+    /// Did we find any proof-shaped code at all? With no crypto local and
+    /// no verifier call, no condition can be a proof gate.
     pub(crate) fn is_empty(&self) -> bool {
-        self.crypto_locals.is_empty()
+        self.crypto_locals.is_empty() && !self.has_verifier
     }
 }
 
@@ -205,7 +235,7 @@ pub(crate) fn analyze(stmts: &[syn::Stmt]) -> ProofContext {
         if let syn::Stmt::Local(local) = stmt {
             if let (Some(name), Some(init)) = (pat_ident_name(&local.pat), &local.init) {
                 if in_play.contains(&name) || used.names.contains(&name) {
-                    ctx.unfollowable = true;
+                    ctx.shadowed.insert(name.clone());
                 }
                 in_play.insert(name.clone());
                 let_inits.insert(name, &init.expr);
@@ -253,7 +283,18 @@ pub(crate) fn analyze(stmts: &[syn::Stmt]) -> ProofContext {
         .filter(|c| cond_is_proof(c, &ctx.crypto_locals, &ctx.storage_read_locals))
         .flat_map(|c| idents_of(c))
         .filter(|n| ctx.crypto_locals.contains(n));
-    ctx.attested = expand_through_lets(seeds, &let_inits);
+    // A Merkle verifier's arguments are its leaf, root and path: what it
+    // attests to (`verify_and_set_claimed(e, leaf, proof)`,
+    // `if !merkle_verify(env, &root, &leaf, ..)`).
+    let mut verifiers = VerifierCollector::default();
+    for stmt in stmts {
+        verifiers.visit_stmt(stmt);
+    }
+    ctx.has_verifier = !verifiers.args.is_empty();
+    let seeds: Vec<String> = seeds.chain(verifiers.args).collect();
+    let (attested, poisoned) = expand_through_lets(seeds, &let_inits, &ctx.shadowed);
+    ctx.attested = attested;
+    ctx.attested_poisoned = poisoned;
     for n in &ctx.crypto_locals {
         ctx.attested.remove(n);
     }
@@ -264,10 +305,11 @@ pub(crate) fn analyze(stmts: &[syn::Stmt]) -> ProofContext {
         sinks.visit_stmt(stmt);
     }
     for (line, names) in sinks.bindings {
-        ctx.sink_bindings
-            .entry(line)
-            .or_default()
-            .extend(expand_through_lets(names, &let_inits));
+        let (names, poisoned) = expand_through_lets(names, &let_inits, &ctx.shadowed);
+        if poisoned {
+            ctx.sink_poisoned.insert(line);
+        }
+        ctx.sink_bindings.entry(line).or_default().extend(names);
     }
 
     // Ambient handles carry no data: drop them from both sides so a
@@ -287,22 +329,90 @@ pub(crate) fn analyze(stmts: &[syn::Stmt]) -> ProofContext {
 }
 
 /// `seeds` plus every identifier that transitively fed them through a
-/// top-level `let`.
+/// top-level `let`, and whether that went through a shadowed name's `let`
+/// that contributed anything: `let_inits` keeps only the last binding of a
+/// name, so what such a step adds may belong to the other binding.
 fn expand_through_lets(
     seeds: impl IntoIterator<Item = String>,
     let_inits: &HashMap<String, &syn::Expr>,
-) -> HashSet<String> {
+    shadowed: &HashSet<String>,
+) -> (HashSet<String>, bool) {
     let mut seen = HashSet::new();
+    let mut poisoned = false;
     let mut work: Vec<String> = seeds.into_iter().collect();
     while let Some(n) = work.pop() {
         if !seen.insert(n.clone()) {
             continue;
         }
         if let Some(init) = let_inits.get(&n) {
-            work.extend(idents_of(init));
+            let fed = idents_of(init);
+            poisoned |= shadowed.contains(&n) && !fed.is_empty();
+            work.extend(fed);
         }
     }
-    seen
+    (seen, poisoned)
+}
+
+/// OZ's Merkle distributor check, which traps on an invalid proof: getting
+/// past the call proves the leaf is in the committed tree.
+pub(crate) const TRAPPING_VERIFIER: &str = "verify_and_set_claimed";
+
+/// Is this a call to a Merkle-proof verifier? `merkle_verify(..)`,
+/// `verify_merkle_proof(..)`, `MerkleTree::verify(..)`, and OZ's
+/// `Distributor::verify_and_set_claimed(..)`.
+///
+/// ponytail: a name match. A verifier under another name is missed (its
+/// write keeps its finding); a non-verifier named like one still has to
+/// gate *and* bind the write, so it cannot launder an unrelated one.
+pub(crate) fn is_verifier_path(path: &syn::Path) -> bool {
+    let Some(name) = path.segments.last().map(|s| s.ident.to_string()) else {
+        return false;
+    };
+    let full = path
+        .segments
+        .iter()
+        .map(|s| s.ident.to_string().to_lowercase())
+        .collect::<Vec<_>>()
+        .join("::");
+    name == TRAPPING_VERIFIER
+        || (name.contains("verify") && (full.contains("merkle") || full.contains("proof")))
+}
+
+fn verifier_call(expr: &syn::Expr) -> Option<&syn::ExprCall> {
+    match expr {
+        syn::Expr::Call(c) => match &*c.func {
+            syn::Expr::Path(p) if is_verifier_path(&p.path) => Some(c),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Does this expression contain a verifier call?
+fn contains_verifier_call(expr: &syn::Expr) -> bool {
+    let mut v = VerifierCollector::default();
+    v.visit_expr(expr);
+    v.found
+}
+
+/// Every verifier call in a body, at any depth, and the identifiers of
+/// its arguments.
+#[derive(Default)]
+struct VerifierCollector {
+    args: Vec<String>,
+    found: bool,
+}
+
+impl<'ast> Visit<'ast> for VerifierCollector {
+    fn visit_expr_call(&mut self, i: &'ast syn::ExprCall) {
+        if verifier_call(&syn::Expr::Call(i.clone())).is_some() {
+            self.found = true;
+            for a in &i.args {
+                self.args.extend(idents_of(a));
+            }
+        }
+        syn::visit::visit_expr_call(self, i);
+    }
 }
 
 /// Every `if` condition in the body, at any depth.
@@ -334,7 +444,15 @@ impl<'ast> Visit<'ast> for SinkBindingCollector {
     fn visit_expr_method_call(&mut self, i: &'ast syn::ExprMethodCall) {
         let binding_arg = if i.method == "transfer" {
             i.args.iter().nth(1)
-        } else if i.method == "set" || i.method == "remove" {
+        } else if i.method == "set" {
+            // A key with no caller data is a fixed slot (`DataKey::Total`):
+            // which slot is not up to the caller, so what is written there
+            // is what has to be bound.
+            i.args
+                .first()
+                .filter(|k| !idents_of(k).is_empty())
+                .or_else(|| i.args.iter().nth(1))
+        } else if i.method == "remove" {
             i.args.first()
         } else {
             None
@@ -359,7 +477,8 @@ pub(crate) fn cond_is_proof(
     storage_read_locals: &HashSet<String>,
 ) -> bool {
     let names = idents_of(cond);
-    !names.is_disjoint(crypto_locals) && !names.is_disjoint(storage_read_locals)
+    (!names.is_disjoint(crypto_locals) && !names.is_disjoint(storage_read_locals))
+        || contains_verifier_call(cond)
 }
 
 /// Does a true `cond` mean the proof *matched* (`Some(true)`: `a == b`,
@@ -379,6 +498,8 @@ pub(crate) fn cond_means_match(cond: &syn::Expr) -> Option<bool> {
             _ => None,
         },
         syn::Expr::MethodCall(m) if m.method == "eq" => Some(true),
+        // `verify(..)` returning true means the proof matched.
+        syn::Expr::Call(_) if verifier_call(cond).is_some() => Some(true),
         syn::Expr::MethodCall(m) if m.method == "ne" => Some(false),
         _ => None,
     }

@@ -689,3 +689,23 @@ fn test_002_nft_holder_slot_is_not_admin() {
     assert_eq!(f.len(), 1, "{f:#?}");
     assert!(f[0].message.contains("in `transfer_ownership`"), "{f:#?}");
 }
+
+#[test]
+fn test_001_merkle_verify_guards_bound_writes() {
+    // FP-PROOF: a Merkle verifier authorizes exactly the writes bound to
+    // the verified leaf, at entrypoint level and inside a helper.
+    let f = findings("soroban-001-merkle-verify");
+    let by_fn = |name: &str| -> Vec<_> {
+        f.iter()
+            .filter(|d| d.message.contains(&format!("in `{name}`")))
+            .collect()
+    };
+    assert!(by_fn("claim").is_empty(), "{f:#?}");
+    assert!(by_fn("vote").is_empty(), "{f:#?}");
+    assert!(by_fn("import").is_empty(), "{f:#?}");
+    for unbound in ["claim_to", "import_other"] {
+        let d = by_fn(unbound);
+        assert_eq!(d.len(), 1, "{unbound}: {f:#?}");
+        assert_eq!(d[0].confidence, FactConfidence::Asserted, "{unbound}");
+    }
+}

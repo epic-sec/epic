@@ -9,6 +9,7 @@
 
 use super::cfg_builder::{CallPath, HelperCallSite, SorobanCfgBuilder};
 use super::{Helper, HelperIndex, SorobanEntrypoint};
+use crate::proof::Binding;
 use epic_core::ast::{ExpressionKind, ExpressionNode, StatementKind, StatementNode};
 use epic_core::cfg::{ControlFlowGraph, FactConfidence, SymbolId};
 use epic_core::dominance::DominanceChecker;
@@ -142,6 +143,12 @@ pub(crate) fn analyze_entrypoint(
                         uncertain_reasons.insert(*node, format!("`{name}`: {reason}"));
                     }
                 }
+                if let Some(reason) = report.exposed_uncertain {
+                    uncertain.insert(*node);
+                    uncertain_reasons
+                        .entry(*node)
+                        .or_insert_with(|| format!("`{name}`: {reason}"));
+                }
                 // The whole handler can be delegated to a one-hop helper,
                 // not just the auth check -- confirmed against two real
                 // scout-soroban fixtures (set-contract-storage-4,
@@ -165,6 +172,7 @@ pub(crate) fn analyze_entrypoint(
     }
 
     let normal_exits = normal_exits(&builder);
+    let gates = proof_gates(&builder);
 
     let mut diagnostics = Vec::new();
     for sink in &sinks {
@@ -180,21 +188,18 @@ pub(crate) fn analyze_entrypoint(
         let mut confirmed = confirmed_auth.clone();
         let mut sink_uncertain = uncertain.clone();
         let mut sink_reasons = uncertain_reasons.clone();
-        if !builder.proof_gate_sites.is_empty() {
-            if proof_ctx.unfollowable || proof_ctx.attested.is_empty() {
+        if !gates.is_empty() {
+            match proof_ctx.binding(sink.line) {
                 // The gate exists but what it attests to could not be
                 // followed. Never a guess in either direction.
-                for &gate in &builder.proof_gate_sites {
-                    sink_uncertain.insert(gate);
-                    sink_reasons.insert(
-                        gate,
-                        "a cryptographic proof check gates this write, but the value it attests to could not be followed to the write's own arguments -- cannot confirm the write is bound to the proof".to_string(),
-                    );
+                Binding::Unknown => {
+                    for &gate in &gates {
+                        sink_uncertain.insert(gate);
+                        sink_reasons.insert(gate, UNFOLLOWABLE_PROOF.to_string());
+                    }
                 }
-            } else if proof_ctx.binds(sink.line) {
-                for &gate in &builder.proof_gate_sites {
-                    confirmed.insert(gate);
-                }
+                Binding::Bound => confirmed.extend(gates.iter().copied()),
+                Binding::Unbound => {}
             }
         }
 
@@ -483,6 +488,27 @@ struct HelperReport {
     /// the helper's own guards -- exposed at whatever call site invokes it,
     /// same as if written there directly.
     exposed_sinks: Vec<SinkKind>,
+    /// Some exposed sink is gated by a proof check whose binding to it
+    /// could not be followed: the call site is INCONCLUSIVE.
+    exposed_uncertain: Option<String>,
+}
+
+const UNFOLLOWABLE_PROOF: &str = "a cryptographic proof check gates this write, but the value it attests to could not be followed to the write's own arguments -- cannot confirm the write is bound to the proof";
+
+/// Nodes past which a proof is known valid: an `if` on a proof check whose
+/// mismatch branch aborts, and a verifier call that traps on a bad proof.
+fn proof_gates(builder: &SorobanCfgBuilder) -> Vec<usize> {
+    let trapping = builder
+        .calls
+        .iter()
+        .filter(|c| !c.conditional && c.name == crate::proof::TRAPPING_VERIFIER)
+        .map(|c| c.node);
+    builder
+        .proof_gate_sites
+        .iter()
+        .copied()
+        .chain(trapping)
+        .collect()
 }
 
 fn analyze_helper(
@@ -495,7 +521,14 @@ fn analyze_helper(
     // `helper_call_sites` detect a further same-crate call -- fixture (i):
     // with an empty set, a helper whose only auth lives deeper always read
     // as confidently NotAGuard instead of Uncertain.
+    let proof_ctx = crate::proof::analyze(stmts);
     let mut builder = SorobanCfgBuilder::new(free.names());
+    if !proof_ctx.is_empty() {
+        builder.set_proof_locals(
+            proof_ctx.crypto_locals.clone(),
+            proof_ctx.storage_read_locals.clone(),
+        );
+    }
     finish(&mut builder, stmts);
     let graph = &builder.graph;
     let (auth_calls, sinks) = scan_nodes(graph);
@@ -508,6 +541,7 @@ fn analyze_helper(
         return HelperReport {
             result: HelperAuthResult::NotAGuard,
             exposed_sinks: Vec::new(),
+            exposed_uncertain: None,
         };
     }
 
@@ -552,15 +586,31 @@ fn analyze_helper(
         HelperAuthResult::NotAGuard
     };
 
-    let exposed_sinks = sinks
-        .iter()
-        .filter(|s| !guards.iter().any(|&a| dom.dominates_node(a, s.node)))
-        .map(|s| s.kind)
-        .collect();
+    // A proof gate (FP-PROOF) covers a sink it dominates and is bound to,
+    // the same gate-and-bind test the entrypoint applies.
+    let gates = proof_gates(&builder);
+    let mut exposed_sinks = Vec::new();
+    let mut exposed_uncertain = None;
+    for s in &sinks {
+        if guards.iter().any(|&a| dom.dominates_node(a, s.node)) {
+            continue;
+        }
+        if gates.iter().any(|&g| dom.dominates_node(g, s.node)) {
+            match proof_ctx.binding(s.line) {
+                Binding::Bound => continue,
+                Binding::Unknown => {
+                    exposed_uncertain.get_or_insert_with(|| UNFOLLOWABLE_PROOF.to_string());
+                }
+                Binding::Unbound => {}
+            }
+        }
+        exposed_sinks.push(s.kind);
+    }
 
     HelperReport {
         result,
         exposed_sinks,
+        exposed_uncertain,
     }
 }
 
