@@ -235,12 +235,13 @@ pub fn print_doc_card(card: &DocCard) {
 /// human's eyes even when it is not a finding.
 pub fn print_deploy_time_section(diagnostics: &[RuleDiagnostic]) {
     println!();
-    println!("{}", "▌ Deploy-time (informational)".bold().blue());
+    println!("{}", "▌ Informational (not counted)".bold().blue());
     println!(
-        "  {} constructor write(s). Runs once at deployment, not callable",
+        "  {} write(s) not callable in a default deployed build: a constructor",
         diagnostics.len()
     );
-    println!("  afterward. Not counted as a vulnerability.");
+    println!("  (runs once at deployment), or an entrypoint behind a non-default");
+    println!("  feature. Not counted as a vulnerability.");
     for diag in diagnostics {
         println!();
         println!("    {} {}", "INFO".blue().bold(), diag.rule_id.dimmed());

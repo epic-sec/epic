@@ -1,0 +1,12 @@
+[package]
+name = "feature-gated"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+soroban-sdk = "22"
+
+[features]
+default = ["oracle"]
+oracle = []
+testing = []

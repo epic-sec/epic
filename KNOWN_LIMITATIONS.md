@@ -9,13 +9,19 @@ EPIC uses high-precision static analysis and abstract interpretation to detect s
 ### Soroban (`EPIC-SOROBAN-001` / `-002`)
 
 Listed in full under [EPIC-SOROBAN-001 § Known limitations](docs/rules/EPIC-SOROBAN-001.md#known-limitations):
-`Self::f` helpers are not followed by 001; a `#[cfg(test)] pub fn` inside
-`#[contractimpl]` still counts as an entrypoint; typed storage aliases
-(`let s: Persistent = ..`) are missed; `cfg(any(test, feature = "testutils"))`
-is treated as test-only because `testutils` cannot build for wasm. 002
-matches the admin slot by key-name tokens (`admin`, `owner`, `gov`, `governor`,
-`governance`, `authority`, not scoped by a sub-role), so a role named
-otherwise (`Manager`, `Administrator`) is missed.
+guards are followed two calls deep and only within the crate (an
+out-of-crate call named like an auth check makes the write INCONCLUSIVE);
+authorization enforced by *another* contract the entrypoint calls is not
+modelled, so such a write is still reported; a `#[cfg(test)] pub fn`
+inside `#[contractimpl]` still counts as an entrypoint; typed storage
+aliases (`let s: Persistent = ..`) are missed; `cfg(any(test, feature =
+"testutils"))` is treated as test-only, and an entrypoint behind a
+non-default feature is reported as INFO; Merkle verifiers are recognised
+by name. 002 matches the admin slot by key-name tokens (`admin`, `owner`,
+`gov`, `governor`, `governance`, `authority`, not scoped by a sub-role),
+so a role named otherwise (`Manager`, `Administrator`) is missed, and it
+skips token-movement entrypoints (`transfer`, `transfer_from`, `mint`,
+`mint_*`), where the recipient never signs by design.
 
 ### EPIC-SEC-002: Mutable Write Detection Scope
 

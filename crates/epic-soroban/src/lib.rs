@@ -58,6 +58,10 @@ pub struct SorobanEntrypoint {
     /// `stellar_macros`. The expansion guards the whole body, so a sink in
     /// it is not a bypass (FP-MACRO, docs/soroban-field-corpus.md).
     pub macro_guarded: bool,
+    /// The `cfg(..)` predicate, as written, that leaves this entrypoint out
+    /// of a default build: it needs a cargo feature the crate does not turn
+    /// on by default (FP-FEATURE). Its sinks are reported as INFO.
+    pub off_by_default: Option<String>,
 }
 
 /// Attribute macros whose expansion authenticates the caller (an owner or a
@@ -143,6 +147,11 @@ struct EntrypointVisitor<'a> {
     /// The `impl` block's self type (`Admin` in `impl Admin`), so its fns
     /// can also be indexed as `Admin::f` for exact `Type::f(..)` resolution.
     impl_ty: Option<String>,
+    /// The crate's default features, from its Cargo.toml. `None` when that
+    /// can't be read: then no entrypoint is treated as off by default.
+    defaults: Option<HashSet<String>>,
+    /// An enclosing `impl`/`mod` `cfg` that is off in a default build.
+    off_by_default: Option<String>,
 }
 
 impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
@@ -154,6 +163,10 @@ impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
         let is_contractimpl = i.attrs.iter().any(|a| a.path().is_ident("contractimpl"));
         let (outer, outer_trait) = (self.in_contractimpl, self.in_trait_impl);
         let outer_ty = self.impl_ty.take();
+        let outer_gate = self.off_by_default.clone();
+        if let Some(g) = self.off_default_cfg(&i.attrs) {
+            self.off_by_default = Some(g);
+        }
         if let syn::Type::Path(t) = &*i.self_ty {
             self.impl_ty = t.path.segments.last().map(|s| s.ident.to_string());
         }
@@ -165,13 +178,19 @@ impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
         self.in_contractimpl = outer;
         self.in_trait_impl = outer_trait;
         self.impl_ty = outer_ty;
+        self.off_by_default = outer_gate;
     }
 
     fn visit_item_mod(&mut self, i: &'ast syn::ItemMod) {
         if is_cfg_test(&i.attrs) {
             return;
         }
+        let outer_gate = self.off_by_default.clone();
+        if let Some(g) = self.off_default_cfg(&i.attrs) {
+            self.off_by_default = Some(g);
+        }
         syn::visit::visit_item_mod(self, i);
+        self.off_by_default = outer_gate;
     }
 
     fn visit_impl_item_fn(&mut self, i: &'ast syn::ImplItemFn) {
@@ -202,6 +221,9 @@ impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
             self.entrypoints.push(SorobanEntrypoint {
                 is_constructor: name == "__constructor",
                 macro_guarded: has_auth_macro(&i.attrs),
+                off_by_default: self
+                    .off_default_cfg(&i.attrs)
+                    .or_else(|| self.off_by_default.clone()),
                 name,
                 file_path: self.file_path.clone(),
                 stmts: i.block.stmts.clone(),
@@ -210,6 +232,105 @@ impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
         }
         syn::visit::visit_impl_item_fn(self, i);
     }
+}
+
+impl EntrypointVisitor<'_> {
+    /// The first `cfg(..)` on these attributes that is off in a default,
+    /// non-test build, as written.
+    fn off_default_cfg(&self, attrs: &[syn::Attribute]) -> Option<String> {
+        let defaults = self.defaults.as_ref()?;
+        attrs.iter().find_map(|a| match &a.meta {
+            syn::Meta::List(l)
+                if a.path().is_ident("cfg")
+                    && cfg_in_default_build(l.tokens.clone(), defaults) == Some(false) =>
+            {
+                Some(format!("cfg({})", l.tokens))
+            }
+            _ => None,
+        })
+    }
+}
+
+/// Is this `cfg(..)` predicate on in a default, non-test build of a crate
+/// whose default features are `defaults`? `None` when it depends on
+/// something else (a target, a custom cfg): then it is assumed on.
+fn cfg_in_default_build(
+    tokens: proc_macro2::TokenStream,
+    defaults: &HashSet<String>,
+) -> Option<bool> {
+    use proc_macro2::TokenTree as T;
+    let tts: Vec<T> = tokens.into_iter().collect();
+    match tts.as_slice() {
+        [T::Ident(id)] if id == "test" => Some(false),
+        [T::Ident(id), T::Punct(eq), T::Literal(lit)] if id == "feature" && eq.as_char() == '=' => {
+            Some(defaults.contains(lit.to_string().trim_matches('"')))
+        }
+        [T::Ident(id), T::Group(g)] if id == "not" => {
+            cfg_in_default_build(g.stream(), defaults).map(|b| !b)
+        }
+        [T::Ident(id), T::Group(g)] if id == "any" || id == "all" => {
+            let arms: Vec<Option<bool>> = cfg_arms(g.stream())
+                .into_iter()
+                .filter(|a| !a.is_empty())
+                .map(|a| cfg_in_default_build(a, defaults))
+                .collect();
+            let decisive = id == "any";
+            if arms.contains(&Some(decisive)) {
+                Some(decisive)
+            } else if arms.iter().all(|a| *a == Some(!decisive)) {
+                Some(!decisive)
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+/// The default features of the crate `file` belongs to (its nearest
+/// Cargo.toml). `None` if there is no readable Cargo.toml.
+///
+/// ponytail: reads `[features] default = [..]` by hand, enough for the
+/// usual one-line or multi-line array; a workspace-inherited or dotted
+/// `features.default` key reads as no defaults. Use a TOML parser if one
+/// joins the dependency tree.
+fn default_features(file: &Path) -> Option<HashSet<String>> {
+    let manifest = file
+        .ancestors()
+        .skip(1)
+        .map(|d| d.join("Cargo.toml"))
+        .find(|m| m.is_file())?;
+    let text = std::fs::read_to_string(manifest).ok()?;
+    let mut in_features = false;
+    let mut value: Option<String> = None;
+    for line in text.lines() {
+        let line = line.split('#').next().unwrap_or("").trim();
+        if let Some(v) = value.as_mut() {
+            if v.contains(']') {
+                break;
+            }
+            v.push_str(line);
+            continue;
+        }
+        if line.starts_with('[') {
+            in_features = line == "[features]";
+            continue;
+        }
+        if let (true, Some((k, v))) = (in_features, line.split_once('=')) {
+            if k.trim() == "default" {
+                value = Some(v.to_string());
+            }
+        }
+    }
+    let value = value.unwrap_or_default();
+    let list = value.split(']').next().unwrap_or("");
+    Some(
+        list.split('"')
+            .skip(1)
+            .step_by(2)
+            .map(str::to_string)
+            .collect(),
+    )
 }
 
 struct FreeFnVisitor<'a> {
@@ -540,6 +661,8 @@ fn discover(
             in_contractimpl: false,
             in_trait_impl: false,
             impl_ty: None,
+            defaults: default_features(&path),
+            off_by_default: None,
             entrypoints: Vec::new(),
             assoc_index: &mut assoc_index,
         };

@@ -383,6 +383,7 @@ pub(crate) fn analyze_entrypoint(
     // (FP-MACRO); don't guess a wrong-address finding against an invisible
     // check.
     if ep.is_constructor
+        || ep.off_by_default.is_some()
         || ep.macro_guarded
         || ep.address_params.is_empty()
         || moves_a_token(&ep.name)

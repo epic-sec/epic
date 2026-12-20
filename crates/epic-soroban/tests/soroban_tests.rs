@@ -709,3 +709,20 @@ fn test_001_merkle_verify_guards_bound_writes() {
         assert_eq!(d[0].confidence, FactConfidence::Asserted, "{unbound}");
     }
 }
+
+#[test]
+fn test_001_non_default_feature_entrypoint_is_info() {
+    // FP-FEATURE: an entrypoint compiled only with a non-default feature is
+    // not in a default deployed build: INFO, like a constructor write.
+    use epic_core::findings::RuleSeverity;
+    let f = findings("soroban-001-feature-gated");
+    let sev = |name: &str| -> Vec<RuleSeverity> {
+        f.iter()
+            .filter(|d| d.message.contains(&format!("in `{name}`")))
+            .map(|d| d.severity)
+            .collect()
+    };
+    assert_eq!(sev("seed"), vec![RuleSeverity::Info], "{f:#?}");
+    assert_eq!(sev("set_oracle"), vec![RuleSeverity::Critical], "{f:#?}");
+    assert_eq!(sev("open"), vec![RuleSeverity::Critical], "{f:#?}");
+}

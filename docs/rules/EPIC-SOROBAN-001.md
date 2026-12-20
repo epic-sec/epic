@@ -51,11 +51,22 @@ not be followed is INCONCLUSIVE, never a guess.
 ## Known limitations
 These apply to the Soroban frontend as a whole (both rules unless noted).
 
-- **`Self::f` helpers are not followed by 001.** 001 resolves only free
-  helpers (`f(..)`, `module::f(..)`). An auth check inside an associated
-  fn reached as `Self::check(..)` is not credited, so the write is still
-  reported. 002 does follow `Self::f`; extending 001 changes its eval
-  numbers and is deferred.
+- **Guards are followed two calls deep, and only within the crate.**
+  An entrypoint's helper (free fn, `Self::f`, or `Type::f` resolved
+  exactly as `Type::f`) is analysed, and so are the calls it makes, for
+  their guard status. Anything deeper is INCONCLUSIVE. A call to a
+  function outside the crate is not seen; if it is named like an auth
+  check (contains `auth`, e.g. `Admin::require_exist_auth`), the write is
+  INCONCLUSIVE instead of Asserted. Otherwise it is assumed not to guard.
+- **Authorization enforced by another contract is not modelled.** When an
+  entrypoint passes `caller` to a cross-contract call and the *callee*
+  runs `caller.require_auth()` (streampay's `accept_governor`, via the
+  core contract's `admin_apply`), the write after the call is reported.
+  Soroban reverts the whole invocation if that inner check fails, so the
+  write is guarded, but EPIC cannot see the other contract. Treating every
+  cross-contract call that receives an address as a possible guard would
+  silence real findings (`token.transfer(&from, ..)` has the same shape),
+  so this stays a known false positive.
 - **A `#[cfg(test)] pub fn` inside a `#[contractimpl]` block still counts
   as an entrypoint.** Test-only `impl` blocks, `mod`s and files are
   skipped, but a test-only fn in a production block is not.
@@ -66,8 +77,17 @@ These apply to the Soroban frontend as a whole (both rules unless noted).
   sweep re-diff.
 - **`cfg(any(test, feature = "testutils"))` counts as test-only.**
   soroban-sdk's `testutils` feature does not build for `wasm32`, so code
-  behind it can never be part of a deployed contract. Any other feature,
-  as in `cfg(any(test, feature = "admin-tools"))`, is analysed: it is
-  compiled into any build that enables it.
+  behind it can never be part of a deployed contract. An entrypoint behind
+  any other feature that the crate's `Cargo.toml` does not list in
+  `[features] default` (as in `cfg(any(test, feature = "testing"))`) is
+  still analysed, but its writes are reported as INFO, not Critical: it is
+  absent from a default build, and Critical only in a build that turns
+  the feature on. The `default = [..]` list is read by hand; a
+  workspace-inherited or dotted key reads as no defaults.
+- **Merkle verifiers are recognised by name.** A call whose name contains
+  `verify` and whose path mentions `merkle` or `proof`, or OZ's
+  `verify_and_set_claimed`, is a proof gate. It authorizes only the writes
+  bound to the values it verifies, so a misnamed function cannot clear an
+  unrelated write; a verifier under another name is missed.
 - Loop bodies and closures are opaque to the CFG. Auth inside them is
   never credited (002 reports INCONCLUSIVE instead).
