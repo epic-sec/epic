@@ -7,8 +7,8 @@
 //! reuse `CFGBuilder` (see `cfg_builder.rs` for why) or touch any existing
 //! rule.
 
-use super::cfg_builder::SorobanCfgBuilder;
-use super::{HelperIndex, SorobanEntrypoint};
+use super::cfg_builder::{CallPath, HelperCallSite, SorobanCfgBuilder};
+use super::{Helper, HelperIndex, SorobanEntrypoint};
 use epic_core::ast::{ExpressionKind, ExpressionNode, StatementKind, StatementNode};
 use epic_core::cfg::{ControlFlowGraph, FactConfidence, SymbolId};
 use epic_core::dominance::DominanceChecker;
@@ -71,8 +71,10 @@ enum HelperAuthResult {
 pub(crate) fn analyze_entrypoint(
     ep: &SorobanEntrypoint,
     helper_index: &HelperIndex,
+    assoc_index: &HelperIndex,
 ) -> Vec<RuleDiagnostic> {
     let helper_names = helper_index.names();
+    let assoc_names = assoc_index.names();
 
     // Item (c): proof-based authorization. Read from raw syn, since the
     // leaf is built with a struct literal the IR cannot represent.
@@ -93,9 +95,28 @@ pub(crate) fn analyze_entrypoint(
     let mut uncertain: HashSet<usize> = HashSet::new();
     let mut uncertain_reasons: HashMap<usize, String> = HashMap::new();
 
-    for site in &builder.helper_call_sites {
+    // Free-fn helper calls (already filtered to `helper_names`) resolve in
+    // the free index; `Self::f(..)` calls resolve in the associated-fn
+    // index EPIC-SOROBAN-002 already uses, so a `Self::require_admin()`-
+    // style guard is recognized instead of read as a bypass (FP-ASSOC).
+    // `Type::f(..)` is left unresolved: binding it to a same-named assoc fn
+    // of this contract by bare name would be a guess (same stance as 002).
+    let sites: Vec<(&HelperCallSite, Option<&Helper>)> = builder
+        .helper_call_sites
+        .iter()
+        .map(|s| (s, helper_index.resolve(&s.name)))
+        .chain(
+            builder
+                .calls
+                .iter()
+                .filter(|c| c.path == CallPath::SelfAssoc && assoc_names.contains(&c.name))
+                .map(|s| (s, assoc_index.resolve(&s.name))),
+        )
+        .collect();
+
+    for (site, resolved) in sites {
         let (node, name, line) = (&site.node, &site.name, &site.line);
-        match helper_index.resolve(name) {
+        match resolved {
             // A call that may not run neither confirms auth nor blocks a
             // bypass path; only its sinks matter.
             None if site.conditional => {}

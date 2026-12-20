@@ -622,3 +622,11 @@ fn test_trait_impl_fn_is_an_entrypoint() {
     assert_eq!(f.len(), 1, "{f:#?}");
     assert_eq!(f[0].confidence, FactConfidence::Asserted);
 }
+
+#[test]
+fn test_self_assoc_require_admin_guard_is_clean() {
+    // `set_fee` is guarded by `Self::require_admin`, which calls
+    // `require_auth`. Before rule 001 consulted the associated-fn index,
+    // the `Self::` guard was invisible and the write was a false positive.
+    assert!(findings("soroban-001-self-require-admin").is_empty());
+}

@@ -412,7 +412,7 @@ pub fn audit(root_path: &str) -> SorobanReport {
     let (entrypoints, helper_index, assoc_index, parse_failures) = discover(root_path);
     let mut findings = Vec::new();
     for ep in &entrypoints {
-        findings.extend(analysis::analyze_entrypoint(ep, &helper_index));
+        findings.extend(analysis::analyze_entrypoint(ep, &helper_index, &assoc_index));
         findings.extend(wrong_auth::analyze_entrypoint(
             ep,
             &helper_index,
