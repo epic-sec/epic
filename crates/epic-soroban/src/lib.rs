@@ -631,13 +631,18 @@ fn discover(
         let file = match syn::parse_file(&content) {
             Ok(f) => f,
             Err(e) => {
+                // A lexer failure ("cannot parse string into token stream")
+                // says nothing useful; name the delimiter like rustc does.
+                let lexed = content.parse::<proc_macro2::TokenStream>().is_ok();
+                let hint = (!lexed).then(|| delimiter_hint(&content)).flatten();
                 parse_failures.push(ParseFailure {
                     file: file_path,
-                    error: match e.span().start() {
-                        // Some lexer errors (e.g. an unclosed delimiter) carry no
-                        // span, so there is no line to report.
-                        lc if lc.line == 0 => e.to_string(),
-                        lc => format!("line {}:{}: {e}", lc.line, lc.column + 1),
+                    error: match (hint, e.span().start()) {
+                        (Some(h), _) => h,
+                        // Some lexer errors carry no span, so there is no
+                        // line to report.
+                        (None, lc) if lc.line == 0 => e.to_string(),
+                        (None, lc) => format!("line {}:{}: {e}", lc.line, lc.column + 1),
                     },
                 });
                 continue;
@@ -675,6 +680,163 @@ fn discover(
         fv.visit_file(&file);
     }
     (entrypoints, helper_index, assoc_index, parse_failures)
+}
+
+/// Why a file failed to lex, the way rustc says it: an unmatched or
+/// mismatched closing delimiter, or the outermost delimiter left open --
+/// plus, when a `{` is closed by a `}` indented differently from the
+/// opener's line, that `{` as the likely culprit (a body missing its `}`
+/// swallows the next closer). `None` if the delimiters balance, so the
+/// failure is something else.
+///
+/// ponytail: a delimiter scanner, not a lexer. It skips comments, string,
+/// raw-string, byte and char literals, and tells `'{'` from a lifetime; a
+/// stray quote it misreads can shift what it reports, never what is
+/// analysed (the file failed to parse either way).
+fn delimiter_hint(src: &str) -> Option<String> {
+    let b = src.as_bytes();
+    let indent: Vec<usize> = src
+        .lines()
+        .map(|l| l.len() - l.trim_start().len())
+        .collect();
+    let indent_of = |line: usize| indent.get(line - 1).copied().unwrap_or(0);
+    let is_ident = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
+    let (mut i, mut line, mut col) = (0usize, 1usize, 1usize);
+    // (delimiter, line, col)
+    let mut stack: Vec<(u8, usize, usize)> = Vec::new();
+    let mut suspect: Option<((usize, usize), usize)> = None;
+    // Advance past `n` bytes, keeping line/col (col counts chars).
+    let step = |i: &mut usize, line: &mut usize, col: &mut usize, n: usize| {
+        for &c in &b[*i..(*i + n).min(b.len())] {
+            if c == b'\n' {
+                *line += 1;
+                *col = 1;
+            } else if c & 0xC0 != 0x80 {
+                *col += 1;
+            }
+        }
+        *i += n;
+    };
+    while i < b.len() {
+        let rest = &b[i..];
+        let prev_ident = i > 0 && is_ident(b[i - 1]);
+        let n = match rest[0] {
+            b'/' if rest.get(1) == Some(&b'/') => {
+                rest.iter().position(|&c| c == b'\n').unwrap_or(rest.len())
+            }
+            b'/' if rest.get(1) == Some(&b'*') => {
+                let (mut d, mut j) = (0usize, 0usize);
+                while j < rest.len() {
+                    if rest[j..].starts_with(b"/*") {
+                        d += 1;
+                        j += 2;
+                    } else if rest[j..].starts_with(b"*/") {
+                        d -= 1;
+                        j += 2;
+                        if d == 0 {
+                            break;
+                        }
+                    } else {
+                        j += 1;
+                    }
+                }
+                if d > 0 {
+                    return Some(format!("line {line}:{col}: unterminated block comment"));
+                }
+                j
+            }
+            b'"' => {
+                let mut j = 1;
+                while j < rest.len() && rest[j] != b'"' {
+                    j += if rest[j] == b'\\' { 2 } else { 1 };
+                }
+                if j >= rest.len() {
+                    return Some(format!("line {line}:{col}: unterminated string literal"));
+                }
+                j + 1
+            }
+            b'r' if !prev_ident
+                || (i >= 1
+                    && matches!(b[i - 1], b'b' | b'c')
+                    && (i < 2 || !is_ident(b[i - 2]))) =>
+            {
+                let hashes = rest[1..].iter().take_while(|&&c| c == b'#').count();
+                if rest.get(1 + hashes) == Some(&b'"') {
+                    let close: Vec<u8> = std::iter::once(b'"')
+                        .chain(std::iter::repeat_n(b'#', hashes))
+                        .collect();
+                    let body = &rest[2 + hashes..];
+                    2 + hashes
+                        + body
+                            .windows(close.len())
+                            .position(|w| w == close.as_slice())
+                            .map_or(body.len(), |p| p + close.len())
+                } else {
+                    1
+                }
+            }
+            b'\'' => {
+                // `'\x'`, `'{'`, `'é'` are chars; `'a` alone is a lifetime.
+                if rest.get(1) == Some(&b'\\') {
+                    rest[2..]
+                        .iter()
+                        .position(|&c| c == b'\'')
+                        .map_or(1, |p| p + 3)
+                } else {
+                    let w = src[i + 1..].chars().next().map_or(1, char::len_utf8);
+                    if rest.get(1 + w) == Some(&b'\'') {
+                        2 + w
+                    } else {
+                        1
+                    }
+                }
+            }
+            c @ (b'{' | b'(' | b'[') => {
+                stack.push((c, line, col));
+                1
+            }
+            c @ (b'}' | b')' | b']') => {
+                let want = match c {
+                    b'}' => b'{',
+                    b')' => b'(',
+                    _ => b'[',
+                };
+                match stack.pop() {
+                    None => {
+                        return Some(format!(
+                            "line {line}:{col}: unexpected closing delimiter `{}`",
+                            c as char
+                        ))
+                    }
+                    Some((o, ol, oc)) if o != want => {
+                        return Some(format!(
+                            "line {line}:{col}: mismatched closing delimiter `{}` for the `{}` at line {ol}:{oc}",
+                            c as char, o as char
+                        ))
+                    }
+                    Some((_, ol, oc)) => {
+                        if c == b'}' && indent_of(ol) != indent_of(line) {
+                            suspect = Some(((ol, oc), line));
+                        }
+                    }
+                }
+                1
+            }
+            _ => 1,
+        };
+        step(&mut i, &mut line, &mut col, n.max(1));
+    }
+    let &(o, ol, oc) = stack.first()?;
+    let mut msg = format!(
+        "line {ol}:{oc}: unclosed delimiter `{}`, never closed",
+        o as char
+    );
+    if let Some(((sl, sc), cl)) = suspect {
+        msg.push_str(&format!(
+            "; the `{{` at line {sl}:{sc} might not be properly closed -- it matches the `}}` at line {cl}, which has different indentation"
+        ));
+    }
+    Some(msg)
 }
 
 /// Runs the Soroban v0 analysis over every `.rs` file found under

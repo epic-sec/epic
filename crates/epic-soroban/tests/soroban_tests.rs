@@ -726,3 +726,17 @@ fn test_001_non_default_feature_entrypoint_is_info() {
     assert_eq!(sev("set_oracle"), vec![RuleSeverity::Critical], "{f:#?}");
     assert_eq!(sev("open"), vec![RuleSeverity::Critical], "{f:#?}");
 }
+
+#[test]
+fn test_parse_error_names_the_unclosed_fn() {
+    // D: an unclosed delimiter is reported like rustc does: the outer
+    // opener that never closes, and the inner one whose closer has
+    // different indentation -- the actual culprit -- not just "cannot
+    // parse string into token stream".
+    let report = epic_soroban::audit(&fixture_path("soroban-parse-unclosed-fn"));
+    assert_eq!(report.parse_failures.len(), 1);
+    let e = &report.parse_failures[0].error;
+    assert!(e.contains("line 16:11"), "{e}");
+    assert!(e.contains("line 18:12"), "{e}");
+    assert!(e.contains("line 24"), "{e}");
+}
