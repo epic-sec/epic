@@ -83,9 +83,10 @@ fn test_h_err_before_auth_is_clean() {
 
 #[test]
 fn test_i_second_hop_auth_is_inconclusive() {
-    // Round 2 task 4: the only require_auth is two hops deep
-    // (check -> check_inner); v0 follows one hop, so this must land as
-    // INCONCLUSIVE, not a guess either way.
+    // Round 2 task 4: the only require_auth is three calls deep
+    // (check -> check_mid -> check_inner); EPIC follows a helper's calls
+    // one level further, not two, so this must land as INCONCLUSIVE, not a
+    // guess either way.
     let f = findings("soroban-second-hop-inconclusive");
     assert_eq!(f.len(), 1, "{f:#?}");
     assert_eq!(f[0].confidence, FactConfidence::Inconclusive);
@@ -657,4 +658,25 @@ fn test_only_owner_and_sig_verify_guards_are_clean() {
     // `#[only_owner]` injects an owner auth check; `ed25519_verify` traps on
     // a bad signature. Both guard their write, but v0.5 saw neither.
     assert!(findings("soroban-macro-and-sig-guards").is_empty());
+}
+
+#[test]
+fn test_001_deep_guard() {
+    // FP-DEEP: a guard one call below a one-hop helper is followed, a
+    // same-crate `Type::f` guard resolves, and an auth-named call EPIC
+    // cannot see makes the finding INCONCLUSIVE instead of Asserted.
+    let f = findings("soroban-001-deep-guard");
+    let by_fn = |name: &str| -> Vec<_> {
+        f.iter()
+            .filter(|d| d.message.contains(&format!("in `{name}`")))
+            .collect()
+    };
+    assert!(by_fn("set_fee").is_empty(), "{f:#?}");
+    assert!(by_fn("set_rate").is_empty(), "{f:#?}");
+    let cap = by_fn("set_cap");
+    assert_eq!(cap.len(), 1, "{f:#?}");
+    assert_eq!(cap[0].confidence, FactConfidence::Inconclusive);
+    let open = by_fn("set_open");
+    assert_eq!(open.len(), 1, "{f:#?}");
+    assert_eq!(open[0].confidence, FactConfidence::Asserted);
 }

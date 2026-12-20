@@ -1,18 +1,22 @@
 use soroban_sdk::{contract, contractimpl, Address, Env, Symbol};
 
 /// Round 2 task 4, fixture (i): the entrypoint calls a one-hop helper
-/// (`check`) that itself has no require_auth of its own -- the *only*
-/// require_auth lives in `check_inner`, a second hop `check` calls but v0
-/// doesn't follow. `check`'s own auth coverage is incomplete (zero direct
-/// auth calls) and it makes a further same-crate call this build won't
-/// resolve -- genuinely unknown, not a guess either way.
+/// (`check`) that has no require_auth of its own. The *only* require_auth
+/// lives in `check_inner`, three calls down (`check` -> `check_mid` ->
+/// `check_inner`). EPIC follows a helper's calls one level further
+/// (FP-DEEP), to `check_mid`, but not to `check_inner` -- so whether the
+/// write is guarded is genuinely unknown, not a guess either way.
 /// Expected: EPIC-SOROBAN-001 fires with FactConfidence::Inconclusive.
 fn check_inner(admin: &Address) {
     admin.require_auth();
 }
 
-fn check(admin: &Address) {
+fn check_mid(admin: &Address) {
     check_inner(admin);
+}
+
+fn check(admin: &Address) {
+    check_mid(admin);
 }
 
 #[contract]

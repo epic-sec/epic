@@ -84,7 +84,6 @@ pub(crate) fn analyze_entrypoint(
         return Vec::new();
     }
     let helper_names = helper_index.names();
-    let assoc_names = assoc_index.names();
 
     // Item (c): proof-based authorization. Read from raw syn, since the
     // leaf is built with a struct literal the IR cannot represent.
@@ -105,32 +104,16 @@ pub(crate) fn analyze_entrypoint(
     let mut uncertain: HashSet<usize> = HashSet::new();
     let mut uncertain_reasons: HashMap<usize, String> = HashMap::new();
 
-    // Free-fn helper calls (already filtered to `helper_names`) resolve in
-    // the free index; `Self::f(..)` calls resolve in the associated-fn
-    // index EPIC-SOROBAN-002 already uses, so a `Self::require_admin()`-
-    // style guard is recognized instead of read as a bypass (FP-ASSOC).
-    // `Type::f(..)` is left unresolved: binding it to a same-named assoc fn
-    // of this contract by bare name would be a guess (same stance as 002).
-    let sites: Vec<(&HelperCallSite, Option<&Helper>)> = builder
-        .helper_call_sites
-        .iter()
-        .map(|s| (s, helper_index.resolve(&s.name)))
-        .chain(
-            builder
-                .calls
-                .iter()
-                .filter(|c| c.path == CallPath::SelfAssoc && assoc_names.contains(&c.name))
-                .map(|s| (s, assoc_index.resolve(&s.name))),
-        )
-        .collect();
-
-    for (site, resolved) in sites {
+    // Calls that may be guards: free-fn helpers, `Self::f` (the
+    // associated-fn index EPIC-SOROBAN-002 already uses, FP-ASSOC), and
+    // `Type::f` resolved exactly as `Type::f` in this crate (FP-DEEP).
+    for (site, resolved) in guard_sites(&builder, helper_index, assoc_index) {
         let (node, name, line) = (&site.node, &site.name, &site.line);
         match resolved {
             // A call that may not run neither confirms auth nor blocks a
             // bypass path; only its sinks matter.
-            None if site.conditional => {}
-            None => {
+            Resolved::Ambiguous | Resolved::OpaqueAuth if site.conditional => {}
+            Resolved::Ambiguous => {
                 uncertain.insert(*node);
                 uncertain_reasons.insert(
                     *node,
@@ -139,8 +122,12 @@ pub(crate) fn analyze_entrypoint(
                     ),
                 );
             }
-            Some(helper) => {
-                let report = analyze_helper(&helper.stmts, &helper_names);
+            Resolved::OpaqueAuth => {
+                uncertain.insert(*node);
+                uncertain_reasons.insert(*node, opaque_auth_reason(site));
+            }
+            Resolved::Helper(helper) => {
+                let report = analyze_helper(&helper.stmts, helper_index, assoc_index, 1);
                 match report.result {
                     _ if site.conditional => {}
                     HelperAuthResult::AlwaysGuards => {
@@ -406,36 +393,113 @@ fn node_line(graph: &ControlFlowGraph, node: usize) -> Option<usize> {
         .map(|s| s.line_number)
 }
 
-/// One-hop helper check: does `require_auth`/`require_auth_for_args`
-/// dominate *every* normal-return exit of this function body? If the body
-/// itself makes a further same-crate call we don't resolve, and its own
-/// direct auth coverage is incomplete, the answer is genuinely unknown
-/// (that further call might complete the auth chain) -- `Uncertain`, not a
-/// guess either way. No helper names are passed into the inner builder, so
-/// this never follows a second hop.
+/// What a possibly-guarding call resolves to.
+enum Resolved<'a> {
+    /// A function in this crate, found unambiguously.
+    Helper(&'a Helper),
+    /// Its name is in this crate's index, but on 2+ functions.
+    Ambiguous,
+    /// Not defined in this crate (another crate, or a macro's expansion),
+    /// and named like an authorization check (`Admin::require_exist_auth`).
+    /// EPIC can't see it, so it can't be read as "no auth" either.
+    OpaqueAuth,
+}
+
+/// The calls in a compiled body that may be guards, each with what it
+/// resolves to. Shared by entrypoints and helpers so both resolve calls
+/// the same way.
+fn guard_sites<'a>(
+    builder: &'a SorobanCfgBuilder,
+    free: &'a HelperIndex,
+    assoc: &'a HelperIndex,
+) -> Vec<(&'a HelperCallSite, Resolved<'a>)> {
+    let by = |index: &'a HelperIndex, key: &str| match index.resolve(key) {
+        Some(h) => Resolved::Helper(h),
+        None => Resolved::Ambiguous,
+    };
+    let assoc_names = assoc.names();
+    // `helper_call_sites` are the free calls whose name is in `free`.
+    let mut out: Vec<_> = builder
+        .helper_call_sites
+        .iter()
+        .map(|s| (s, by(free, &s.name)))
+        .collect();
+    for c in &builder.calls {
+        let resolved = match c.path {
+            CallPath::Free => {
+                if free.names().contains(&c.name) || !looks_like_auth(&c.name) {
+                    continue;
+                }
+                Resolved::OpaqueAuth
+            }
+            CallPath::SelfAssoc if assoc_names.contains(&c.name) => by(assoc, &c.name),
+            CallPath::SelfAssoc => continue,
+            CallPath::TypeAssoc => {
+                let key = format!("{}::{}", c.qualifier.as_deref().unwrap_or(""), c.name);
+                if assoc_names.contains(&key) {
+                    by(assoc, &key)
+                } else if looks_like_auth(&c.name) {
+                    Resolved::OpaqueAuth
+                } else {
+                    continue;
+                }
+            }
+        };
+        out.push((c, resolved));
+    }
+    out
+}
+
+/// ponytail: a name heuristic, used only for calls EPIC cannot see into.
+/// It never clears a finding, only downgrades it to INCONCLUSIVE. Indexing
+/// path-dependency crates would replace it.
+fn looks_like_auth(name: &str) -> bool {
+    name.contains("auth")
+}
+
+fn opaque_auth_reason(site: &HelperCallSite) -> String {
+    let callee = match &site.qualifier {
+        Some(q) if site.path == CallPath::TypeAssoc => format!("{q}::{}", site.name),
+        _ => site.name.clone(),
+    };
+    format!(
+        "`{callee}` is not defined in this crate and is named like an authorization check -- cannot confirm whether it authenticates"
+    )
+}
+
+/// How deep `analyze_helper` goes: the entrypoint's helper is depth 1,
+/// the functions it calls depth 2. Calls made at depth 2 are not followed.
+const MAX_HELPER_DEPTH: usize = 2;
+
+/// Does `require_auth`/`require_auth_for_args` -- or a call that always
+/// guards -- dominate *every* normal-return exit of this function body?
+/// A further call is followed one level (to depth 2) for its guard status
+/// only. A call that can't be followed (ambiguous, past the depth cap, or
+/// opaque but auth-named) makes an incompletely covered body `Uncertain`,
+/// not a guess either way (FP-DEEP: a guard two calls down read as absent).
 struct HelperReport {
     result: HelperAuthResult,
     /// Sinks inside the helper's own body that aren't dominated by any of
-    /// the helper's own auth calls -- exposed at whatever call site invokes
-    /// it, same as if written there directly.
+    /// the helper's own guards -- exposed at whatever call site invokes it,
+    /// same as if written there directly.
     exposed_sinks: Vec<SinkKind>,
 }
 
-fn analyze_helper(stmts: &[syn::Stmt], helper_names: &HashSet<String>) -> HelperReport {
-    // Passing the real helper-name set here (not an empty one) is what lets
-    // `builder.helper_call_sites` below actually *detect* a further
-    // same-crate call this function makes -- caught by fixture (i): with an
-    // empty set, scan_helper_calls short-circuits immediately (see its own
-    // early return) and `helper_call_sites` is always empty, so a helper
-    // whose only auth lives one hop deeper always read as confidently
-    // NotAGuard instead of Uncertain. The one-hop depth cap is enforced by
-    // *not resolving* these further calls (no recursive analyze_helper
-    // call below), not by hiding that they exist.
-    let mut builder = SorobanCfgBuilder::new(helper_names.clone());
+fn analyze_helper(
+    stmts: &[syn::Stmt],
+    free: &HelperIndex,
+    assoc: &HelperIndex,
+    depth: usize,
+) -> HelperReport {
+    // The real helper-name set (not an empty one) is what lets
+    // `helper_call_sites` detect a further same-crate call -- fixture (i):
+    // with an empty set, a helper whose only auth lives deeper always read
+    // as confidently NotAGuard instead of Uncertain.
+    let mut builder = SorobanCfgBuilder::new(free.names());
     finish(&mut builder, stmts);
     let graph = &builder.graph;
     let (auth_calls, sinks) = scan_nodes(graph);
-    let auth_nodes: HashSet<usize> = auth_calls.iter().map(|a| a.node).collect();
+    let mut guards: HashSet<usize> = auth_calls.iter().map(|a| a.node).collect();
     let normal_exits = normal_exits(&builder);
 
     if normal_exits.is_empty() {
@@ -447,24 +511,50 @@ fn analyze_helper(stmts: &[syn::Stmt], helper_names: &HashSet<String>) -> Helper
         };
     }
 
+    let mut unknown: Option<String> = None;
+    for (site, resolved) in guard_sites(&builder, free, assoc) {
+        if site.conditional {
+            continue;
+        }
+        let name = &site.name;
+        let reason = match resolved {
+            Resolved::Helper(h) if depth < MAX_HELPER_DEPTH => {
+                match analyze_helper(&h.stmts, free, assoc, depth + 1).result {
+                    HelperAuthResult::AlwaysGuards => {
+                        guards.insert(site.node);
+                        continue;
+                    }
+                    HelperAuthResult::NotAGuard => continue,
+                    HelperAuthResult::Uncertain { reason } => format!("`{name}`: {reason}"),
+                }
+            }
+            Resolved::Helper(_) => format!(
+                "its own auth coverage is incomplete and it calls `{name}`, more than two calls below the entrypoint, which was not followed"
+            ),
+            Resolved::Ambiguous => format!(
+                "it calls `{name}`, which could not be uniquely resolved in this crate"
+            ),
+            Resolved::OpaqueAuth => opaque_auth_reason(site),
+        };
+        unknown.get_or_insert(reason);
+    }
+
     let dom = DominanceChecker::new(graph);
     let fully_covered = normal_exits
         .iter()
-        .all(|&e| auth_nodes.iter().any(|&a| dom.dominates_node(a, e)));
+        .all(|&e| guards.iter().any(|&a| dom.dominates_node(a, e)));
 
     let result = if fully_covered {
         HelperAuthResult::AlwaysGuards
-    } else if !builder.helper_call_sites.is_empty() {
-        HelperAuthResult::Uncertain {
-            reason: "its own auth coverage is incomplete and it calls another function one hop deeper, which was not followed".to_string(),
-        }
+    } else if let Some(reason) = unknown {
+        HelperAuthResult::Uncertain { reason }
     } else {
         HelperAuthResult::NotAGuard
     };
 
     let exposed_sinks = sinks
         .iter()
-        .filter(|s| !auth_nodes.iter().any(|&a| dom.dominates_node(a, s.node)))
+        .filter(|s| !guards.iter().any(|&a| dom.dominates_node(a, s.node)))
         .map(|s| s.kind)
         .collect();
 

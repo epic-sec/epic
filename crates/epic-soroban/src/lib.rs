@@ -140,6 +140,9 @@ struct EntrypointVisitor<'a> {
     in_trait_impl: bool,
     entrypoints: Vec<SorobanEntrypoint>,
     assoc_index: &'a mut HelperIndex,
+    /// The `impl` block's self type (`Admin` in `impl Admin`), so its fns
+    /// can also be indexed as `Admin::f` for exact `Type::f(..)` resolution.
+    impl_ty: Option<String>,
 }
 
 impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
@@ -150,6 +153,10 @@ impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
         }
         let is_contractimpl = i.attrs.iter().any(|a| a.path().is_ident("contractimpl"));
         let (outer, outer_trait) = (self.in_contractimpl, self.in_trait_impl);
+        let outer_ty = self.impl_ty.take();
+        if let syn::Type::Path(t) = &*i.self_ty {
+            self.impl_ty = t.path.segments.last().map(|s| s.ident.to_string());
+        }
         if is_contractimpl {
             self.in_contractimpl = true;
             self.in_trait_impl = i.trait_.is_some();
@@ -157,6 +164,7 @@ impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
         syn::visit::visit_item_impl(self, i);
         self.in_contractimpl = outer;
         self.in_trait_impl = outer_trait;
+        self.impl_ty = outer_ty;
     }
 
     fn visit_item_mod(&mut self, i: &'ast syn::ItemMod) {
@@ -170,6 +178,15 @@ impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
         if !is_cfg_test(&i.attrs) {
             self.assoc_index
                 .record(i.sig.ident.to_string(), Helper::new(&i.sig, &i.block));
+            // Also as `Type::f`: a bare-name match would be a guess, but the
+            // type and fn named together pick out one function. Keys with
+            // `::` never collide with the bare names callers look up.
+            if let Some(ty) = &self.impl_ty {
+                self.assoc_index.record(
+                    format!("{ty}::{}", i.sig.ident),
+                    Helper::new(&i.sig, &i.block),
+                );
+            }
         }
         if self.in_contractimpl
             && (self.in_trait_impl || matches!(i.vis, syn::Visibility::Public(_)))
@@ -522,6 +539,7 @@ fn discover(
             file_path: file_path.clone(),
             in_contractimpl: false,
             in_trait_impl: false,
+            impl_ty: None,
             entrypoints: Vec::new(),
             assoc_index: &mut assoc_index,
         };

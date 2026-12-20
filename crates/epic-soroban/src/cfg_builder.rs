@@ -36,6 +36,8 @@ pub(crate) struct HelperCallSite {
     pub conditional: bool,
     /// How the callee was named, which decides the index it resolves in.
     pub path: CallPath,
+    /// For `Type::f(..)`, `Type` (the segment before `f`).
+    pub qualifier: Option<String>,
     /// Per argument, the local it is just another name for (`&x`,
     /// `x.clone()`), if any.
     pub args: Vec<Option<String>>,
@@ -463,6 +465,13 @@ impl<'ast> Visit<'ast> for HelperCallVisitor<'_> {
                     line: call.span().start().line,
                     conditional: self.conditional > 0,
                     path,
+                    qualifier: p
+                        .path
+                        .segments
+                        .iter()
+                        .rev()
+                        .nth(1)
+                        .map(|s| s.ident.to_string()),
                     args: call.args.iter().map(crate::syn_root_ident).collect(),
                     name,
                 };

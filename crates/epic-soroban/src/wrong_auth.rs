@@ -420,6 +420,7 @@ pub(crate) fn analyze_entrypoint(
             path,
             conditional,
             args,
+            ..
         } = site;
         let helper = match path {
             CallPath::Free => free.resolve(name),
