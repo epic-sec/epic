@@ -612,3 +612,13 @@ fn test_002_mint_authority_is_not_admin_slot() {
 fn test_002_contract_owner_flags() {
     assert_one_002("soroban-002-contract-owner-key", FactConfidence::Asserted);
 }
+
+#[test]
+fn test_trait_impl_fn_is_an_entrypoint() {
+    // A `#[contractimpl] impl Trait for Contract` method is an exported
+    // entrypoint even without `pub`. Before the trait-impl fix this body
+    // was never analyzed and produced no finding.
+    let f = findings("soroban-trait-impl-entrypoint");
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(f[0].confidence, FactConfidence::Asserted);
+}

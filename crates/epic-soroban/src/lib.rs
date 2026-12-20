@@ -8,7 +8,9 @@
 //! line up, shared *converters* (`cfg::builder::{convert_stmt, convert_expr}`).
 //! Every place those shapes didn't line up is in `docs/soroban-core-leaks.md`.
 //!
-//! Entrypoints: `pub fn`s inside a `#[contractimpl]` block. Guards:
+//! Entrypoints: `pub fn`s inside a `#[contractimpl]` inherent block, and
+//! every fn of a `#[contractimpl] impl Trait for X` block (trait methods
+//! are exported without `pub`). Guards:
 //! `<addr>.require_auth()` / `.require_auth_for_args(..)`. Sinks:
 //! `env.storage().{instance,persistent,temporary}().set/remove(..)` and
 //! `.transfer(..)`. One-hop same-crate helper calls are followed; anything
@@ -99,6 +101,14 @@ impl HelperIndex {
 struct EntrypointVisitor<'a> {
     file_path: String,
     in_contractimpl: bool,
+    /// Inside a `#[contractimpl] impl Trait for X` block. Soroban exports
+    /// every function of such a block, and trait methods carry no `pub` --
+    /// their visibility is inherited -- so the `Visibility::Public` gate
+    /// that admits inherent-impl entrypoints would skip all of them. This
+    /// was the trait-impl recall gap (docs/soroban-field-corpus.md): the
+    /// token interface, `__check_auth`, and whole contracts written as
+    /// `impl SomeTrait for Contract` went unanalyzed.
+    in_trait_impl: bool,
     entrypoints: Vec<SorobanEntrypoint>,
     assoc_index: &'a mut HelperIndex,
 }
@@ -110,12 +120,14 @@ impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
             return;
         }
         let is_contractimpl = i.attrs.iter().any(|a| a.path().is_ident("contractimpl"));
-        let outer = self.in_contractimpl;
+        let (outer, outer_trait) = (self.in_contractimpl, self.in_trait_impl);
         if is_contractimpl {
             self.in_contractimpl = true;
+            self.in_trait_impl = i.trait_.is_some();
         }
         syn::visit::visit_item_impl(self, i);
         self.in_contractimpl = outer;
+        self.in_trait_impl = outer_trait;
     }
 
     fn visit_item_mod(&mut self, i: &'ast syn::ItemMod) {
@@ -130,7 +142,8 @@ impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
             self.assoc_index
                 .record(i.sig.ident.to_string(), Helper::new(&i.sig, &i.block));
         }
-        if self.in_contractimpl && matches!(i.vis, syn::Visibility::Public(_)) {
+        if self.in_contractimpl && (self.in_trait_impl || matches!(i.vis, syn::Visibility::Public(_)))
+        {
             let address_params = i
                 .sig
                 .inputs
@@ -349,6 +362,7 @@ fn discover(
             let mut ev = EntrypointVisitor {
                 file_path: file_path.clone(),
                 in_contractimpl: false,
+                in_trait_impl: false,
                 entrypoints: Vec::new(),
                 assoc_index: &mut assoc_index,
             };
