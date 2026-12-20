@@ -651,3 +651,10 @@ fn test_module_tree_skips_test_and_orphan_files() {
     assert_eq!(f.len(), 1, "{f:#?}");
     assert!(f[0].message.contains("rotate"), "{}", f[0].message);
 }
+
+#[test]
+fn test_only_owner_and_sig_verify_guards_are_clean() {
+    // `#[only_owner]` injects an owner auth check; `ed25519_verify` traps on
+    // a bad signature. Both guard their write, but v0.5 saw neither.
+    assert!(findings("soroban-macro-and-sig-guards").is_empty());
+}

@@ -365,7 +365,11 @@ pub(crate) fn analyze_entrypoint(
 ) -> Vec<RuleDiagnostic> {
     // `__constructor` runs once at deployment (leak #15); its writes are
     // 001's deploy-time INFO, not a role change anyone can trigger later.
-    if ep.is_constructor || ep.address_params.is_empty() {
+    // `#[only_owner]` and friends inject an owner/role auth the source never
+    // shows, so EPIC cannot reason about which address they authorize
+    // (FP-MACRO); don't guess a wrong-address finding against an invisible
+    // check.
+    if ep.is_constructor || ep.macro_guarded || ep.address_params.is_empty() {
         return Vec::new();
     }
     let free_names = free.names();

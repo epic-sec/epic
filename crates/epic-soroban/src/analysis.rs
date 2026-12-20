@@ -19,6 +19,11 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 pub(crate) const RULE_ID: &str = "EPIC-SOROBAN-001";
 
+/// Host signature-verification calls that trap on an invalid signature
+/// (`env.crypto().<m>(..)`). Reaching code past one proves a signature over
+/// the message was valid -- an authorization, like `require_auth`.
+const SIG_VERIFY_METHODS: &[&str] = &["ed25519_verify", "secp256r1_verify", "secp256k1_verify"];
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SinkKind {
     StorageSet,
@@ -73,6 +78,11 @@ pub(crate) fn analyze_entrypoint(
     helper_index: &HelperIndex,
     assoc_index: &HelperIndex,
 ) -> Vec<RuleDiagnostic> {
+    // An `#[only_owner]`-style attribute injects an owner/role auth check
+    // over the whole body (FP-MACRO): nothing in it is a bypass.
+    if ep.macro_guarded {
+        return Vec::new();
+    }
     let helper_names = helper_index.names();
     let assoc_names = assoc_index.names();
 
@@ -542,6 +552,21 @@ fn walk_expr_for_sites(
                 line,
                 subject: root_ident(object),
                 address_text: render(object),
+            });
+        } else if SIG_VERIFY_METHODS.contains(&method.as_str()) {
+            // A host signature check -- `env.crypto().ed25519_verify(key,
+            // msg, sig)`, `secp256r1_verify` (WebAuthn P-256),
+            // `secp256k1_verify` -- traps on an invalid signature, so
+            // reaching a later write proves the key holder signed the
+            // message. It authorizes no named `Address` (subject is the
+            // public key, not a caller), so it guards for rule 001 without
+            // standing in for a specific address in rule 002 (FP-PROOF,
+            // docs/soroban-field-corpus.md).
+            auth_calls.push(AuthCall {
+                node,
+                line,
+                subject: None,
+                address_text: method.clone(),
             });
         } else if method == "set" || method == "remove" {
             if is_storage_handle(object, storage_aliases) {

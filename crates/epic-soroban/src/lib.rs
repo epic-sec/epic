@@ -43,6 +43,25 @@ pub struct SorobanEntrypoint {
     /// apply to it, so its sinks are reported as deploy-time
     /// informational rather than as bypasses (leak #15).
     pub is_constructor: bool,
+    /// An attribute macro that injects an owner/role `require_auth` the
+    /// source never shows -- `#[only_owner]` and friends from OpenZeppelin's
+    /// `stellar_macros`. The expansion guards the whole body, so a sink in
+    /// it is not a bypass (FP-MACRO, docs/soroban-field-corpus.md).
+    pub macro_guarded: bool,
+}
+
+/// Attribute macros whose expansion authenticates the caller (an owner or a
+/// role) at the top of the function. `#[when_not_paused]` and similar
+/// non-auth guards are deliberately excluded.
+const AUTH_MACROS: &[&str] = &["only_owner", "only_admin", "only_role", "only_authority"];
+
+fn has_auth_macro(attrs: &[syn::Attribute]) -> bool {
+    attrs.iter().any(|a| {
+        a.path()
+            .segments
+            .last()
+            .is_some_and(|s| AUTH_MACROS.contains(&s.ident.to_string().as_str()))
+    })
 }
 
 /// A function body one-hop resolution can follow, with its parameter names
@@ -154,6 +173,7 @@ impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
             let name = i.sig.ident.to_string();
             self.entrypoints.push(SorobanEntrypoint {
                 is_constructor: name == "__constructor",
+                macro_guarded: has_auth_macro(&i.attrs),
                 name,
                 file_path: self.file_path.clone(),
                 stmts: i.block.stmts.clone(),
