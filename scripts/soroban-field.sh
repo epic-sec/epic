@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Runs `epic soroban-audit` over the role = "field" corpora pinned in
 # bench/soroban-corpus.toml and writes per-repo results to
-# bench/results/soroban/field/. Kept apart from scripts/soroban-eval.sh so
+# bench/results/soroban/field/. SOROBAN_FIELD_ROLE=holdout runs the holdout
+# corpora instead; set SOROBAN_FIELD_OUT too, so their results stay out of
+# the field digests. Kept apart from scripts/soroban-eval.sh so
 # these repos can never move its precision/recall gates.
 #
 # Clones go to $SOROBAN_FIELD_DIR (default: bench/soroban-corpus, which is
@@ -20,18 +22,19 @@ set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CORPUS_DIR="${SOROBAN_FIELD_DIR:-$REPO_ROOT/bench/soroban-corpus}"
-OUT="$REPO_ROOT/bench/results/soroban/field"
+ROLE="${SOROBAN_FIELD_ROLE:-field}"
+OUT="${SOROBAN_FIELD_OUT:-$REPO_ROOT/bench/results/soroban/field}"
 mkdir -p "$CORPUS_DIR" "$OUT"
 
 cargo build --release --manifest-path "$REPO_ROOT/Cargo.toml" -p epic >/dev/null
 EPIC="$REPO_ROOT/target/release/epic"
 
-# Same fixed-shape manifest reading as soroban-eval.sh; field entries only.
-awk '/^\[\[corpus\]\]/ {n=r=c=x=""}
+# Same fixed-shape manifest reading as soroban-eval.sh; $ROLE entries only.
+awk -v role="$ROLE" '/^\[\[corpus\]\]/ {n=r=c=x=""}
      /^name = /   {gsub(/"/,"",$3); n=$3}
      /^repo = /   {gsub(/"/,"",$3); r=$3}
      /^commit = / {gsub(/"/,"",$3); c=$3}
-     /^role = /   {gsub(/"/,"",$3); if ($3=="field") print n, r, c}' \
+     /^role = /   {gsub(/"/,"",$3); if ($3==role) print n, r, c}' \
     "$REPO_ROOT/bench/soroban-corpus.toml" |
 while read -r name repo commit; do
     dest="$CORPUS_DIR/$name"

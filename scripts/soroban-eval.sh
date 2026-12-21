@@ -58,8 +58,8 @@ done < "$MANIFEST"
 flush
 
 for i in "${!names[@]}"; do
-    # field corpora belong to scripts/soroban-field.sh, not this gate
-    [[ "${roles[$i]}" == "field" ]] && continue
+    # field and holdout corpora belong to scripts/soroban-field.sh, not this gate
+    [[ "${roles[$i]}" == "precision" || "${roles[$i]}" == "recall" ]] || continue
     n="${names[$i]}"; dest="$CORPUS_DIR/$n"
     if [[ ! -d "$dest/.git" ]]; then
         echo "Cloning $n..."

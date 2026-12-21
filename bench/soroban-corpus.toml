@@ -137,3 +137,121 @@ name = "xoxno-lending"
 repo = "https://github.com/XOXNO/rs-lending-xlm.git"
 commit = "661779436652d652ae5e674b25bb73cc1d1dbad0"
 role = "field"
+
+# role = "holdout": 18 public Soroban repos found 2026-12-21 by GitHub
+#   repository search (topic:soroban, soroban / soroban-sdk / "stellar
+#   contract" in name, description or readme; no forks, archived repos,
+#   tutorials, tooling or libraries; open-source licence only), none in the
+#   field corpus above. Pinned at default-branch HEAD. Never used to tune a
+#   rule: run once, unchanged, by `SOROBAN_FIELD_ROLE=holdout
+#   SOROBAN_FIELD_OUT=<dir> scripts/soroban-field.sh` to measure how the
+#   field-corpus fixes generalise. Results and classification are kept out
+#   of the repo.
+
+[[corpus]]
+name = "soroswap"
+repo = "https://github.com/soroswap/core.git"
+commit = "2adfed2e30cdc37a9d783509be3f89c84b7a1186"
+role = "holdout"
+
+[[corpus]]
+name = "soroban-governor"
+repo = "https://github.com/script3/soroban-governor.git"
+commit = "a2ac6de81055be5bd13e31f922c9546309bfdb8a"
+role = "holdout"
+
+[[corpus]]
+name = "slender"
+repo = "https://github.com/eq-lab/slender.git"
+commit = "2b4aa3c323b367629607e20c1df4311d04f15ef9"
+role = "holdout"
+
+[[corpus]]
+name = "stellar-cctp"
+repo = "https://github.com/circlefin/stellar-cctp.git"
+commit = "45746f2c803198bc6cd586475eb3c925f12bb488"
+role = "holdout"
+
+[[corpus]]
+name = "litemint"
+repo = "https://github.com/litemint/litemint-soroban-contracts.git"
+commit = "d3cca963c4235587c291b1a215c65542c5bdf863"
+role = "holdout"
+
+[[corpus]]
+name = "kolo"
+repo = "https://github.com/Stellar-Kolo/kolo-contracts.git"
+commit = "2fa6f6c30d01060350b31f6604293da033ac5391"
+role = "holdout"
+
+[[corpus]]
+name = "predifi"
+repo = "https://github.com/Web3Novalabs/predifi.git"
+commit = "8fabb728df38d708013a92145df7951428aed877"
+role = "holdout"
+
+[[corpus]]
+name = "standing-order"
+repo = "https://github.com/standing-order-labs/standing-order.git"
+commit = "52f3f6afc6e9c2a65e85f8ffc23bc22806df66be"
+role = "holdout"
+
+[[corpus]]
+name = "yieldstream"
+repo = "https://github.com/yieldstream-org/yieldstream-contract.git"
+commit = "2d5782a4eaf3f88264ceb4e05b6f2ffd2bba699c"
+role = "holdout"
+
+[[corpus]]
+name = "astrix-amm"
+repo = "https://github.com/Trixycodes/astrix-amm.git"
+commit = "ce96fd3f2ee991e0c36bb1cadfcd54fe15f916ad"
+role = "holdout"
+
+[[corpus]]
+name = "accesslayer"
+repo = "https://github.com/accesslayerorg/accesslayer-contracts.git"
+commit = "a692b2733841a66aa9a3e4adf5cc04202ac942bf"
+role = "holdout"
+
+[[corpus]]
+name = "trustmint"
+repo = "https://github.com/zeemscript/TrustMint.git"
+commit = "70081d18bb5ff95c2160d985a4d324d6e7d21fc5"
+role = "holdout"
+
+[[corpus]]
+name = "pactwright"
+repo = "https://github.com/Pactwright/Pactwright-contracts.git"
+commit = "4d159acc912dc48cb27fcde5f63fc1d3a41a0e13"
+role = "holdout"
+
+[[corpus]]
+name = "stellar-trade"
+repo = "https://github.com/Stellar-tradehub/stellar-trade-contracts.git"
+commit = "38f4b584e2ae78d47b68e4cad51dca66693ddcac"
+role = "holdout"
+
+[[corpus]]
+name = "lightecho"
+repo = "https://github.com/bp-ventures/lightecho-stellar-oracle.git"
+commit = "08a6e45605d3c2df4c72dae9d4eb3009827593d1"
+role = "holdout"
+
+[[corpus]]
+name = "trustrove"
+repo = "https://github.com/TrusTrove/TrusTrove-contract.git"
+commit = "f6ca59b6e6d21f8bc287a6c838a52d6e2f15c3ce"
+role = "holdout"
+
+[[corpus]]
+name = "kinlock"
+repo = "https://github.com/Kinlock-Org/kinlock-contracts.git"
+commit = "e4388500ac488bf84a3a09896a1f493f966ce8a0"
+role = "holdout"
+
+[[corpus]]
+name = "accensa"
+repo = "https://github.com/accensa/accensa-contracts.git"
+commit = "08a1a319c58d25410d507794a5dc0dd0d76cc30d"
+role = "holdout"
