@@ -16,9 +16,9 @@ name = "epic"
 path = "src/main.rs"
 
 [dependencies]
-epic-core = { package = "epic-ir", version = "0.5.1", path = "../epic-core" }
-epic-solana = { version = "0.5.1", path = "../epic-solana" }
-epic-soroban = { version = "0.5.1", path = "../epic-soroban" }
+epic-core = { package = "epic-ir", version = "0.6.0", path = "../epic-core" }
+epic-solana = { version = "0.6.0", path = "../epic-solana" }
+epic-soroban = { version = "0.6.0", path = "../epic-soroban" }
 serde_json = "1.0"
 walkdir = "2.5"
 anyhow = "1.0"

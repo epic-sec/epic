@@ -6,6 +6,65 @@ All notable changes to the EPIC project will be documented in this file. This pr
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-21
+
+Soroban precision and recall release, measured on two public corpora:
+14 field repos (`bench/soroban-corpus.toml`, role `field`) and an
+18-repo holdout (role `holdout`).
+
+**Field corpus:** 357 non-INFO findings at v0.5.1 (29 true, 328 false)
+become 46 after the tuning commits (42 true, 4 false), and 42 at 0.6.0
+(38 true, 4 false). Per-finding verdicts are in
+`bench/results/soroban/field/classification-0.6.tsv`. Five sinks there
+are withheld pending disclosure.
+
+**Holdout:** 78.6% precision (418 of 532), measured on repos EPIC had
+never been run on, before the four last fixes below. Those fixes were
+designed from the holdout's false positives, so a re-run is no longer a
+holdout measurement. It is recorded in `docs/soroban-field-corpus.md`
+only as a check that the fixes did what they were meant to do.
+
+### Added
+*   Soroban entrypoints in `#[contractimpl] impl Trait for Contract`
+    blocks are analysed. Soroban exports them, and about 960 of them were
+    skipped on the field corpus.
+*   Discovery walks the module tree from `lib.rs` (`mod x;`, `#[path]`),
+    not every `.rs` file in the folder.
+*   Recognised guards: `Self::f()` helpers, `#[only_owner]`-style
+    attribute macros, signature-verify calls, guards one call deeper, and
+    `Type::f` resolved exactly. A Merkle-proof check that both gates and
+    binds a transfer counts as a guard.
+*   Code that is never deployed is reported as `INFO` and kept out of the
+    count: entrypoints behind a non-default cargo feature, native-only code
+    (`cfg(not(target_family = "wasm"))`, also on a `mod x;` declaration),
+    and mock, test-utils, bench, example, fuzz and spike crates. A crate
+    whose entrypoints all need a feature is deployed with that feature, so
+    its findings stay Critical.
+*   EPIC-SOROBAN-002 recognises a two-step admin handover: writing a
+    pending-admin slot is not reported when the crate has an accept step
+    in which the nominee authorizes.
+*   A write-like call into another crate that is handed `env`
+    (`soroban_kit::storage::set(&env, ..)`) is a possible write, reported
+    `INCONCLUSIVE` when unguarded. Before, such contracts read as having
+    no writes at all.
+*   Loop bodies are compiled. A write inside `for`/`while`/`loop` is seen,
+    and an auth inside a `for` body does not cover a write after it (the
+    loop may run zero times).
+
+### Fixed
+*   `return a.require_auth();` counts as authorization.
+*   EPIC-SOROBAN-002 skips token transfers and mints.
+*   Parse errors name the unclosed delimiter and where it opened, like
+    rustc.
+*   An INCOMPLETE run never says SECURE; parse failures say why.
+*   Benchmark scripts sort under `LC_ALL=C`, so gate digests no longer
+    depend on the machine's locale.
+
+### Changed
+*   `soroban-001` gate digest: `de9e5098…` (see `docs/soroban-eval.md`).
+    Three INFO constructor writes in loops are now visible; Critical and
+    Medium counts are unchanged. The other three gates are unchanged.
+
 ## [0.5.1] - 2026-12-18
 
 Distribution release: EPIC is published on crates.io, and `epic audit`

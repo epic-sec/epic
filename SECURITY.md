@@ -6,8 +6,8 @@ Only the latest release line receives security fixes.
 
 | Version | Supported |
 | ------- | --------- |
-| 0.5.x   | :white_check_mark: |
-| < 0.5   | :x: |
+| 0.6.x   | :white_check_mark: |
+| < 0.6   | :x: |
 
 The npm packages under `@solana-epic/*` are an older, unrelated TypeScript
 tool and are not supported.

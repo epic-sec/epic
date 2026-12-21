@@ -1,5 +1,43 @@
 # Soroban field corpus: EPIC v0.5 on 14 public repos
 
+## Update: v0.6.0
+
+| Run | Non-INFO findings | True | False |
+|---|---|---|---|
+| v0.5.1 (below) | 357 | 29 | 328 |
+| after the tuning commits (`35b233a`..`23420c6`) | 46 | 42 | 4 |
+| v0.6.0 | 42 | 38 | 4 |
+
+Every v0.6.0 finding was classified by hand, in
+`bench/results/soroban/field/classification-0.6.tsv`. Five sinks there
+are withheld pending disclosure (see Reproducing). From 46 to 42: five
+OZ example-contract writes already labelled harmless are now INFO
+(they are in an `examples/` crate), and one by-design transfer became
+visible in phoenix `withdraw_rewards` once loop bodies were compiled.
+The four false positives are three FP-DEEP (an auth helper in another
+crate) and one FP-XCONTRACT.
+
+These 14 repos are the ones EPIC was tuned on, so 42/38/4 is not an
+independent precision figure. The independent figure is below.
+
+### Holdout (role `holdout`, 18 repos)
+
+Pinned in `bench/soroban-corpus.toml`. Run with
+`SOROBAN_FIELD_ROLE=holdout scripts/soroban-field.sh`, after the
+tuning commits and **before** any rule was changed for it: **532 non-INFO
+findings, 418 true, 114 false: 78.6% precision.** That is the number
+to quote.
+
+The four v0.6.0 fixes (`e8227b2`, `210eeb1`, `71a08f4`, `f3dece5`) were
+designed from those 114 false positives, so re-running the holdout no
+longer measures them independently. As a check only, after the fixes:
+114 known false positives became 30, and all 418 known true positives are
+still reported. 74 findings are new (writes in loop bodies, and possible
+writes through another crate's storage wrapper) and are not classified.
+Per-finding holdout verdicts are not published, because some findings
+are under disclosure. Pick a fresh holdout before quoting a precision
+figure for v0.6.0.
+
 **357 non-INFO findings, 29 true and 328 false. Of the 29 true ones, five
 are front-runnable initializers, two findings are withheld pending
 disclosure, and the rest are true by the rule's letter but low-impact,

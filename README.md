@@ -21,7 +21,7 @@ That lets EPIC answer a question a text-matching linter can't: not just *"does a
 
 When `EPIC-SEC-002` (signer verification) reports a finding, it doesn't just assert a bypass — it attaches a **witness**: the concrete control-flow path from function entry to the flagged write, and, when a check exists at all, where it sits relative to that path. SARIF output carries this as a real `codeFlows` entry, not text appended to a message.
 
-**Current state:** v0.5.1, `cargo install epic`, one binary for Solana (`epic audit`) and Stellar Soroban (`epic soroban-audit`), 10 Solana rules plus 2 Soroban rules (`EPIC-SOROBAN-001`, `EPIC-SOROBAN-002`), 248 findings across a pinned 5-protocol production sweep (Marginfi, Mango-v4, Orca Whirlpools, Squads-mpl, Marinade), deterministically reproducible end to end via `bench/corpus.toml` + `scripts/sweep.sh`, and a vendored, pinned, publicly checked-in scorecard against the `coral-xyz/sealevel-attacks` benchmark (4 of 11 vulnerability classes caught — see [Benchmarks](#benchmarks) below, false negatives and coverage gaps included, not just the wins).
+**Current state:** v0.6.0, `cargo install epic`, one binary for Solana (`epic audit`) and Stellar Soroban (`epic soroban-audit`), 10 Solana rules plus 2 Soroban rules (`EPIC-SOROBAN-001`, `EPIC-SOROBAN-002`), 248 findings across a pinned 5-protocol production sweep (Marginfi, Mango-v4, Orca Whirlpools, Squads-mpl, Marinade), deterministically reproducible end to end via `bench/corpus.toml` + `scripts/sweep.sh`, and a vendored, pinned, publicly checked-in scorecard against the `coral-xyz/sealevel-attacks` benchmark (4 of 11 vulnerability classes caught — see [Benchmarks](#benchmarks) below, false negatives and coverage gaps included, not just the wins).
 
 ---
 
@@ -179,8 +179,19 @@ followed, the finding is `INCONCLUSIVE` rather than a guess.
 
 `__constructor` writes are reported at `INFO` as deploy-time only: the
 host invokes it once, atomically with deployment, and it is never callable
-afterward (verified against `soroban-sdk` 29). They are kept out of the
-vulnerability count.
+afterward (verified against `soroban-sdk` 29). Code that is never deployed
+is `INFO` as well: entrypoints behind a non-default cargo feature,
+native-only code (`cfg(not(target_family = "wasm"))`), and mock,
+test-utils, bench and example crates. None of these count as
+vulnerabilities.
+
+**Measured precision.** On 14 public Soroban repos used for tuning
+([docs/soroban-field-corpus.md](docs/soroban-field-corpus.md)), v0.5.1
+reported 357 non-INFO findings, 29 of them true. After tuning the count
+was 46, and at v0.6.0 it is 42, with 38 true and 4 false. On an 18-repo
+holdout that EPIC had never been run on, precision was 78.6% (418 of 532)
+before the last four fixes. Those fixes came from the holdout's false
+positives, so the holdout no longer measures them independently.
 
 Unlike `epic audit`, this command signals its verdict through its exit
 status — `0` clean, `1` findings at or above `--fail-on` (default `high`),
