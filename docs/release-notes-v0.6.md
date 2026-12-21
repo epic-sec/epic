@@ -1,0 +1,43 @@
+# EPIC v0.6: Soroban precision and recall
+
+## v0.6.0
+
+`cargo install epic --locked` installs this release.
+
+- **More of each contract is analysed.** Functions in
+  `#[contractimpl] impl Trait for Contract` blocks are entrypoints now
+  (Soroban exports them; about 960 were skipped on the field corpus),
+  discovery follows the module tree from `lib.rs`, and loop bodies are
+  compiled, so a write inside `for`/`while`/`loop` is seen.
+- **More guards are recognised:** `Self::f()` helpers, `#[only_owner]`
+  style macros, signature-verify calls, guards one call deeper, Merkle-proof
+  checks that gate and bind a transfer, and `return a.require_auth();`.
+- **Never-deployed code is `INFO`:** non-default-feature entrypoints,
+  native-only code (`cfg(not(target_family = "wasm"))`), and mock,
+  test-utils, bench, example, fuzz and spike crates.
+- **EPIC-SOROBAN-002 recognises a two-step admin handover** (nominate, then
+  the nominee accepts with its own signature) and skips token transfers and
+  mints.
+- **A storage wrapper from another crate is unknown, not "no writes":** an
+  unguarded `soroban_kit::storage::set(&env, ..)` is reported
+  `INCONCLUSIVE`.
+- Parse errors name the unclosed delimiter, and an incomplete run never
+  says SECURE.
+
+## Results
+
+- **Field corpus (14 public repos, the ones EPIC was tuned on):** 357
+  non-INFO findings at v0.5.1 (29 true) -> 42 at v0.6.0 (38 true, 4 false),
+  each classified by hand in
+  `bench/results/soroban/field/classification-0.6.tsv`. Five are withheld
+  pending disclosure.
+- **Holdout:** 78.6% on 18 unseen repos, measured on the pre-0.6 build.
+  The 0.6.0 fixes were designed from those findings, so this is not a
+  0.6.0 precision figure, and none is claimed until a fresh holdout is
+  classified.
+- **Gates:** the Solana sweep (248), soroban-002 and scout recall are
+  unchanged. soroban-001 changes only by three INFO constructor writes in
+  loops; Critical and Medium counts are unchanged. See
+  `docs/soroban-eval.md`.
+
+See `CHANGELOG.md` for the full list.
