@@ -5,6 +5,9 @@
 # docs/soroban-eval.md ("Reproducing v0.5"); field digests are in
 # docs/soroban-field-corpus.md.
 set -euo pipefail
+# Byte order for every sort and glob, so output and digests don't depend
+# on the machine's locale (en_US sorts `increment_with_fuzz/` first).
+export LC_ALL=C
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 rel() { jq -cS "walk(if type == \"string\" then sub(\"^.*/$1/\"; \"\") else . end)"; }

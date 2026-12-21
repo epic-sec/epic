@@ -18,9 +18,9 @@
 /Users/aksh/Documents/Solana EPIC/bench/soroban-corpus/soroban-examples/groth16_verifier/contracts/bn254_verifier
 /Users/aksh/Documents/Solana EPIC/bench/soroban-corpus/soroban-examples/hello_world
 /Users/aksh/Documents/Solana EPIC/bench/soroban-corpus/soroban-examples/import_ark_bn254
+/Users/aksh/Documents/Solana EPIC/bench/soroban-corpus/soroban-examples/increment
 /Users/aksh/Documents/Solana EPIC/bench/soroban-corpus/soroban-examples/increment_with_fuzz
 /Users/aksh/Documents/Solana EPIC/bench/soroban-corpus/soroban-examples/increment_with_pause
-/Users/aksh/Documents/Solana EPIC/bench/soroban-corpus/soroban-examples/increment
 /Users/aksh/Documents/Solana EPIC/bench/soroban-corpus/soroban-examples/liquidity_pool
 /Users/aksh/Documents/Solana EPIC/bench/soroban-corpus/soroban-examples/logging
 /Users/aksh/Documents/Solana EPIC/bench/soroban-corpus/soroban-examples/merkle_distribution

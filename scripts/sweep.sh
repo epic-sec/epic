@@ -9,6 +9,9 @@
 # separately from the squads-mpl entry that was previously mislabeled
 # "squads-v4") are audited and reported but never summed into that total.
 set -euo pipefail
+# Byte order for every sort and glob, so output and digests don't depend
+# on the machine's locale (en_US sorts `increment_with_fuzz/` first).
+export LC_ALL=C
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CORPUS_DIR="$REPO_ROOT/bench/corpus"

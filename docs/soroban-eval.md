@@ -168,7 +168,15 @@ one on the outgoing admin. Same 2 findings at the same lines with the
 same messages. The other three digests are unchanged, because none of
 the 11 001 TPs has a `require_auth` anywhere in its function.
 
-`soroban-001` is identical to its value at the end of Deliverable 1: the
+**Locale (for v0.6.0):** `soroban-001` becomes
+`66e02435377b7ad7c223aa66ce97e75bdb83b1ace36c90636e3375283770b9c7`. The
+scripts now `export LC_ALL=C`. The value above was produced under
+`en_US.UTF-8`, which sorts `increment_with_fuzz/` before `increment/`, so
+the crate list -- and with it the order of the findings -- depended on the
+machine's locale. Same findings, as a set; only their order changed. The
+other three digests do not depend on that order.
+
+`soroban-001` (before the locale note above) is identical to its value at the end of Deliverable 1: the
 D1 review fixes, 002 and the grant exclusion changed no 001 output on the
 corpus. Each script rewrites `bench/results/`; `git diff bench/results`
 showing only wall-time and RSS lines means the run reproduced.

@@ -18,6 +18,9 @@
 #               by whether its verdict actually discriminates between the
 #               vulnerable and remediated twins.
 set -uo pipefail
+# Byte order for every sort and glob, so output and digests don't depend
+# on the machine's locale (en_US sorts `increment_with_fuzz/` first).
+export LC_ALL=C
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CORPUS_DIR="$REPO_ROOT/bench/soroban-corpus"
