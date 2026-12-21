@@ -823,3 +823,24 @@ fn test_001_return_auth_and_loop_bodies() {
     eps.dedup();
     assert_eq!(eps, vec!["auth_in_loop", "set_loop"]);
 }
+
+#[test]
+fn test_001_external_storage_wrapper_is_unknown() {
+    // (d) A write-like call into another crate that is handed `env` may
+    // write storage: unknown, not "no writes".
+    let f = findings("soroban-001-external-storage");
+    let by = |name: &str| -> Vec<_> {
+        f.iter()
+            .filter(|d| d.message.contains(&format!("`{name}`")))
+            .map(|d| d.confidence)
+            .collect()
+    };
+    assert_eq!(by("initialize"), vec![FactConfidence::Inconclusive]);
+    assert!(f
+        .iter()
+        .any(|d| d.message.contains("`storage::set`") && d.message.contains("another crate")));
+    assert!(by("set_guarded").is_empty());
+    assert!(by("read_only").is_empty());
+    assert!(by("set_fee").is_empty());
+    assert_eq!(by("local"), vec![FactConfidence::Asserted]);
+}

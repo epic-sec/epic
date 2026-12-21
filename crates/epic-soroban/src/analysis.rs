@@ -30,6 +30,10 @@ pub(crate) enum SinkKind {
     StorageSet,
     StorageRemove,
     Transfer,
+    /// A call into another crate, handed `env` and named like a write
+    /// (`soroban_kit::storage::set(&env, ..)`): EPIC cannot see into it, so
+    /// it may write storage. Never Asserted.
+    ExternalWrite,
 }
 
 impl SinkKind {
@@ -38,6 +42,7 @@ impl SinkKind {
             SinkKind::StorageSet => "storage write (.set)",
             SinkKind::StorageRemove => "storage write (.remove)",
             SinkKind::Transfer => "token transfer (.transfer)",
+            SinkKind::ExternalWrite => "possible storage write via another crate",
         }
     }
 }
@@ -51,6 +56,8 @@ pub(crate) struct Sink {
     pub value: Option<String>,
     /// For a `.set(key, ..)`, the key expression -- which slot is written.
     pub key: Option<ExpressionNode>,
+    /// For an `ExternalWrite`, the call as written (`storage::set`).
+    pub via: Option<String>,
 }
 
 pub(crate) struct AuthCall {
@@ -165,9 +172,42 @@ pub(crate) fn analyze_entrypoint(
                         kind,
                         value: None,
                         key: None,
+                        via: None,
                     });
                 }
             }
+        }
+    }
+
+    // (d) A storage wrapper from another crate is unknown, not "no writes".
+    for c in &builder.calls {
+        let in_crate = match c.path {
+            CallPath::Free => helper_names.contains(&c.name),
+            CallPath::SelfAssoc => true,
+            CallPath::TypeAssoc => assoc_index.names().contains(&format!(
+                "{}::{}",
+                c.qualifier.as_deref().unwrap_or(""),
+                c.name
+            )),
+        };
+        let handed_env = c.args.iter().flatten().any(|a| a == "env" || a == "e");
+        // `Base::set_fee(e, ..)` inside `set_fee`: the entrypoint hands its
+        // whole job to a library implementation of itself, which owns its
+        // auth too (reflector's PriceOracleContractBase) -- not a storage
+        // wrapper, and nothing EPIC can say either way.
+        let delegates_itself = c.name == ep.name;
+        if !in_crate && handed_env && looks_like_write(&c.name) && !delegates_itself {
+            sinks.push(Sink {
+                node: c.node,
+                line: c.line,
+                kind: SinkKind::ExternalWrite,
+                value: None,
+                key: None,
+                via: Some(match &c.qualifier {
+                    Some(q) => format!("{q}::{}", c.name),
+                    None => c.name.clone(),
+                }),
+            });
         }
     }
 
@@ -262,13 +302,18 @@ fn check_sink(
     let confirmed_bypass = find_bypassing_path_avoiding_set(graph, &avoid_all, sink.node)
         .filter(|_| reach_any_avoiding(graph, &avoid_all, sink.node, normal_exits).is_some());
 
-    let (confidence, message_suffix, witness_path) = match confirmed_bypass {
-        Some(path) => (
+    let (confidence, message_suffix, witness_path) = match (confirmed_bypass, &sink.via) {
+        (Some(_), Some(via)) => (
+            FactConfidence::Inconclusive,
+            format!(" INCONCLUSIVE: `{via}` is defined in another crate, which EPIC does not read; it is handed `env` and named like a write, so it may write storage."),
+            None,
+        ),
+        (Some(path), None) => (
             FactConfidence::Asserted,
             String::new(),
             Some((path, sink_to_exit)),
         ),
-        None => {
+        (None, _) => {
             // Find which uncertain node the entry->sink->exit route had to
             // pass through, to name it in the message.
             let blocking: Vec<&str> = entry_to_sink
@@ -463,6 +508,22 @@ fn guard_sites<'a>(
         out.push((c, resolved));
     }
     out
+}
+
+/// Is this the name of a call that writes? `set`, `remove`, `save_x`,
+/// `write_x`, ..
+///
+/// ponytail: a name heuristic for calls into crates EPIC does not read,
+/// and only at the entrypoint's own level (not inside helpers). It never
+/// produces an Asserted finding. Indexing path-dependency crates would
+/// replace it.
+fn looks_like_write(name: &str) -> bool {
+    const VERBS: &[&str] = &[
+        "set", "remove", "delete", "write", "save", "store", "put", "insert",
+    ];
+    VERBS
+        .iter()
+        .any(|v| name == *v || name.starts_with(&format!("{v}_")))
 }
 
 /// ponytail: a name heuristic, used only for calls EPIC cannot see into.
@@ -739,6 +800,7 @@ fn walk_expr_for_sites(
                     kind,
                     value,
                     key,
+                    via: None,
                 });
             }
         } else if method == "transfer" {
@@ -748,6 +810,7 @@ fn walk_expr_for_sites(
                 kind: SinkKind::Transfer,
                 value: None,
                 key: None,
+                via: None,
             });
         }
         walk_expr_for_sites(object, node, line, storage_aliases, auth_calls, sinks);
