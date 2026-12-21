@@ -18,11 +18,13 @@ become 46 after the tuning commits (42 true, 4 false), and 42 at 0.6.0
 `bench/results/soroban/field/classification-0.6.tsv`. Five sinks there
 are withheld pending disclosure.
 
-**Holdout:** 78.6% precision (418 of 532), measured on repos EPIC had
-never been run on, before the four last fixes below. Those fixes were
-designed from the holdout's false positives, so a re-run is no longer a
-holdout measurement. It is recorded in `docs/soroban-field-corpus.md`
-only as a check that the fixes did what they were meant to do.
+**Holdout:** 78.6% on 18 unseen repos, measured on the pre-0.6 build
+(418 of 532 findings true). This is not a 0.6.0 precision figure. The
+four last fixes below were designed from those same holdout findings, so
+that repo set is no longer unseen. A re-run on 0.6.0 left 74 new
+findings unclassified, and this release makes no 0.6.0 precision claim.
+The re-run is recorded in `docs/soroban-field-corpus.md` only as a
+check that the fixes did what they were meant to do.
 
 ### Added
 *   Soroban entrypoints in `#[contractimpl] impl Trait for Contract`

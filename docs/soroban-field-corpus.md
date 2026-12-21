@@ -25,8 +25,8 @@ independent precision figure. The independent figure is below.
 Pinned in `bench/soroban-corpus.toml`. Run with
 `SOROBAN_FIELD_ROLE=holdout scripts/soroban-field.sh`, after the
 tuning commits and **before** any rule was changed for it: **532 non-INFO
-findings, 418 true, 114 false: 78.6% precision.** That is the number
-to quote.
+findings, 418 true, 114 false: 78.6% on 18 unseen repos, measured on
+the pre-0.6 build.** Quote it that way, never as the 0.6.0 number.
 
 The four v0.6.0 fixes (`e8227b2`, `210eeb1`, `71a08f4`, `f3dece5`) were
 designed from those 114 false positives, so re-running the holdout no

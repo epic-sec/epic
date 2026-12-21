@@ -188,10 +188,11 @@ vulnerabilities.
 **Measured precision.** On 14 public Soroban repos used for tuning
 ([docs/soroban-field-corpus.md](docs/soroban-field-corpus.md)), v0.5.1
 reported 357 non-INFO findings, 29 of them true. After tuning the count
-was 46, and at v0.6.0 it is 42, with 38 true and 4 false. On an 18-repo
-holdout that EPIC had never been run on, precision was 78.6% (418 of 532)
-before the last four fixes. Those fixes came from the holdout's false
-positives, so the holdout no longer measures them independently.
+was 46, and at v0.6.0 it is 42, with 38 true and 4 false. Precision was
+78.6% on 18 unseen repos, measured on the pre-0.6 build (418 of 532). That
+is not a 0.6.0 figure: the last four fixes were designed from those same
+findings, so the set is no longer unseen. No 0.6.0 precision is claimed
+until a fresh holdout is classified.
 
 Unlike `epic audit`, this command signals its verdict through its exit
 status — `0` clean, `1` findings at or above `--fail-on` (default `high`),
