@@ -196,6 +196,15 @@ impl SorobanCfgBuilder {
         for stmt in stmts {
             if let Some(is_abort) = terminal_kind(stmt) {
                 self.scan_stmt_helper_calls(current, stmt);
+                // `return a.require_auth();` / `return f(..);`: the returned
+                // expression runs first. The IR has no `return`, so record it
+                // as its own statement or the auth and sinks in it are lost.
+                if let syn::Stmt::Expr(syn::Expr::Return(r), _) = stmt {
+                    if let Some(value) = r.expr.as_deref().filter(|e| !is_err_call(e)) {
+                        let value = syn::Stmt::Expr(value.clone(), Some(Default::default()));
+                        self.push_stmt(current, convert_stmt(&value));
+                    }
+                }
                 let converted = convert_stmt(stmt);
                 self.push_stmt(current, converted);
                 self.mark_exit(current, is_abort);
@@ -209,14 +218,14 @@ impl SorobanCfgBuilder {
                 syn::Stmt::Expr(syn::Expr::Match(expr_match), _) => {
                     current = self.compile_match(expr_match, current);
                 }
-                syn::Stmt::Expr(
-                    syn::Expr::Loop(_) | syn::Expr::While(_) | syn::Expr::ForLoop(_),
-                    _,
-                ) => {
-                    // Boundary, same choice CFGBuilder makes: record the
-                    // statement opaquely, don't enter the body.
-                    let converted = convert_stmt(stmt);
-                    self.push_stmt(current, converted);
+                syn::Stmt::Expr(syn::Expr::ForLoop(f), _) => {
+                    current = self.compile_loop(Some(&f.expr), &f.body.stmts, current, false);
+                }
+                syn::Stmt::Expr(syn::Expr::While(w), _) => {
+                    current = self.compile_loop(Some(&w.cond), &w.body.stmts, current, false);
+                }
+                syn::Stmt::Expr(syn::Expr::Loop(l), _) => {
+                    current = self.compile_loop(None, &l.body.stmts, current, true);
                 }
                 _ => {
                     self.scan_stmt_helper_calls(current, stmt);
@@ -304,6 +313,44 @@ impl SorobanCfgBuilder {
             self.mark_exit(merge_id, true);
         }
         merge_id
+    }
+
+    /// A loop as one pass of its body. `for`/`while` may run it zero times,
+    /// so the loop's exit is reachable around the body; `loop` runs it at
+    /// least once. The header (`for`'s iterator, `while`'s condition) runs
+    /// first, at `current`.
+    ///
+    /// ponytail: one pass, no back edge, and `break`/`continue` are not
+    /// split out: the body's end always reaches the exit. Enough to see the
+    /// sinks and auth a body holds and whether they always run; a fact that
+    /// needs a second iteration (an auth on pass 2 covering a write on pass
+    /// 1) is not modeled.
+    fn compile_loop(
+        &mut self,
+        header: Option<&syn::Expr>,
+        body: &[syn::Stmt],
+        current: usize,
+        runs_once: bool,
+    ) -> usize {
+        if let Some(h) = header {
+            self.scan_helper_calls(current, h);
+            let h = syn::Stmt::Expr(h.clone(), Some(Default::default()));
+            self.push_stmt(current, convert_stmt(&h));
+        }
+        let body_id = self.new_node();
+        let exit_id = self.new_node();
+        self.add_edge(current, body_id);
+        if !runs_once {
+            self.add_edge(current, exit_id);
+        }
+        let body_end = self.compile(body, body_id);
+        if !self.graph.exit_nodes.contains(&body_end) {
+            self.add_edge(body_end, exit_id);
+        } else if runs_once {
+            // The body always leaves the function: nothing follows the loop.
+            self.mark_exit(exit_id, true);
+        }
+        exit_id
     }
 
     fn compile_match(&mut self, expr_match: &syn::ExprMatch, current: usize) -> usize {

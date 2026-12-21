@@ -809,3 +809,17 @@ fn test_002_two_step_handover_is_not_wrong_address() {
     // Without an accept step the nomination is reported as before.
     assert_eq!(names("soroban-002-nominate-only"), vec!["nominate_admin"]);
 }
+
+#[test]
+fn test_001_return_auth_and_loop_bodies() {
+    // (c) `return a.require_auth();` authorizes, and loop bodies are
+    // compiled: a write in one is seen, and an auth in one only covers
+    // what follows when the body always runs.
+    let mut eps: Vec<String> = findings("soroban-001-return-loop")
+        .iter()
+        .map(|d| d.message.split('`').nth(1).unwrap_or("").to_string())
+        .collect();
+    eps.sort();
+    eps.dedup();
+    assert_eq!(eps, vec!["auth_in_loop", "set_loop"]);
+}
