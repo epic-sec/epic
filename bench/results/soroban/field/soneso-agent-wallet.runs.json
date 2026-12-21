@@ -8,7 +8,7 @@
   {
     "crate": "contracts/multicall-router",
     "status": "ok",
-    "entrypoints": 6,
+    "entrypoints": 1,
     "parse_failures": []
   },
   {

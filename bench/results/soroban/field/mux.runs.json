@@ -40,7 +40,7 @@
   {
     "crate": "contracts/mux-recovery",
     "status": "ok",
-    "entrypoints": 18,
+    "entrypoints": 17,
     "parse_failures": []
   },
   {

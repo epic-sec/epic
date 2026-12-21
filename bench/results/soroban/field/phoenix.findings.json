@@ -4,6 +4,29 @@
     "location": {
       "column": 0,
       "file": "contracts/factory/src/contract.rs",
+      "line": 560,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `migrate_admin_key` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 559
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/factory/src/contract.rs",
       "line": 683,
       "node_id": 3,
       "statement_index": null
@@ -151,6 +174,29 @@
     "location": {
       "column": 0,
       "file": "contracts/multihop/src/contract.rs",
+      "line": 332,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `migrate_admin_key` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 331
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/multihop/src/contract.rs",
       "line": 433,
       "node_id": 0,
       "statement_index": null
@@ -239,7 +285,326 @@
     }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 759,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `migrate_admin_key` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 758
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 962,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 865
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 893
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 909
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 954,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 865
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 893
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 909
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 955,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 865
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 893
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 909
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 957,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 865
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 893
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 909
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 958,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 865
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 893
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 909
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 959,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 865
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 893
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 909
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 960,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 865
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 893
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 909
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool/src/contract.rs",
+      "line": 978,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `add_new_key_to_storage` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 978
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_blended/src/contract.rs",
@@ -251,10 +616,34 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 1184
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 1212
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 1226
+        }
+      ]
+    }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_blended/src/contract.rs",
@@ -266,10 +655,34 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 1184
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 1212
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 1226
+        }
+      ]
+    }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_blended/src/contract.rs",
@@ -281,10 +694,34 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 1184
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 1212
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 1226
+        }
+      ]
+    }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_blended/src/contract.rs",
@@ -296,10 +733,34 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 1184
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 1212
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 1226
+        }
+      ]
+    }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_blended/src/contract.rs",
@@ -311,10 +772,34 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 1184
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 1212
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 1226
+        }
+      ]
+    }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_blended/src/contract.rs",
@@ -326,10 +811,34 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 1184
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 1212
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 1226
+        }
+      ]
+    }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_blended/src/contract.rs",
@@ -341,7 +850,31 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 1184
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 1212
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 1226
+        }
+      ]
+    }
   },
   {
     "confidence": "Asserted",
@@ -367,7 +900,30 @@
     }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/pool_stable/src/contract.rs",
+      "line": 782,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `migrate_admin_key` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 781
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_stable/src/contract.rs",
@@ -379,10 +935,42 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 882
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 909
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 925
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 972
+        }
+      ]
+    }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_stable/src/contract.rs",
@@ -394,10 +982,42 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 882
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 909
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 925
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 972
+        }
+      ]
+    }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_stable/src/contract.rs",
@@ -409,10 +1029,42 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 882
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 909
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 925
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 972
+        }
+      ]
+    }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_stable/src/contract.rs",
@@ -424,10 +1076,42 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 882
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 909
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 925
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 972
+        }
+      ]
+    }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_stable/src/contract.rs",
@@ -439,10 +1123,42 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 882
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 909
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 925
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 972
+        }
+      ]
+    }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_stable/src/contract.rs",
@@ -454,10 +1170,42 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 882
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 909
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 925
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 972
+        }
+      ]
+    }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_stable/src/contract.rs",
@@ -469,10 +1217,42 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 882
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 909
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 925
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 972
+        }
+      ]
+    }
   },
   {
-    "confidence": "Inconclusive",
+    "confidence": "Asserted",
     "location": {
       "column": 0,
       "file": "contracts/pool_stable/src/contract.rs",
@@ -484,7 +1264,39 @@
     "rule_id": "EPIC-SOROBAN-001",
     "severity": "Info",
     "target_symbol": 0,
-    "witness": null
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 882
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 909
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 925
+        },
+        {
+          "label": "node 8",
+          "line": 0
+        },
+        {
+          "label": "node 9",
+          "line": 972
+        }
+      ]
+    }
   },
   {
     "confidence": "Asserted",
@@ -505,134 +1317,6 @@
         {
           "label": "node 0",
           "line": 1007
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Inconclusive",
-    "location": {
-      "column": 0,
-      "file": "contracts/pool/src/contract.rs",
-      "line": 962,
-      "node_id": 6,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Info",
-    "target_symbol": 0,
-    "witness": null
-  },
-  {
-    "confidence": "Inconclusive",
-    "location": {
-      "column": 0,
-      "file": "contracts/pool/src/contract.rs",
-      "line": 954,
-      "node_id": 6,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Info",
-    "target_symbol": 0,
-    "witness": null
-  },
-  {
-    "confidence": "Inconclusive",
-    "location": {
-      "column": 0,
-      "file": "contracts/pool/src/contract.rs",
-      "line": 955,
-      "node_id": 6,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Info",
-    "target_symbol": 0,
-    "witness": null
-  },
-  {
-    "confidence": "Inconclusive",
-    "location": {
-      "column": 0,
-      "file": "contracts/pool/src/contract.rs",
-      "line": 957,
-      "node_id": 6,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Info",
-    "target_symbol": 0,
-    "witness": null
-  },
-  {
-    "confidence": "Inconclusive",
-    "location": {
-      "column": 0,
-      "file": "contracts/pool/src/contract.rs",
-      "line": 958,
-      "node_id": 6,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Info",
-    "target_symbol": 0,
-    "witness": null
-  },
-  {
-    "confidence": "Inconclusive",
-    "location": {
-      "column": 0,
-      "file": "contracts/pool/src/contract.rs",
-      "line": 959,
-      "node_id": 6,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Info",
-    "target_symbol": 0,
-    "witness": null
-  },
-  {
-    "confidence": "Inconclusive",
-    "location": {
-      "column": 0,
-      "file": "contracts/pool/src/contract.rs",
-      "line": 960,
-      "node_id": 6,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Info",
-    "target_symbol": 0,
-    "witness": null
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/pool/src/contract.rs",
-      "line": 978,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `add_new_key_to_storage` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 978
         }
       ]
     }
@@ -913,6 +1597,59 @@
     }
   },
   {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stake/src/contract.rs",
+      "line": 278,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "token transfer (.transfer) in `withdraw_rewards` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `settle_user_rewards`: `calculate_pending_rewards`: its own auth coverage is incomplete and it calls `get_reward_history`, more than two calls below the entrypoint, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/stake/src/contract.rs",
+      "line": 279,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `withdraw_rewards` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `settle_user_rewards`: `calculate_pending_rewards`: its own auth coverage is incomplete and it calls `get_reward_history`, more than two calls below the entrypoint, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/stake/src/contract.rs",
+      "line": 360,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `migrate_admin_key` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 359
+        }
+      ]
+    }
+  },
+  {
     "confidence": "Asserted",
     "location": {
       "column": 0,
@@ -974,6 +1711,29 @@
     "location": {
       "column": 0,
       "file": "contracts/trader/src/contract.rs",
+      "line": 315,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `migrate_admin_key` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 314
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/trader/src/contract.rs",
       "line": 455,
       "node_id": 0,
       "statement_index": null
@@ -988,6 +1748,29 @@
         {
           "label": "node 0",
           "line": 455
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/vesting/src/contract.rs",
+      "line": 378,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `migrate_admin_key` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 377
         }
       ]
     }
@@ -1192,5 +1975,35 @@
         }
       ]
     }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "withheld",
+      "line": 0,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "one finding withheld pending disclosure",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": "withheld",
+    "witness": null
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "withheld",
+      "line": 0,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "one finding withheld pending disclosure",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": "withheld",
+    "witness": null
   }
 ]

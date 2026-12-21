@@ -1,8 +1,8 @@
 contracts/factory
 contracts/multihop
+contracts/pool
 contracts/pool_blended
 contracts/pool_stable
-contracts/pool
 contracts/stake
 contracts/token
 contracts/trader

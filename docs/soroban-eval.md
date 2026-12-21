@@ -176,6 +176,13 @@ the crate list -- and with it the order of the findings -- depended on the
 machine's locale. Same findings, as a set; only their order changed. The
 other three digests do not depend on that order.
 
+**Loop bodies (for v0.6.0):** `soroban-001` then becomes
+`de9e50989257437f8f6d58388e721f4d6b17e27263ffd0da37bda3eb4d314c69`.
+Loop bodies are now compiled, so three `__constructor` writes inside
+`for` loops (the `account` example and two others) appear as INFO: 41 ->
+44 raw findings, 28 -> 31 INFO. Critical (11) and Medium (2) are
+unchanged, and so are the other three digests.
+
 `soroban-001` (before the locale note above) is identical to its value at the end of Deliverable 1: the
 D1 review fixes, 002 and the grant exclusion changed no 001 output on the
 corpus. Each script rewrites `bench/results/`; `git diff bench/results`

@@ -9,10 +9,10 @@ findings is in `docs/soroban-eval.md`.
 | Metric | Value |
 |---|---|
 | Contract crates audited | 41 |
-| Findings (raw) | 41 |
+| Findings (raw) | 44 |
 | Critical | 11 |
 | Medium | 2 |
-| Info | 28 |
+| Info | 31 |
 
 ## Recall (CoinFabrik/scout-audit test cases)
 

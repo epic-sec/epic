@@ -2,37 +2,19 @@
   {
     "crate": "backstop",
     "status": "ok",
-    "entrypoints": 1,
-    "parse_failures": []
-  },
-  {
-    "crate": "mocks/mock-pool-factory",
-    "status": "ok",
-    "entrypoints": 1,
-    "parse_failures": []
-  },
-  {
-    "crate": "mocks/mock-pool",
-    "status": "ok",
-    "entrypoints": 2,
-    "parse_failures": []
-  },
-  {
-    "crate": "mocks/moderc3156",
-    "status": "ok",
-    "entrypoints": 2,
+    "entrypoints": 17,
     "parse_failures": []
   },
   {
     "crate": "pool-factory",
     "status": "ok",
-    "entrypoints": 1,
+    "entrypoints": 3,
     "parse_failures": []
   },
   {
     "crate": "pool",
     "status": "ok",
-    "entrypoints": 1,
+    "entrypoints": 27,
     "parse_failures": []
   }
 ]

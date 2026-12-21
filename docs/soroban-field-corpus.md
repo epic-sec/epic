@@ -318,6 +318,27 @@ field xoxno-lending          6bd34d41be3c8dbfb3dbaef8b0d1d89ad59ca58940701054e58
 (axelar, reflector and trustless-work share a digest because each
 produces `[]`.)
 
+Expected values at v0.6.0 (the committed, redacted files):
+
+```
+field allbridge-core         ebb6b8debd5e5491bc7923be5b5cdbcff998a0e52cb037e931ac7aeb26ce4e15
+field axelar-stellar         37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570
+field blend-v2               1c36c11abe11e48887c004b79b8f674b7fe1596514f137055b6484c4d8e383b6
+field comet                  0bb60a8a624bfefd405d58fce73b34116e98036402315bdd95e1eac0f6425e75
+field defindex-strategies    cf44a758b8c12095e5fb05e1eb3068a66f0a0acfb49f4bf5ea887cf072d66a66
+field mux                    3080fa2fb373f26aabb5fbc9b8dcc7f5edc925fe1d23893f92dfd82df62d8123
+field nethermind-private-payments 35afadfdc03be95193363c84b98fe88bc26a98d9d6cb36d2d3bdb3b9bd17a937
+field oz-stellar-contracts   bb5e483eaed2fa6a6582bb37f7d56aca246241bfef7ff1db6a36afeaf2395f6f
+field phoenix                2daf7051bb4242e44bad4f012e41f911a513099c5880e76dd749c8993aec62de
+field reflector              37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570
+field soneso-agent-wallet    6860a1a061fb854e043bf8491a6b2e1a2bc099223beab655355e48b131082d6f
+field streampay              3d5583b6d7a6e259c87076e16b61ef613432ee736b0db0cb6c5e428879a6f67f
+field trustless-work         45af79f14a61347c7db7d88e386f73730d7baf05adb786403df9c5af7fef2e44
+field xoxno-lending          1c5428bf27c66a6ac87be2a7b2b5e8d6a63c142faa7a4b7498ea812c90cc1479
+```
+
+(axelar and reflector still produce `[]`.)
+
 The committed `streampay.findings.json` has one finding withheld pending
 disclosure: its two sinks keep their rule, severity and confidence, but
 their location, symbol, message and witness are replaced. A fresh run of
@@ -325,3 +346,9 @@ their location, symbol, message and witness are replaced. A fresh run of
 will not match the streampay line above until the redaction is lifted.
 `mux.findings.json` has one more finding withheld the same way, moved to
 the end of the file; the mux line above is the redacted file's digest.
+From v0.6.0 the same applies to two sinks in `phoenix.findings.json`
+(newly visible once `impl Trait for Contract` entrypoints were
+analysed), and every withheld sink sits at the end of its repo's file.
+The v0.6.0 verdicts are in `classification-0.6.tsv`, where withheld rows
+keep only their rule, severity, confidence and verdict;
+`classification.tsv` is the v0.5 run, kept as published.

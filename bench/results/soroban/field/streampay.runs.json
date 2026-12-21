@@ -2,7 +2,7 @@
   {
     "crate": "contracts/multisig",
     "status": "ok",
-    "entrypoints": 15,
+    "entrypoints": 13,
     "parse_failures": []
   },
   {

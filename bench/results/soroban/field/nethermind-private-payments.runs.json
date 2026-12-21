@@ -26,19 +26,19 @@
   {
     "crate": "contracts/pool-gvk",
     "status": "ok",
-    "entrypoints": 34,
+    "entrypoints": 26,
     "parse_failures": []
   },
   {
     "crate": "contracts/pool",
     "status": "ok",
-    "entrypoints": 29,
+    "entrypoints": 24,
     "parse_failures": []
   },
   {
     "crate": "contracts/public-key-registry",
     "status": "ok",
-    "entrypoints": 7,
+    "entrypoints": 5,
     "parse_failures": []
   },
   {

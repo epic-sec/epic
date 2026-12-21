@@ -1,0 +1,43 @@
+repo	location	rule	severity	confidence	function	verdict	cause	reason
+allbridge-core	contracts/bridge/src/contract.rs:201	EPIC-SOROBAN-001	Critical	Inconclusive	withdraw_gas_tokens	FP	FP-DEEP	helper guards with Admin::require_exist_auth() (crate common/bridge_storage); sink reported Asserted at the call site
+allbridge-core	contracts/bridge/src/contract.rs:211	EPIC-SOROBAN-001	Critical	Inconclusive	withdraw_bridging_fee_in_tokens	FP	FP-DEEP	helper guards with Admin::require_exist_auth() (crate common/bridge_storage); sink reported Asserted at the call site
+allbridge-core	contracts/messenger/src/contract.rs:124	EPIC-SOROBAN-001	Critical	Inconclusive	withdraw_gas_tokens	FP	FP-DEEP	helper guards with Admin::require_exist_auth() (crate common/bridge_storage); sink reported Asserted at the call site
+comet	factory/src/lib.rs:41	EPIC-SOROBAN-001	Critical	Asserted	init	TP	TP-INIT-RACE	one-time init guarded only by has(WasmHash); first caller sets the pool wasm hash
+mux	contracts/mux-permissions/src/lib.rs:583	EPIC-SOROBAN-002	Medium	Asserted	approve_admin	TP	TP-002-LOW	new_admin promoted to DataKey::Admin after admin approvals, never signs itself
+mux	withheld	EPIC-SOROBAN-001	Critical	Asserted	withheld	TP	WITHHELD	one finding withheld pending disclosure
+phoenix	contracts/factory/src/contract.rs:560	EPIC-SOROBAN-001	Critical	Asserted	migrate_admin_key	TP	TP-BY-DESIGN	intentionally callable without auth (permissionless entrypoint); classified by hand during the v0.6 runs
+phoenix	contracts/factory/src/contract.rs:719	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	"no auth, but writes a constant `true` migration marker (""TODO: remove"")"
+phoenix	contracts/multihop/src/contract.rs:332	EPIC-SOROBAN-001	Critical	Asserted	migrate_admin_key	TP	TP-BY-DESIGN	intentionally callable without auth (permissionless entrypoint); classified by hand during the v0.6 runs
+phoenix	contracts/multihop/src/contract.rs:456	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	"no auth, but writes a constant `true` migration marker (""TODO: remove"")"
+phoenix	contracts/pool/src/contract.rs:759	EPIC-SOROBAN-001	Critical	Asserted	migrate_admin_key	TP	TP-BY-DESIGN	intentionally callable without auth (permissionless entrypoint); classified by hand during the v0.6 runs
+phoenix	contracts/pool/src/contract.rs:978	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	"no auth, but writes a constant `true` migration marker (""TODO: remove"")"
+phoenix	contracts/pool_blended/src/contract.rs:1296	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	"no auth, but writes a constant `true` migration marker (""TODO: remove"")"
+phoenix	contracts/pool_stable/src/contract.rs:782	EPIC-SOROBAN-001	Critical	Asserted	migrate_admin_key	TP	TP-BY-DESIGN	intentionally callable without auth (permissionless entrypoint); classified by hand during the v0.6 runs
+phoenix	contracts/pool_stable/src/contract.rs:1007	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	"no auth, but writes a constant `true` migration marker (""TODO: remove"")"
+phoenix	contracts/stake/src/contract.rs:278	EPIC-SOROBAN-001	Critical	Inconclusive	withdraw_rewards	TP	TP-BY-DESIGN	intentionally callable without auth (permissionless entrypoint); classified by hand during the v0.6 runs
+phoenix	contracts/stake/src/contract.rs:279	EPIC-SOROBAN-001	Critical	Inconclusive	withdraw_rewards	TP	TP-BY-DESIGN	intentionally callable without auth (permissionless entrypoint); classified by hand during the v0.6 runs
+phoenix	contracts/stake/src/contract.rs:360	EPIC-SOROBAN-001	Critical	Asserted	migrate_admin_key	TP	TP-BY-DESIGN	intentionally callable without auth (permissionless entrypoint); classified by hand during the v0.6 runs
+phoenix	contracts/token/src/contract.rs:62	EPIC-SOROBAN-002	Medium	Asserted	set_admin	TP	TP-002-LOW	admin.require_auth() present; new_admin stored without its own auth (one-step admin transfer)
+phoenix	contracts/trader/src/contract.rs:315	EPIC-SOROBAN-001	Critical	Asserted	migrate_admin_key	TP	TP-BY-DESIGN	intentionally callable without auth (permissionless entrypoint); classified by hand during the v0.6 runs
+phoenix	contracts/trader/src/contract.rs:455	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	"no auth, but writes a constant `true` migration marker (""TODO: remove"")"
+phoenix	contracts/vesting/src/contract.rs:378	EPIC-SOROBAN-001	Critical	Asserted	migrate_admin_key	TP	TP-BY-DESIGN	intentionally callable without auth (permissionless entrypoint); classified by hand during the v0.6 runs
+phoenix	contracts/vesting/src/contract.rs:510	EPIC-SOROBAN-001	Critical	Asserted	add_new_key_to_storage	TP	TP-NONE	"no auth, but writes a constant `true` migration marker (""TODO: remove"")"
+phoenix	contracts/vesting/src/contract.rs:523	EPIC-SOROBAN-001	Critical	Asserted	migrate_config	TP	TP-LOW	deployed, no auth: anyone overwrites Config.is_with_minter; only read back by query_config
+phoenix	withheld	EPIC-SOROBAN-001	Critical	Asserted	withheld	TP	WITHHELD	one finding withheld pending disclosure
+phoenix	withheld	EPIC-SOROBAN-001	Critical	Asserted	withheld	TP	WITHHELD	one finding withheld pending disclosure
+streampay	contracts/multisig/src/lib.rs:404	EPIC-SOROBAN-001	Critical	Asserted	execute	TP	TP-BY-DESIGN	permissionless executor once approvals reach threshold
+streampay	contracts/stream-admin/src/lib.rs:759	EPIC-SOROBAN-001	Critical	Asserted	accept_governor	FP	FP-XCONTRACT	core admin_apply -> apply_accept_governor calls actor.require_auth(); write unreachable unless it succeeds
+streampay	contracts/stream-admin/src/lib.rs:1067	EPIC-SOROBAN-001	Critical	Asserted	reclaim_expired	TP	TP-BY-DESIGN	permissionless after expiry; refund goes to the intent sender
+streampay	contracts/stream-admin/src/lib.rs:1286	EPIC-SOROBAN-001	Critical	Inconclusive	policy_execute_asset	TP	TP-BY-DESIGN	timelocked: admin queued it, anyone executes after executable_after
+streampay	contracts/stream-admin/src/lib.rs:1708	EPIC-SOROBAN-001	Critical	Asserted	expire_sender_transfer	TP	TP-BY-DESIGN	permissionless cleanup of an expired pending transfer
+streampay	contracts/stream-nft/src/lib.rs:161	EPIC-SOROBAN-001	Critical	Asserted	initialize	TP	TP-INIT-RACE	one-time init guarded only by has(CoreContract); deployed separately from core
+streampay	contracts/stream-nft/src/lib.rs:164	EPIC-SOROBAN-001	Critical	Asserted	initialize	TP	TP-INIT-RACE	one-time init guarded only by has(CoreContract); deployed separately from core
+streampay	contracts/stream-nft/src/lib.rs:165	EPIC-SOROBAN-001	Critical	Asserted	initialize	TP	TP-INIT-RACE	one-time init guarded only by has(CoreContract); deployed separately from core
+streampay	contracts/stream-nft/src/lib.rs:168	EPIC-SOROBAN-001	Critical	Asserted	initialize	TP	TP-INIT-RACE	one-time init guarded only by has(CoreContract); deployed separately from core
+streampay	contracts/stream-nft/src/lib.rs:487	EPIC-SOROBAN-001	Critical	Asserted	finalize_and_burn	TP	TP-BY-DESIGN	intentionally callable without auth (permissionless entrypoint); classified by hand during the v0.6 runs
+streampay	contracts/stream-nft/src/lib.rs:487	EPIC-SOROBAN-001	Critical	Asserted	finalize_and_burn	TP	TP-BY-DESIGN	intentionally callable without auth (permissionless entrypoint); classified by hand during the v0.6 runs
+streampay	contracts/streaming-payments/src/lib.rs:2868	EPIC-SOROBAN-002	Medium	Asserted	set_admin_contract	TP	TP-002-LOW	governor wires an admin contract (pairing-checked) that never signs itself
+streampay	contracts/streaming-payments/src/lib.rs:4240	EPIC-SOROBAN-001	Critical	Inconclusive	sweep_stream	TP	TP-BY-DESIGN	permissionless dust sweep behind sweep_blocker()
+streampay	withheld	EPIC-SOROBAN-001	Critical	Asserted	withheld	TP	WITHHELD	one finding withheld pending disclosure
+streampay	withheld	EPIC-SOROBAN-001	Critical	Asserted	withheld	TP	WITHHELD	one finding withheld pending disclosure
+trustless-work	contracts/escrow/src/contract.rs:50	EPIC-SOROBAN-001	Critical	Inconclusive	initialize_escrow	TP	TP-BY-DESIGN	intentionally callable without auth (permissionless entrypoint); classified by hand during the v0.6 runs

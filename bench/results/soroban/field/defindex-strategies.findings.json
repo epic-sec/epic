@@ -3,8 +3,86 @@
     "confidence": "Asserted",
     "location": {
       "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 262,
+      "file": "contracts/precept-supply-strategy/src/lib.rs",
+      "line": 135,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 128
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 135
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/precept-supply-strategy/src/lib.rs",
+      "line": 143,
+      "node_id": 6,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Info",
+    "target_symbol": 0,
+    "witness": {
+      "check": null,
+      "path": [
+        {
+          "label": "node 0",
+          "line": 0
+        },
+        {
+          "label": "node 2",
+          "line": 0
+        },
+        {
+          "label": "node 3",
+          "line": 128
+        },
+        {
+          "label": "node 5",
+          "line": 0
+        },
+        {
+          "label": "node 6",
+          "line": 135
+        }
+      ]
+    }
+  },
+  {
+    "confidence": "Asserted",
+    "location": {
+      "column": 0,
+      "file": "contracts/vault4626-strategy/src/lib.rs",
+      "line": 209,
       "node_id": 0,
       "statement_index": null
     },
@@ -17,7 +95,7 @@
       "path": [
         {
           "label": "node 0",
-          "line": 262
+          "line": 185
         }
       ]
     }
@@ -26,475 +104,8 @@
     "confidence": "Asserted",
     "location": {
       "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 265,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `set_broken` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 265
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 268,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `set_skim` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 268
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 271,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `set_exit_fee_bps` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 271
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 276,
-      "node_id": 2,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `set_reported_burn` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 0
-        },
-        {
-          "label": "node 2",
-          "line": 276
-        },
-        {
-          "label": "node 1",
-          "line": 0
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 277,
-      "node_id": 3,
-      "statement_index": null
-    },
-    "message": "storage write (.remove) in `set_reported_burn` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 0
-        },
-        {
-          "label": "node 3",
-          "line": 277
-        },
-        {
-          "label": "node 1",
-          "line": 0
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 283,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `set_hidden_exit_fee_bps` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 283
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 287,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `seize` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 287
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 291,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `set_gain_bps` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 291
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 295,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `set_break_convert_on_withdraw` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 295
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 299,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `set_break_convert_on_deposit` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 299
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 303,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `set_convert_broken` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 303
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 332,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "token transfer (.transfer) in `deposit` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 330
-        },
-        {
-          "label": "node 1",
-          "line": 334
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 337,
-      "node_id": 3,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `deposit` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 330
-        },
-        {
-          "label": "node 2",
-          "line": 0
-        },
-        {
-          "label": "node 3",
-          "line": 336
-        },
-        {
-          "label": "node 4",
-          "line": 339
-        },
-        {
-          "label": "node 6",
-          "line": 341
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 339,
-      "node_id": 4,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `deposit` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 330
-        },
-        {
-          "label": "node 2",
-          "line": 0
-        },
-        {
-          "label": "node 3",
-          "line": 336
-        },
-        {
-          "label": "node 4",
-          "line": 339
-        },
-        {
-          "label": "node 6",
-          "line": 341
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 350,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `withdraw` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 344
-        },
-        {
-          "label": "node 1",
-          "line": 353
-        },
-        {
-          "label": "node 3",
-          "line": 355
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 351,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "token transfer (.transfer) in `withdraw` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 344
-        },
-        {
-          "label": "node 1",
-          "line": 353
-        },
-        {
-          "label": "node 3",
-          "line": 355
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 353,
-      "node_id": 1,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `withdraw` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 344
-        },
-        {
-          "label": "node 1",
-          "line": 353
-        },
-        {
-          "label": "node 3",
-          "line": 355
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/vault4626-strategy/src/testutils.rs",
-      "line": 438,
+      "file": "contracts/vault4626-strategy/src/lib.rs",
+      "line": 210,
       "node_id": 0,
       "statement_index": null
     },
@@ -507,7 +118,7 @@
       "path": [
         {
           "label": "node 0",
-          "line": 438
+          "line": 185
         }
       ]
     }
@@ -516,21 +127,21 @@
     "confidence": "Asserted",
     "location": {
       "column": 0,
-      "file": "contracts/vault4626-strategy/src/test_merkl.rs",
-      "line": 516,
+      "file": "contracts/vault4626-strategy/src/lib.rs",
+      "line": 211,
       "node_id": 0,
       "statement_index": null
     },
-    "message": "storage write (.set) in `arm` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
     "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
+    "severity": "Info",
     "target_symbol": 0,
     "witness": {
       "check": null,
       "path": [
         {
           "label": "node 0",
-          "line": 516
+          "line": 185
         }
       ]
     }
@@ -539,113 +150,21 @@
     "confidence": "Asserted",
     "location": {
       "column": 0,
-      "file": "contracts/vault4626-strategy/src/test_merkl.rs",
-      "line": 517,
+      "file": "contracts/vault4626-strategy/src/lib.rs",
+      "line": 212,
       "node_id": 0,
       "statement_index": null
     },
-    "message": "storage write (.set) in `arm` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
+    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
     "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
+    "severity": "Info",
     "target_symbol": 0,
     "witness": {
       "check": null,
       "path": [
         {
           "label": "node 0",
-          "line": 516
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "test-support/upstream-probes/src/templar.rs",
-      "line": 120,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `supply` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 118
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "test-support/upstream-probes/src/templar.rs",
-      "line": 127,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `accrue` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 125
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "test-support/upstream-probes/src/templar.rs",
-      "line": 138,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "token transfer (.transfer) in `progress_withdrawal` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 138
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "test-support/upstream-probes/src/templar.rs",
-      "line": 145,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `progress_withdrawal` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 138
+          "line": 185
         }
       ]
     }

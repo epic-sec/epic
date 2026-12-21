@@ -2,55 +2,55 @@
   {
     "crate": "contracts/factory",
     "status": "ok",
-    "entrypoints": 5,
+    "entrypoints": 19,
     "parse_failures": []
   },
   {
     "crate": "contracts/multihop",
     "status": "ok",
-    "entrypoints": 4,
-    "parse_failures": []
-  },
-  {
-    "crate": "contracts/pool_blended",
-    "status": "ok",
-    "entrypoints": 3,
-    "parse_failures": []
-  },
-  {
-    "crate": "contracts/pool_stable",
-    "status": "ok",
-    "entrypoints": 3,
+    "entrypoints": 12,
     "parse_failures": []
   },
   {
     "crate": "contracts/pool",
     "status": "ok",
-    "entrypoints": 3,
+    "entrypoints": 22,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/pool_blended",
+    "status": "ok",
+    "entrypoints": 28,
+    "parse_failures": []
+  },
+  {
+    "crate": "contracts/pool_stable",
+    "status": "ok",
+    "entrypoints": 21,
     "parse_failures": []
   },
   {
     "crate": "contracts/stake",
     "status": "ok",
-    "entrypoints": 2,
+    "entrypoints": 13,
     "parse_failures": []
   },
   {
     "crate": "contracts/token",
     "status": "ok",
-    "entrypoints": 3,
+    "entrypoints": 13,
     "parse_failures": []
   },
   {
     "crate": "contracts/trader",
     "status": "ok",
-    "entrypoints": 4,
+    "entrypoints": 18,
     "parse_failures": []
   },
   {
     "crate": "contracts/vesting",
     "status": "ok",
-    "entrypoints": 9,
+    "entrypoints": 26,
     "parse_failures": []
   }
 ]

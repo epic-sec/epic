@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "confidence": "Inconclusive",
+    "location": {
+      "column": 0,
+      "file": "contracts/escrow/src/contract.rs",
+      "line": 50,
+      "node_id": 0,
+      "statement_index": null
+    },
+    "message": "storage write (.set) in `initialize_escrow` is reachable on a path that never calls `require_auth`/`require_auth_for_args`. INCONCLUSIVE: `initialize_escrow`: `validate_initialize_escrow_conditions`: its own auth coverage is incomplete and it calls `validate_escrow_conditions`, more than two calls below the entrypoint, which was not followed.",
+    "rule_id": "EPIC-SOROBAN-001",
+    "severity": "Critical",
+    "target_symbol": 0,
+    "witness": null
+  }
+]

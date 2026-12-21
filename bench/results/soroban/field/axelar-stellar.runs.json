@@ -1,8 +1,8 @@
 [
   {
     "crate": "packages/stellar-axelar-std",
-    "status": "ok",
-    "entrypoints": 34,
+    "status": "partial",
+    "entrypoints": 0,
     "parse_failures": []
   }
 ]

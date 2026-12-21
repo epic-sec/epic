@@ -2,19 +2,13 @@
   {
     "crate": "contracts/precept-supply-strategy",
     "status": "ok",
-    "entrypoints": 16,
+    "entrypoints": 22,
     "parse_failures": []
   },
   {
     "crate": "contracts/vault4626-strategy",
     "status": "ok",
-    "entrypoints": 48,
-    "parse_failures": []
-  },
-  {
-    "crate": "test-support/upstream-probes",
-    "status": "ok",
-    "entrypoints": 13,
+    "entrypoints": 23,
     "parse_failures": []
   }
 ]

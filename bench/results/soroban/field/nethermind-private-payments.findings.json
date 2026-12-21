@@ -26,6 +26,14 @@
         {
           "label": "node 3",
           "line": 139
+        },
+        {
+          "label": "node 5",
+          "line": 152
+        },
+        {
+          "label": "node 7",
+          "line": 157
         }
       ]
     }
@@ -57,6 +65,14 @@
         {
           "label": "node 3",
           "line": 139
+        },
+        {
+          "label": "node 5",
+          "line": 152
+        },
+        {
+          "label": "node 7",
+          "line": 157
         }
       ]
     }
@@ -88,6 +104,14 @@
         {
           "label": "node 3",
           "line": 139
+        },
+        {
+          "label": "node 5",
+          "line": 152
+        },
+        {
+          "label": "node 7",
+          "line": 157
         }
       ]
     }
@@ -98,7 +122,7 @@
       "column": 0,
       "file": "contracts/asp-membership/src/lib.rs",
       "line": 157,
-      "node_id": 3,
+      "node_id": 7,
       "statement_index": null
     },
     "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
@@ -119,6 +143,14 @@
         {
           "label": "node 3",
           "line": 139
+        },
+        {
+          "label": "node 5",
+          "line": 152
+        },
+        {
+          "label": "node 7",
+          "line": 157
         }
       ]
     }
@@ -129,7 +161,7 @@
       "column": 0,
       "file": "contracts/asp-membership/src/lib.rs",
       "line": 158,
-      "node_id": 3,
+      "node_id": 7,
       "statement_index": null
     },
     "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
@@ -150,6 +182,14 @@
         {
           "label": "node 3",
           "line": 139
+        },
+        {
+          "label": "node 5",
+          "line": 152
+        },
+        {
+          "label": "node 7",
+          "line": 157
         }
       ]
     }
@@ -196,52 +236,6 @@
         {
           "label": "node 0",
           "line": 130
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/pool-gvk/src/test.rs",
-      "line": 2024,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `set_root` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 2024
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/pool-gvk/src/test.rs",
-      "line": 2726,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `__constructor` has no `require_auth`, but `__constructor` is invoked once by the host at deployment and is never callable afterward -- deploy-time only, not a bypass. Worth review if it moves funds or trusts a caller-supplied address.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Info",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 2726
         }
       ]
     }
@@ -1195,29 +1189,6 @@
     "confidence": "Asserted",
     "location": {
       "column": 0,
-      "file": "contracts/pool/src/test.rs",
-      "line": 1742,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `set_root` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 1742
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
       "file": "contracts/pool/src/pool.rs",
       "line": 280,
       "node_id": 12,
@@ -1925,29 +1896,6 @@
         {
           "label": "node 12",
           "line": 280
-        }
-      ]
-    }
-  },
-  {
-    "confidence": "Asserted",
-    "location": {
-      "column": 0,
-      "file": "contracts/public-key-registry/src/test.rs",
-      "line": 43,
-      "node_id": 0,
-      "statement_index": null
-    },
-    "message": "storage write (.set) in `verify` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
-    "rule_id": "EPIC-SOROBAN-001",
-    "severity": "Critical",
-    "target_symbol": 0,
-    "witness": {
-      "check": null,
-      "path": [
-        {
-          "label": "node 0",
-          "line": 43
         }
       ]
     }

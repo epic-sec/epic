@@ -20,7 +20,7 @@
   {
     "crate": "contracts/pool",
     "status": "ok",
-    "entrypoints": 33,
+    "entrypoints": 25,
     "parse_failures": []
   }
 ]
