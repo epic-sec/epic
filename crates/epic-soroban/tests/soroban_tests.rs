@@ -791,3 +791,21 @@ fn test_001_non_deployable_code_is_info() {
         vec![Critical]
     );
 }
+
+#[test]
+fn test_002_two_step_handover_is_not_wrong_address() {
+    // (b) Writing a pending-admin slot authorized by the current admin is
+    // step 1 of a two-step handover, when the crate also has step 2: an
+    // entrypoint where the pending address authorizes itself.
+    let names = |name: &str| -> Vec<String> {
+        rule_findings(name, "EPIC-SOROBAN-002")
+            .iter()
+            .map(|d| d.message.split('`').nth(1).unwrap_or("").to_string())
+            .collect()
+    };
+    assert_eq!(names("soroban-002-two-step"), vec!["set_admin"]);
+    // The accepting address may be a parameter checked against the nominee.
+    assert!(names("soroban-002-two-step-compare").is_empty());
+    // Without an accept step the nomination is reported as before.
+    assert_eq!(names("soroban-002-nominate-only"), vec!["nominate_admin"]);
+}

@@ -65,6 +65,11 @@ pub struct SorobanEntrypoint {
     /// in a mock, test, bench, example or spike crate (FP-MOCKCRATE,
     /// FP-NOTWASM, FP-EXAMPLE). Its sinks are reported as INFO.
     pub off_by_default: Option<String>,
+    /// Some entrypoint of this crate accepts a nomination: it binds a
+    /// pending/proposed address with `let` and calls `require_auth()` on
+    /// it. Then writing a pending-admin slot is step 1 of a two-step
+    /// handover, not a wrong-address role change (EPIC-SOROBAN-002).
+    pub accepts_nomination: bool,
 }
 
 /// Attribute macros whose expansion authenticates the caller (an owner or a
@@ -227,6 +232,7 @@ impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
                 off_by_default: self
                     .off_default_cfg(&i.attrs)
                     .or_else(|| self.off_by_default.clone()),
+                accepts_nomination: false,
                 name,
                 file_path: self.file_path.clone(),
                 stmts: i.block.stmts.clone(),
@@ -790,7 +796,108 @@ fn discover(
         fv.visit_file(&file);
     }
     keep_required_features(&mut entrypoints);
+    mark_nomination_accepts(&mut entrypoints);
     (entrypoints, helper_index, assoc_index, parse_failures)
+}
+
+/// The crate directory an entrypoint's file belongs to (its nearest
+/// Cargo.toml).
+fn crate_of(ep: &SorobanEntrypoint) -> Option<PathBuf> {
+    Path::new(&ep.file_path)
+        .ancestors()
+        .skip(1)
+        .find(|d| d.join("Cargo.toml").is_file())
+        .map(Path::to_path_buf)
+}
+
+/// Sets `accepts_nomination` on every entrypoint of a crate that has an
+/// accept step.
+fn mark_nomination_accepts(entrypoints: &mut [SorobanEntrypoint]) {
+    let accepting: HashSet<Option<PathBuf>> = entrypoints
+        .iter()
+        .filter(|ep| accepts_nomination(&ep.stmts))
+        .map(crate_of)
+        .collect();
+    for ep in entrypoints.iter_mut() {
+        ep.accepts_nomination = accepting.contains(&crate_of(ep));
+    }
+}
+
+/// Does this body make a nominee authorize itself? A `let` binds the
+/// nominee (its initializer names a nomination word, as in
+/// `get(&DataKey::PendingAdmin)` or `get_pending_admin(&env)`), and
+/// `require_auth()` is called on it, or on an address compared to it with
+/// `==`/`!=` (`if new_admin != nominee { return Err(..) }`).
+///
+/// ponytail: matches names, not the slot read or the branch taken, and only
+/// in the entrypoint's own body. An accept step that reads the slot through
+/// a helper is missed, and the nomination is reported as before.
+fn accepts_nomination(stmts: &[syn::Stmt]) -> bool {
+    /// The identifiers and string literals of an expression.
+    #[derive(Default)]
+    struct Words(Vec<String>);
+    impl<'ast> Visit<'ast> for Words {
+        fn visit_ident(&mut self, i: &'ast proc_macro2::Ident) {
+            self.0.push(i.to_string());
+        }
+        fn visit_lit_str(&mut self, l: &'ast syn::LitStr) {
+            self.0.push(l.value());
+        }
+    }
+    fn words(e: &syn::Expr) -> Vec<String> {
+        let mut w = Words::default();
+        w.visit_expr(e);
+        w.0
+    }
+    #[derive(Default)]
+    struct V {
+        nominees: HashSet<String>,
+        authorized: HashSet<String>,
+        compared: Vec<(Vec<String>, Vec<String>)>,
+    }
+    impl<'ast> Visit<'ast> for V {
+        fn visit_local(&mut self, l: &'ast syn::Local) {
+            if let (Some(name), Some(init)) = (pat_ident_name(&l.pat), &l.init) {
+                let text = words(&init.expr).join(" ").to_lowercase();
+                if wrong_auth::NOMINATION_WORDS
+                    .iter()
+                    .any(|n| text.contains(n))
+                {
+                    self.nominees.insert(name);
+                }
+            }
+            syn::visit::visit_local(self, l);
+        }
+        fn visit_expr_binary(&mut self, b: &'ast syn::ExprBinary) {
+            if matches!(b.op, syn::BinOp::Eq(_) | syn::BinOp::Ne(_)) {
+                self.compared.push((words(&b.left), words(&b.right)));
+            }
+            syn::visit::visit_expr_binary(self, b);
+        }
+        fn visit_expr_method_call(&mut self, m: &'ast syn::ExprMethodCall) {
+            if m.method == "require_auth" {
+                if let Some(r) = syn_root_ident(&m.receiver) {
+                    self.authorized.insert(r);
+                }
+            }
+            syn::visit::visit_expr_method_call(self, m);
+        }
+    }
+    let mut v = V::default();
+    for s in stmts {
+        v.visit_stmt(s);
+    }
+    let mut accepting = v.nominees.clone();
+    for (l, r) in &v.compared {
+        let names_nominee = |side: &[String]| side.iter().any(|w| v.nominees.contains(w));
+        if names_nominee(l) {
+            accepting.extend(r.iter().cloned());
+        }
+        if names_nominee(r) {
+            accepting.extend(l.iter().cloned());
+        }
+    }
+    accepting.iter().any(|n| v.authorized.contains(n))
 }
 
 /// A crate with no entrypoint outside a non-default feature has no contract
@@ -799,13 +906,6 @@ fn discover(
 /// Its feature gates are not "absent from a deployed build": they are
 /// cleared, and its writes are reported as usual.
 fn keep_required_features(entrypoints: &mut [SorobanEntrypoint]) {
-    let crate_of = |ep: &SorobanEntrypoint| {
-        Path::new(&ep.file_path)
-            .ancestors()
-            .skip(1)
-            .find(|d| d.join("Cargo.toml").is_file())
-            .map(Path::to_path_buf)
-    };
     let by_feature = |ep: &SorobanEntrypoint| {
         ep.off_by_default
             .as_deref()

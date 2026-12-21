@@ -164,6 +164,9 @@ enum KeyRole {
     Other,
     /// Not readable here (an inline macro, a tuple key, ..).
     Unknown,
+    /// A pending admin/owner slot (`PendingAdmin`): step 1 of a two-step
+    /// handover, whose nominee authorizes only when it accepts.
+    Nomination,
     /// An admin/owner slot.
     Role,
 }
@@ -182,7 +185,38 @@ const ROLE_WORDS: &[&str] = &[
 /// into a sub-role: `NewOwner`, `PendingAdmin`, `CONTRACT_OWNER`. Any other
 /// token in front scopes the role to something else -- `MintAuthority`,
 /// `FeeOwner`, `PoolAdmin` -- and the key is not the contract's admin slot.
-const NEUTRAL_QUALIFIERS: &[&str] = &["new", "pending", "proposed", "current", "contract"];
+const NEUTRAL_QUALIFIERS: &[&str] = &[
+    "new",
+    "pending",
+    "proposed",
+    "nominated",
+    "nominee",
+    "candidate",
+    "current",
+    "contract",
+];
+
+/// Qualifiers that make an admin slot a nomination: the address is held
+/// until it accepts, so storing it is not yet a role change.
+pub(crate) const NOMINATION_WORDS: &[&str] =
+    &["pending", "proposed", "nominated", "nominee", "candidate"];
+
+/// `names_role`, telling a nomination slot (`PendingAdmin`) from the
+/// admin slot itself.
+fn slot_role(name: &str) -> KeyRole {
+    if !names_role(name) {
+        return KeyRole::Other;
+    }
+    let nominated = name_tokens(name)
+        .iter()
+        .take_while(|t| !ROLE_WORDS.contains(&t.as_str()))
+        .any(|t| NOMINATION_WORDS.contains(&t.as_str()));
+    if nominated {
+        KeyRole::Nomination
+    } else {
+        KeyRole::Role
+    }
+}
 
 /// Splits a key name into lowercase tokens on `_`, `::`, any other
 /// non-alphanumeric, and CamelCase boundaries (`MintAuthority` -> `mint`,
@@ -239,44 +273,60 @@ fn names_role(name: &str) -> bool {
 /// not its argument), a string literal argument (`Symbol::new(&env,
 /// "admin")`), or -- for a local -- what it was bound to.
 fn key_role(key: &ExpressionNode, key_lets: &HashMap<String, &syn::Expr>) -> KeyRole {
-    let yes = |b: bool| if b { KeyRole::Role } else { KeyRole::Other };
     match &key.kind {
         ExpressionKind::Reference { expression, .. } | ExpressionKind::Dereference(expression) => {
             key_role(expression, key_lets)
         }
         ExpressionKind::Identifier(name) => match key_lets.get(name) {
             Some(init) => syn_key_role(init),
-            None => yes(names_role(name.rsplit("::").next().unwrap_or(name))),
+            None => slot_role(name.rsplit("::").next().unwrap_or(name)),
         },
-        ExpressionKind::Literal(l) => yes(names_role(l)),
+        ExpressionKind::Literal(l) => slot_role(l),
         ExpressionKind::MethodCall {
             method, arguments, ..
-        } => yes(names_role(method.rsplit("::").next().unwrap_or(method))
-            || arguments
-                .iter()
-                .any(|a| matches!(&a.kind, ExpressionKind::Literal(l) if names_role(l)))),
+        } => std::iter::once(slot_role(method.rsplit("::").next().unwrap_or(method)))
+            .chain(arguments.iter().map(|a| match &a.kind {
+                ExpressionKind::Literal(l) => slot_role(l),
+                _ => KeyRole::Other,
+            }))
+            .max()
+            .unwrap_or(KeyRole::Other),
         _ => KeyRole::Unknown,
     }
 }
 
 /// `key_role` on the raw tree, for a key bound to a local.
 fn syn_key_role(expr: &syn::Expr) -> KeyRole {
-    let yes = |b: bool| if b { KeyRole::Role } else { KeyRole::Other };
     let last = |p: &syn::Path| {
         p.segments
             .last()
-            .is_some_and(|s| names_role(&s.ident.to_string()))
+            .map_or(KeyRole::Other, |s| slot_role(&s.ident.to_string()))
     };
-    let lit = |e: &syn::Expr| matches!(e, syn::Expr::Lit(l) if matches!(&l.lit, syn::Lit::Str(s) if names_role(&s.value())));
+    let lit = |e: &syn::Expr| match e {
+        syn::Expr::Lit(syn::ExprLit {
+            lit: syn::Lit::Str(s),
+            ..
+        }) => slot_role(&s.value()),
+        _ => KeyRole::Other,
+    };
     match expr {
         syn::Expr::Reference(r) => syn_key_role(&r.expr),
         syn::Expr::Paren(p) => syn_key_role(&p.expr),
-        syn::Expr::Path(p) => yes(last(&p.path)),
-        syn::Expr::Lit(_) => yes(lit(expr)),
+        syn::Expr::Path(p) => last(&p.path),
+        syn::Expr::Lit(_) => lit(expr),
         syn::Expr::Call(c) => {
-            yes(matches!(&*c.func, syn::Expr::Path(p) if last(&p.path)) || c.args.iter().any(lit))
+            let func = match &*c.func {
+                syn::Expr::Path(p) => last(&p.path),
+                _ => KeyRole::Other,
+            };
+            c.args
+                .iter()
+                .map(lit)
+                .chain([func])
+                .max()
+                .unwrap_or(KeyRole::Other)
         }
-        syn::Expr::Macro(m) => yes(names_role(&m.mac.tokens.to_string())),
+        syn::Expr::Macro(m) => slot_role(&m.mac.tokens.to_string()),
         _ => KeyRole::Unknown,
     }
 }
@@ -497,8 +547,11 @@ pub(crate) fn analyze_entrypoint(
     let mut seen: HashSet<(usize, &str)> = HashSet::new();
     let mut diagnostics = Vec::new();
     for w in &writes {
-        // A third-party grant: the authorizer's own slot is untouched.
-        if w.role == KeyRole::Other || !seen.insert((w.line, w.param)) {
+        // A third-party grant: the authorizer's own slot is untouched. A
+        // nomination, in a crate where the nominee later authorizes its own
+        // acceptance, is step 1 of a two-step handover (FP-TWOSTEP).
+        let handover = w.role == KeyRole::Nomination && ep.accepts_nomination;
+        if w.role == KeyRole::Other || handover || !seen.insert((w.line, w.param)) {
             continue;
         }
         // No authorization of anyone on some route: 001's finding.
@@ -614,7 +667,7 @@ pub(crate) fn analyze_entrypoint(
 
 #[cfg(test)]
 mod tests {
-    use super::names_role;
+    use super::{names_role, slot_role, KeyRole};
 
     #[test]
     fn admin_slot_names() {
@@ -647,6 +700,23 @@ mod tests {
             "XMLAdmin",
         ] {
             assert!(!names_role(no), "{no} should not be an admin slot");
+        }
+        for nom in [
+            "PendingAdmin",
+            "PROPOSED_OWNER",
+            "NomineeGov",
+            "candidate_admin",
+        ] {
+            assert!(
+                slot_role(nom) == KeyRole::Nomination,
+                "{nom} is a nomination"
+            );
+        }
+        for role in ["Admin", "NewOwner", "CurrentAdmin", "AdminPending"] {
+            assert!(
+                slot_role(role) == KeyRole::Role,
+                "{role} is the slot itself"
+            );
         }
     }
 }
