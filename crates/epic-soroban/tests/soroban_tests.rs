@@ -740,3 +740,54 @@ fn test_parse_error_names_the_unclosed_fn() {
     assert!(e.contains("line 18:12"), "{e}");
     assert!(e.contains("line 24"), "{e}");
 }
+
+#[test]
+fn test_001_non_deployable_code_is_info() {
+    // (a) Code that is never part of a deployed contract -- native-only
+    // modules and fns, mock, example and bench crates -- is INFO, like a
+    // constructor. The deployed, unguarded `open` stays Critical.
+    use epic_core::findings::RuleSeverity::{Critical, Info};
+    let sev = |root: &str, path_part: &str| -> Vec<_> {
+        epic_soroban::audit(&fixture_path(root))
+            .findings
+            .into_iter()
+            .filter(|d| d.location.file.contains(path_part))
+            .map(|d| d.severity)
+            .collect()
+    };
+    let ws = "soroban-001-non-deployable";
+    assert_eq!(sev(ws, "contracts/mock-oracle/"), vec![Info]);
+    assert_eq!(sev(ws, "examples/hello/"), vec![Info]);
+    assert_eq!(sev(ws, "benches/src/main.rs"), vec![Info]);
+    // Audited on its own, as the corpus harnesses do: still an example.
+    assert_eq!(
+        sev("soroban-001-non-deployable/examples/hello", "hello/"),
+        vec![Info]
+    );
+
+    // The crate alone, through its module tree: the gate on `mod native;`
+    // reaches native.rs, and a fn-level target cfg is honoured.
+    let vault = "soroban-001-non-deployable/contracts/vault";
+    let all = epic_soroban::audit(&fixture_path(vault)).findings;
+    let by = |name: &str| -> Vec<_> {
+        all.iter()
+            .filter(|d| d.message.contains(&format!("`{name}`")))
+            .map(|d| d.severity)
+            .collect()
+    };
+    assert_eq!(by("open"), vec![Critical]);
+    assert_eq!(by("native_only"), vec![Info]);
+    assert_eq!(by("debug_set"), vec![Info]);
+    assert!(all
+        .iter()
+        .filter(|d| d.severity == Info)
+        .all(|d| d.message.contains("not a bypass")));
+
+    // A crate whose every entrypoint needs a non-default feature is deployed
+    // with that feature on: its writes stay Critical.
+    let req = epic_soroban::audit(&fixture_path("soroban-001-feature-required")).findings;
+    assert_eq!(
+        req.iter().map(|d| d.severity).collect::<Vec<_>>(),
+        vec![Critical]
+    );
+}

@@ -240,8 +240,9 @@ pub fn print_deploy_time_section(diagnostics: &[RuleDiagnostic]) {
         "  {} write(s) not callable in a default deployed build: a constructor",
         diagnostics.len()
     );
-    println!("  (runs once at deployment), or an entrypoint behind a non-default");
-    println!("  feature. Not counted as a vulnerability.");
+    println!("  (runs once at deployment), an entrypoint behind a non-default feature,");
+    println!("  native-only code, or a mock, test, bench or example crate. Not counted");
+    println!("  as a vulnerability.");
     for diag in diagnostics {
         println!();
         println!("    {} {}", "INFO".blue().bold(), diag.rule_id.dimmed());

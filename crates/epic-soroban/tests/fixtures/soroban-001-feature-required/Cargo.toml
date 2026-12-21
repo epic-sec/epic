@@ -1,0 +1,7 @@
+[package]
+name = "oracle"
+version = "0.0.0"
+
+[features]
+use_light = []
+use_map = []

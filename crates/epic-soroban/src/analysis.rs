@@ -324,11 +324,11 @@ fn check_sink(
                 sink.kind.label()
             ),
         )
-    } else if let Some(gate) = &ep.off_by_default {
+    } else if let Some(why) = &ep.off_by_default {
         (
             RuleSeverity::Info,
             format!(
-                "{} in `{}` has no `require_auth`, but `{}` is only compiled under `{gate}`, which needs a feature this crate does not enable by default -- absent from a default build, not a bypass there. Critical in any deployed build that turns the feature on.",
+                "{} in `{}` has no `require_auth`, but `{}` {why}",
                 sink.kind.label(),
                 ep.name,
                 ep.name

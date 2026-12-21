@@ -58,9 +58,12 @@ pub struct SorobanEntrypoint {
     /// `stellar_macros`. The expansion guards the whole body, so a sink in
     /// it is not a bypass (FP-MACRO, docs/soroban-field-corpus.md).
     pub macro_guarded: bool,
-    /// The `cfg(..)` predicate, as written, that leaves this entrypoint out
-    /// of a default build: it needs a cargo feature the crate does not turn
-    /// on by default (FP-FEATURE). Its sinks are reported as INFO.
+    /// Why this entrypoint is never part of a deployed contract, as the
+    /// clause that follows "but `f` " in its INFO message: it needs a
+    /// cargo feature the crate does not enable by default (FP-FEATURE),
+    /// it is native-only (`cfg(not(target_family = "wasm"))`), or it sits
+    /// in a mock, test, bench, example or spike crate (FP-MOCKCRATE,
+    /// FP-NOTWASM, FP-EXAMPLE). Its sinks are reported as INFO.
     pub off_by_default: Option<String>,
 }
 
@@ -148,7 +151,7 @@ struct EntrypointVisitor<'a> {
     /// can also be indexed as `Admin::f` for exact `Type::f(..)` resolution.
     impl_ty: Option<String>,
     /// The crate's default features, from its Cargo.toml. `None` when that
-    /// can't be read: then no entrypoint is treated as off by default.
+    /// can't be read: then no feature gate is treated as off.
     defaults: Option<HashSet<String>>,
     /// An enclosing `impl`/`mod` `cfg` that is off in a default build.
     off_by_default: Option<String>,
@@ -235,35 +238,115 @@ impl<'ast> Visit<'ast> for EntrypointVisitor<'_> {
 }
 
 impl EntrypointVisitor<'_> {
-    /// The first `cfg(..)` on these attributes that is off in a default,
-    /// non-test build, as written.
     fn off_default_cfg(&self, attrs: &[syn::Attribute]) -> Option<String> {
-        let defaults = self.defaults.as_ref()?;
-        attrs.iter().find_map(|a| match &a.meta {
-            syn::Meta::List(l)
-                if a.path().is_ident("cfg")
-                    && cfg_in_default_build(l.tokens.clone(), defaults) == Some(false) =>
-            {
-                Some(format!("cfg({})", l.tokens))
-            }
-            _ => None,
-        })
+        off_cfg(attrs, self.defaults.as_ref())
     }
 }
 
-/// Is this `cfg(..)` predicate on in a default, non-test build of a crate
-/// whose default features are `defaults`? `None` when it depends on
-/// something else (a target, a custom cfg): then it is assumed on.
+/// How an `off_by_default` clause for a feature gate says so; matched by
+/// `keep_required_features`.
+const FEATURE_GATE: &str = "which needs a feature this crate does not enable by default";
+
+/// For the first `cfg(..)` on these attributes that is off in a default,
+/// non-test wasm build, why -- as the `off_by_default` clause.
+fn off_cfg(attrs: &[syn::Attribute], defaults: Option<&HashSet<String>>) -> Option<String> {
+    attrs.iter().find_map(|a| match &a.meta {
+        syn::Meta::List(l)
+            if a.path().is_ident("cfg")
+                && cfg_in_default_build(l.tokens.clone(), defaults) == Some(false) =>
+        {
+            let cfg = format!("cfg({})", l.tokens);
+            Some(if cfg.contains("target_") {
+                format!("is only compiled under `{cfg}`, which a wasm build never enables -- not part of a deployed contract, not a bypass there.")
+            } else {
+                format!("is only compiled under `{cfg}`, {FEATURE_GATE} -- absent from a default build, not a bypass there. Critical in any deployed build that turns the feature on.")
+            })
+        }
+        _ => None,
+    })
+}
+
+/// Directory names that hold code never deployed as a contract. A crate
+/// whose path (from the audited root) has one of these segments, or a
+/// segment containing `mock`, is a mock, test, bench, example or spike.
+const NON_DEPLOYED_DIRS: &[&str] = &[
+    "examples",
+    "example",
+    "benches",
+    "bench",
+    "test-utils",
+    "test_utils",
+    "testutils",
+    "test-support",
+    "test_support",
+    "fuzz",
+    "spikes",
+    "spike",
+];
+
+/// The `off_by_default` clause for a file in a crate that is never
+/// deployed, judged by the crate's path inside its workspace or repo: up
+/// to the nearest enclosing `Cargo.toml` with a `[workspace]` table, or the
+/// repo root (`.git`) if that comes first, else the audited root's parent.
+/// So auditing `examples/hello` on its own still sees `examples`, and
+/// nothing above the project counts.
+///
+/// ponytail: a directory-name convention, not a build model. It can't see
+/// that a crate is only ever a dev-dependency, or that an `examples/` crate
+/// was deployed anyway; reading `[dev-dependencies]` across the workspace
+/// would replace it.
+fn non_deployed_crate(file: &Path, root: &Path) -> Option<String> {
+    let manifest_dir = file
+        .ancestors()
+        .skip(1)
+        .find(|d| d.join("Cargo.toml").is_file())?;
+    let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let (dir, root) = (canon(manifest_dir), canon(root));
+    let project = dir.ancestors().skip(1).find(|d| {
+        d.join(".git").exists()
+            || std::fs::read_to_string(d.join("Cargo.toml"))
+                .is_ok_and(|t| t.contains("[workspace]"))
+    });
+    let base = project.or(root.parent()).unwrap_or(&root);
+    let rel = dir.strip_prefix(base).ok()?;
+    let hit = rel.components().any(|c| {
+        let seg = c.as_os_str().to_string_lossy().to_lowercase();
+        NON_DEPLOYED_DIRS.contains(&seg.as_str()) || seg.contains("mock")
+    });
+    hit.then(|| {
+        format!(
+            "is in `{}`, a mock, test, bench, example or spike crate -- never deployed, not a bypass there.",
+            rel.display()
+        )
+    })
+}
+
+/// Is this `cfg(..)` predicate on in a default, non-test wasm build of a
+/// crate whose default features are `defaults`? A deployed contract is
+/// always wasm, so `target_family = "wasm"` and `target_arch = "wasm32"`
+/// are on and any other target value is off. `None` when it depends on
+/// something else (a custom cfg, or a feature when the defaults could not
+/// be read): then it is assumed on.
 fn cfg_in_default_build(
     tokens: proc_macro2::TokenStream,
-    defaults: &HashSet<String>,
+    defaults: Option<&HashSet<String>>,
 ) -> Option<bool> {
     use proc_macro2::TokenTree as T;
     let tts: Vec<T> = tokens.into_iter().collect();
     match tts.as_slice() {
         [T::Ident(id)] if id == "test" => Some(false),
         [T::Ident(id), T::Punct(eq), T::Literal(lit)] if id == "feature" && eq.as_char() == '=' => {
-            Some(defaults.contains(lit.to_string().trim_matches('"')))
+            defaults.map(|d| d.contains(lit.to_string().trim_matches('"')))
+        }
+        [T::Ident(id), T::Punct(eq), T::Literal(lit)]
+            if (id == "target_family" || id == "target_arch") && eq.as_char() == '=' =>
+        {
+            let wasm = if id == "target_family" {
+                "wasm"
+            } else {
+                "wasm32"
+            };
+            Some(lit.to_string().trim_matches('"') == wasm)
         }
         [T::Ident(id), T::Group(g)] if id == "not" => {
             cfg_in_default_build(g.stream(), defaults).map(|b| !b)
@@ -498,7 +581,7 @@ fn is_build_artifact_dir(entry: &walkdir::DirEntry) -> bool {
 /// or a workspace/repo with no root crate), falls back to walking every
 /// `.rs` file -- the pre-module-tree behavior -- so such layouts still
 /// audit.
-fn source_files(root: &Path) -> Vec<PathBuf> {
+fn source_files(root: &Path) -> Vec<(PathBuf, Option<String>)> {
     let roots: Vec<PathBuf> = ["src/lib.rs", "src/main.rs", "lib.rs", "main.rs"]
         .iter()
         .map(|c| root.join(c))
@@ -511,21 +594,23 @@ fn source_files(root: &Path) -> Vec<PathBuf> {
             .filter_map(|e| e.ok())
             .map(|e| e.into_path())
             .filter(|p| p.extension().is_some_and(|e| e == "rs"))
+            .map(|p| (p, None))
             .collect();
     }
 
     let mut out = Vec::new();
     let mut seen: HashSet<PathBuf> = HashSet::new();
-    // (file, the directory its child `mod`s resolve against).
-    let mut stack: Vec<(PathBuf, PathBuf)> = roots
+    // (file, the directory its child `mod`s resolve against, the gate its
+    // `mod` declaration chain puts on it).
+    let mut stack: Vec<ModFile> = roots
         .into_iter()
         .map(|r| {
             let dir = r.parent().unwrap_or(root).to_path_buf();
-            (r, dir)
+            (r, dir, None)
         })
         .collect();
 
-    while let Some((file, mod_dir)) = stack.pop() {
+    while let Some((file, mod_dir, gate)) = stack.pop() {
         if !seen.insert(file.clone()) {
             continue;
         }
@@ -535,31 +620,52 @@ fn source_files(root: &Path) -> Vec<PathBuf> {
             continue;
         };
         let Ok(parsed) = syn::parse_file(&content) else {
-            out.push(file);
+            out.push((file, gate));
             continue;
         };
-        collect_child_modules(&parsed.items, &mod_dir, &mut stack);
-        out.push(file);
+        let defaults = default_features(&file);
+        let gate = gate.or_else(|| off_cfg(&parsed.attrs, defaults.as_ref()));
+        collect_child_modules(
+            &parsed.items,
+            &mod_dir,
+            &gate,
+            defaults.as_ref(),
+            &mut stack,
+        );
+        out.push((file, gate));
     }
     out
 }
+
+/// A module file to visit: its path, the directory its own `mod`s resolve
+/// against, and the gate inherited from its `mod` declaration chain.
+type ModFile = (PathBuf, PathBuf, Option<String>);
 
 /// Pushes the file of every external `mod name;` declaration (not
 /// `#[cfg(test)]`/testutils-gated) onto `stack`, descending into inline
 /// `mod name { .. }` blocks to reach the file modules nested in them. A
 /// `#[path = "..."]` attribute overrides the conventional filename.
-fn collect_child_modules(items: &[syn::Item], mod_dir: &Path, stack: &mut Vec<(PathBuf, PathBuf)>) {
+fn collect_child_modules(
+    items: &[syn::Item],
+    mod_dir: &Path,
+    gate: &Option<String>,
+    defaults: Option<&HashSet<String>>,
+    stack: &mut Vec<ModFile>,
+) {
     for item in items {
         let syn::Item::Mod(m) = item else { continue };
         if is_cfg_test(&m.attrs) {
             continue;
         }
+        let gate = gate.clone().or_else(|| off_cfg(&m.attrs, defaults));
         let name = m.ident.to_string();
         match &m.content {
             // Inline module: its items are in this same file (the entry
             // visitors already descend into it), but a file module nested
             // inside resolves under `mod_dir/name`.
-            Some((_, inner)) => collect_child_modules(inner, &mod_dir.join(&name), stack),
+            Some((_, inner)) => {
+                collect_child_modules(inner, &mod_dir.join(&name), &gate, defaults, stack)
+            }
             // External `mod name;`: `mod_dir/name.rs` or `mod_dir/name/mod.rs`,
             // unless `#[path = "..."]` names the file explicitly. Either way
             // its own children resolve under `mod_dir/name`.
@@ -577,7 +683,7 @@ fn collect_child_modules(items: &[syn::Item], mod_dir: &Path, stack: &mut Vec<(P
                         f.is_file().then_some(f)
                     });
                 if let Some(t) = target {
-                    stack.push((t, child_dir));
+                    stack.push((t, child_dir, gate));
                 }
             }
         }
@@ -623,7 +729,7 @@ fn discover(
     let mut assoc_index = HelperIndex::default();
     let mut parse_failures = Vec::new();
 
-    for path in source_files(root) {
+    for (path, mod_gate) in source_files(root) {
         let Ok(content) = std::fs::read_to_string(&path) else {
             continue;
         };
@@ -661,13 +767,17 @@ fn discover(
             continue;
         }
 
+        let defaults = default_features(&path);
+        let off_by_default = non_deployed_crate(&path, root)
+            .or(mod_gate)
+            .or_else(|| off_cfg(&file.attrs, defaults.as_ref()));
         let mut ev = EntrypointVisitor {
             file_path: file_path.clone(),
             in_contractimpl: false,
             in_trait_impl: false,
             impl_ty: None,
-            defaults: default_features(&path),
-            off_by_default: None,
+            defaults,
+            off_by_default,
             entrypoints: Vec::new(),
             assoc_index: &mut assoc_index,
         };
@@ -679,7 +789,38 @@ fn discover(
         };
         fv.visit_file(&file);
     }
+    keep_required_features(&mut entrypoints);
     (entrypoints, helper_index, assoc_index, parse_failures)
+}
+
+/// A crate with no entrypoint outside a non-default feature has no contract
+/// in a default build, so one of those features is how it is deployed
+/// (lightecho's oracle builds with `--features use_light` or `use_map`).
+/// Its feature gates are not "absent from a deployed build": they are
+/// cleared, and its writes are reported as usual.
+fn keep_required_features(entrypoints: &mut [SorobanEntrypoint]) {
+    let crate_of = |ep: &SorobanEntrypoint| {
+        Path::new(&ep.file_path)
+            .ancestors()
+            .skip(1)
+            .find(|d| d.join("Cargo.toml").is_file())
+            .map(Path::to_path_buf)
+    };
+    let by_feature = |ep: &SorobanEntrypoint| {
+        ep.off_by_default
+            .as_deref()
+            .is_some_and(|w| w.contains(FEATURE_GATE))
+    };
+    let with_default_build: HashSet<Option<PathBuf>> = entrypoints
+        .iter()
+        .filter(|ep| !by_feature(ep))
+        .map(crate_of)
+        .collect();
+    for ep in entrypoints.iter_mut() {
+        if by_feature(ep) && !with_default_build.contains(&crate_of(ep)) {
+            ep.off_by_default = None;
+        }
+    }
 }
 
 /// Why a file failed to lex, the way rustc says it: an unmatched or
