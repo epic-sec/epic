@@ -452,20 +452,41 @@ pub(crate) fn may_run_reason(graph: &ControlFlowGraph, auth_node: usize) -> Stri
     )
 }
 
+/// The most steps a witness keeps of either leg of its route (entry to
+/// sink, sink to exit). The longest route in soroban-examples is 7 steps.
+const MAX_WITNESS_LEG: usize = 64;
+
 /// The concrete entry -> sink -> normal-exit route, one step per CFG node.
+///
+/// A leg longer than [`MAX_WITNESS_LEG`] keeps its two ends and says how
+/// many steps it left out. Every finding carries its own route, so in a
+/// generated function with thousands of unguarded writes the routes used
+/// to add up to gigabytes: thousands of findings, each thousands of steps
+/// long.
 pub(crate) fn witness(
     graph: &ControlFlowGraph,
     entry_path: &[usize],
     exit_path: &[usize],
 ) -> Witness {
-    let path = entry_path
-        .iter()
-        .chain(exit_path.iter().skip(1))
-        .map(|&n| WitnessStep {
-            line: node_line(graph, n).unwrap_or(0),
-            label: format!("node {n}"),
-        })
-        .collect();
+    let step = |&n: &usize| WitnessStep {
+        line: node_line(graph, n).unwrap_or(0),
+        label: format!("node {n}"),
+    };
+    let mut path = Vec::new();
+    // The sink ends the first leg and starts the second: listed once.
+    for leg in [entry_path, exit_path.get(1..).unwrap_or_default()] {
+        if leg.len() <= MAX_WITNESS_LEG {
+            path.extend(leg.iter().map(step));
+        } else {
+            let half = MAX_WITNESS_LEG / 2;
+            path.extend(leg[..half].iter().map(step));
+            path.push(WitnessStep {
+                line: 0,
+                label: format!("... {} steps omitted ...", leg.len() - 2 * half),
+            });
+            path.extend(leg[leg.len() - half..].iter().map(step));
+        }
+    }
     Witness { check: None, path }
 }
 
@@ -473,7 +494,7 @@ pub(crate) fn witness(
 pub(crate) fn finish(builder: &mut SorobanCfgBuilder, stmts: &[syn::Stmt]) {
     let end = builder.compile(stmts, 0);
     if !builder.is_closed(end) {
-        builder.graph.exit_nodes.push(end);
+        builder.mark_exit(end, false);
     }
 }
 
@@ -1085,27 +1106,63 @@ fn bfs(
     start: usize,
     is_target: impl Fn(usize) -> bool,
 ) -> Option<Vec<usize>> {
-    let mut came_from: HashMap<usize, usize> = HashMap::new();
-    let mut visited: HashSet<usize> = HashSet::new();
+    // Tables indexed by node id (the builder numbers nodes 0, 1, 2, ..),
+    // and each node's successors laid out in edge order: the search
+    // visits nodes in the order a scan of `cfg.edges` per node would, and
+    // so finds the same path, without the scan. That scan made every
+    // search quadratic, and a function with a few thousand branches took
+    // minutes.
+    const NONE: usize = usize::MAX;
+    let size = cfg
+        .edges
+        .iter()
+        .map(|e| e.from.max(e.to))
+        .max()
+        .unwrap_or(0)
+        .max(start)
+        + 1;
+    let mut first = vec![0usize; size + 1];
+    for edge in &cfg.edges {
+        first[edge.from + 1] += 1;
+    }
+    for node in 0..size {
+        first[node + 1] += first[node];
+    }
+    let mut successors = vec![0usize; cfg.edges.len()];
+    let mut fill = first.clone();
+    for edge in &cfg.edges {
+        successors[fill[edge.from]] = edge.to;
+        fill[edge.from] += 1;
+    }
+    let mut blocked = vec![false; size];
+    for &node in avoid_nodes {
+        if node < size {
+            blocked[node] = true;
+        }
+    }
+
+    let mut came_from = vec![NONE; size];
+    let mut visited = vec![false; size];
     let mut queue: VecDeque<usize> = VecDeque::new();
-    visited.insert(start);
+    visited[start] = true;
     queue.push_back(start);
 
     while let Some(node) = queue.pop_front() {
         if is_target(node) {
             let mut path = vec![node];
             let mut cur = node;
-            while let Some(&prev) = came_from.get(&cur) {
-                path.push(prev);
-                cur = prev;
+            while came_from[cur] != NONE {
+                cur = came_from[cur];
+                path.push(cur);
             }
             path.reverse();
             return Some(path);
         }
-        for edge in &cfg.edges {
-            if edge.from == node && !avoid_nodes.contains(&edge.to) && visited.insert(edge.to) {
-                came_from.insert(edge.to, node);
-                queue.push_back(edge.to);
+        for &next in &successors[first[node]..first[node + 1]] {
+            if !blocked[next] && !visited[next] {
+                visited[next] = true;
+                came_from[next] = node;
+                queue.push_back(next);
             }
         }
     }
