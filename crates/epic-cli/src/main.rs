@@ -511,7 +511,7 @@ fn load_workspace(path: &str) -> (Workspace, usize, Vec<String>) {
         }
         files += 1;
         let shown = entry.path().to_string_lossy().into_owned();
-        let content = match std::fs::read_to_string(entry.path()) {
+        let content = match epic_core::source::read_file(entry.path()) {
             Ok(c) => c,
             Err(e) => {
                 failed.push(format!("{shown}: {e}"));

@@ -13,7 +13,6 @@
 //! function in the crate, the call is left unresolved rather than guessed.
 
 use std::collections::HashMap;
-use std::fs;
 use std::path::Path;
 use syn::visit::Visit;
 
@@ -259,7 +258,7 @@ pub fn build_call_graph(root_path: &str) -> CallGraph {
             continue;
         }
         let file_path = entry.path().to_string_lossy().into_owned();
-        let Ok(content) = fs::read_to_string(&file_path) else {
+        let Ok(content) = epic_core::source::read_file(&file_path) else {
             continue;
         };
         let Ok(file_ast) = epic_core::source::parse_file(&content) else {
