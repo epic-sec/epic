@@ -295,6 +295,8 @@ const NON_DEPLOYED_DIRS: &[&str] = &[
     "test-support",
     "test_support",
     "fuzz",
+    "test-harness",
+    "test_harness",
     "spikes",
     "spike",
 ];
@@ -324,10 +326,20 @@ fn non_deployed_crate(file: &Path, root: &Path) -> Option<String> {
     });
     let base = project.or(root.parent()).unwrap_or(&root);
     let rel = dir.strip_prefix(base).ok()?;
-    let hit = rel.components().any(|c| {
-        let seg = c.as_os_str().to_string_lossy().to_lowercase();
-        NON_DEPLOYED_DIRS.contains(&seg.as_str()) || seg.contains("mock")
-    });
+    // A crate sitting directly in a `tests/` directory (`tests/e2e`,
+    // `tests/test-harness`) is test support. Only the immediate parent
+    // counts: `tests` further up says nothing about this crate (a
+    // project that keeps real fixtures under `tests/fixtures/<crate>`).
+    let in_tests_dir = rel.components().count() > 1
+        && dir
+            .parent()
+            .and_then(Path::file_name)
+            .is_some_and(|n| n.eq_ignore_ascii_case("tests"));
+    let hit = in_tests_dir
+        || rel.components().any(|c| {
+            let seg = c.as_os_str().to_string_lossy().to_lowercase();
+            NON_DEPLOYED_DIRS.contains(&seg.as_str()) || seg.contains("mock")
+        });
     hit.then(|| {
         format!(
             "is in `{}`, a mock, test, bench, example or spike crate -- never deployed, not a bypass there.",
@@ -581,6 +593,41 @@ fn is_build_artifact_dir(entry: &walkdir::DirEntry) -> bool {
                     .is_some_and(|p| p.join("Cargo.toml").is_file())))
 }
 
+/// The root file(s) of the crate at `root`: `src/lib.rs`, `src/main.rs`, or
+/// a bare `lib.rs`/`main.rs`.
+fn crate_roots(root: &Path) -> Vec<PathBuf> {
+    ["src/lib.rs", "src/main.rs", "lib.rs", "main.rs"]
+        .iter()
+        .map(|c| root.join(c))
+        .filter(|p| p.is_file())
+        .collect()
+}
+
+/// The crates to audit under `root`, each on its own: `root` if it is a
+/// crate, and every directory below it that has a `Cargo.toml` and a crate
+/// root file. A workspace root is therefore audited member by member,
+/// with the same result as pointing EPIC at each member in turn: one
+/// crate's helpers never resolve calls in another, and a member's `tests/`
+/// directory, which is not a module of anything, is never reached. Empty
+/// when nothing below `root` is laid out as a crate (a loose directory of
+/// sources).
+fn audit_units(root: &Path) -> Vec<PathBuf> {
+    let mut units: Vec<PathBuf> = WalkDir::new(root)
+        .min_depth(1)
+        .into_iter()
+        .filter_entry(|e| !is_build_artifact_dir(e))
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_type().is_dir() && e.path().join("Cargo.toml").is_file())
+        .map(|e| e.into_path())
+        .filter(|d| !crate_roots(d).is_empty())
+        .collect();
+    units.sort();
+    if !crate_roots(root).is_empty() {
+        units.insert(0, root.to_path_buf());
+    }
+    units
+}
+
 /// The `.rs` files that make up the deployable crate(s) under `root`,
 /// found by walking the **module tree** from each crate root rather than
 /// every file in the folder. A `#[cfg(test)] mod` (or `feature =
@@ -592,16 +639,12 @@ fn is_build_artifact_dir(entry: &walkdir::DirEntry) -> bool {
 /// (docs/soroban-field-corpus.md).
 ///
 /// A crate root is `src/lib.rs`, `src/main.rs`, or a bare `lib.rs`/`main.rs`
-/// directly under `root`. If none is found (a loose directory of sources,
-/// or a workspace/repo with no root crate), falls back to walking every
-/// `.rs` file -- the pre-module-tree behavior -- so such layouts still
-/// audit.
+/// directly under `root`. If none is found (a loose directory of sources),
+/// falls back to walking every `.rs` file -- the pre-module-tree behavior
+/// -- so such layouts still audit. A workspace is split into its member
+/// crates before this is called ([`audit_units`]).
 fn source_files(root: &Path) -> Vec<(PathBuf, Option<String>)> {
-    let roots: Vec<PathBuf> = ["src/lib.rs", "src/main.rs", "lib.rs", "main.rs"]
-        .iter()
-        .map(|c| root.join(c))
-        .filter(|p| p.is_file())
-        .collect();
+    let roots = crate_roots(root);
     if roots.is_empty() {
         return WalkDir::new(root)
             .into_iter()
@@ -1144,6 +1187,27 @@ impl SorobanReport {
 }
 
 pub fn audit(root_path: &str) -> SorobanReport {
+    let root = Path::new(root_path);
+    let units = audit_units(root);
+    if units.is_empty() || (units.len() == 1 && units[0] == root) {
+        return audit_crate(root_path);
+    }
+    let mut report = SorobanReport {
+        entrypoints: 0,
+        parse_failures: Vec::new(),
+        findings: Vec::new(),
+    };
+    for unit in units {
+        let one = audit_crate(&unit.to_string_lossy());
+        report.entrypoints += one.entrypoints;
+        report.parse_failures.extend(one.parse_failures);
+        report.findings.extend(one.findings);
+    }
+    report
+}
+
+/// [`audit`] for one crate (or one loose directory of sources).
+fn audit_crate(root_path: &str) -> SorobanReport {
     let (entrypoints, helper_index, assoc_index, mut parse_failures) = discover(root_path);
     let mut findings = Vec::new();
     for ep in &entrypoints {
@@ -1185,6 +1249,17 @@ pub fn audit(root_path: &str) -> SorobanReport {
 /// not a verified-clean crate; `run_soroban_audit` returning 0 findings on
 /// a crate with >0 entrypoints is the only legitimate "clean."
 pub fn count_entrypoints(root_path: &str) -> (usize, Vec<ParseFailure>) {
-    let (entrypoints, _, _, parse_failures) = discover(root_path);
-    (entrypoints.len(), parse_failures)
+    let root = Path::new(root_path);
+    let mut units = audit_units(root);
+    if units.is_empty() {
+        units.push(root.to_path_buf());
+    }
+    let mut total = 0;
+    let mut failures = Vec::new();
+    for unit in units {
+        let (entrypoints, _, _, parse_failures) = discover(&unit.to_string_lossy());
+        total += entrypoints.len();
+        failures.extend(parse_failures);
+    }
+    (total, failures)
 }

@@ -72,7 +72,10 @@ while read -r name repo commit; do
         jq -s --arg p "$dest/" 'walk(if type == "string" then ltrimstr($p) else . end)' > "$OUT/$name.all.json"
 
     jq '[.[] | {crate, status, entrypoints, parse_failures}]' "$OUT/$name.all.json" > "$OUT/$name.runs.json"
-    jq '[.[].findings[]?]' "$OUT/$name.all.json" > "$OUT/$name.findings.json"
+    # A root crate's run also covers the member crates below it, which are
+    # audited on their own lines too: keep each finding once, first seen.
+    jq 'reduce .[].findings[]? as $f ([]; if any(.[]; . == $f) then . else . + [$f] end)' \
+        "$OUT/$name.all.json" > "$OUT/$name.findings.json"
     rm "$OUT/$name.all.json"
     printf '%-28s crates=%-3s partial=%-2s findings=%s (non-INFO %s)\n' "$name" \
         "$(wc -l < "$OUT/$name.crates.txt" | tr -d ' ')" \

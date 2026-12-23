@@ -218,6 +218,63 @@ fn test_cfg_test_crate_root_gates_its_modules() {
     assert!(f.is_empty(), "{f:#?}");
 }
 
+/// Auditing a workspace root walks each member crate's module tree: a
+/// member's `tests/` directory is not reached, a harness crate under
+/// `tests/` is INFO, and the real contract's finding is still reported.
+#[test]
+fn test_workspace_root_skips_member_test_code() {
+    use epic_core::findings::RuleSeverity;
+    let f = findings("soroban-workspace-root");
+    assert_eq!(f.len(), 2, "{f:#?}");
+    let real: Vec<_> = f
+        .iter()
+        .filter(|d| d.severity != RuleSeverity::Info)
+        .collect();
+    assert_eq!(real.len(), 1, "{f:#?}");
+    assert!(real[0].message.contains("`set_limit`"), "{f:#?}");
+    assert!(
+        real[0]
+            .location
+            .file
+            .ends_with("contracts/vault/src/lib.rs"),
+        "{f:#?}"
+    );
+    let info: Vec<_> = f
+        .iter()
+        .filter(|d| d.severity == RuleSeverity::Info)
+        .collect();
+    assert!(info[0].message.contains("`seed`"), "{f:#?}");
+}
+
+/// A workspace root is audited member by member: the result is the
+/// members' own results put together, so a helper in one crate cannot
+/// answer for a call in another.
+#[test]
+fn test_workspace_root_equals_its_members() {
+    let root = fixture_path("soroban-workspace-root");
+    let whole = epic_soroban::audit(&root);
+    let mut parts = Vec::new();
+    let mut entrypoints = 0;
+    for member in [
+        "contracts/registry",
+        "contracts/vault",
+        "tests/test-harness",
+    ] {
+        let one = epic_soroban::audit(&format!("{root}/{member}"));
+        entrypoints += one.entrypoints;
+        parts.extend(one.findings);
+    }
+    assert_eq!(whole.entrypoints, entrypoints);
+    let key = |d: &epic_core::findings::RuleDiagnostic| {
+        (d.location.file.clone(), d.location.line, d.message.clone())
+    };
+    let mut a: Vec<_> = whole.findings.iter().map(key).collect();
+    let mut b: Vec<_> = parts.iter().map(key).collect();
+    a.sort();
+    b.sort();
+    assert_eq!(a, b);
+}
+
 /// Item (a) / leak #15: a `__constructor` write is deploy-time
 /// informational, while the same write in an ordinary entrypoint stays
 /// Critical. Both directions in one fixture.

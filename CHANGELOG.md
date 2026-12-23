@@ -7,6 +7,19 @@ All notable changes to the EPIC project will be documented in this file. This pr
 ## [Unreleased]
 
 ### Fixed
+*   **Soroban: auditing a workspace root reported test code as Critical.**
+    `epic soroban-audit .` at the top of a workspace found no crate root
+    there and fell back to reading every `.rs` file, including each
+    member's `tests/` directory and test-harness crates. A workspace is
+    now audited member by member, each through its own module tree, and
+    the result is the same as pointing EPIC at each member in turn. On
+    one field repository this takes a root run from 138 Critical findings
+    to none. A helper in one member no longer answers for a call in
+    another.
+*   Crates that sit directly inside a `tests/` directory, and crates named
+    `test-harness`, are reported at INFO like mock crates.
+*   `scripts/soroban-field.sh` no longer lists a finding twice when one
+    audited crate contains another.
 *   **A long chain with no brackets killed the process.** Source such
     as `a = a = a = ..`, `x.f().f().f()..`, `Vec<Vec<Vec<..` or thousands
     of `else if` arms nests as deeply as brackets do without using any,
