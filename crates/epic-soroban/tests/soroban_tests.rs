@@ -428,7 +428,33 @@ fn test_proof_shadowed_recipient_is_not_clean() {
 /// Asserted, the one marked `// ?` Inconclusive, and nothing else.
 #[test]
 fn test_nested_control_flow_sinks_and_auth() {
-    let name = "soroban-001-nested-control-flow";
+    assert_marked_lines("soroban-001-nested-control-flow");
+}
+
+/// `transfer_from` / `burn` / `burn_from` / `approve` are sinks when the
+/// address the token will ask to sign is this contract, and `mint` always;
+/// with a user address in that position the token enforces the signature
+/// and nothing is reported.
+#[test]
+fn test_token_sinks_on_contract_authority() {
+    assert_marked_lines("soroban-001-token-sinks");
+    let f = findings("soroban-001-token-sinks");
+    for label in [
+        "allowance spend (.transfer_from)",
+        "token burn (.burn)",
+        "token approval (.approve)",
+        "token mint (.mint)",
+    ] {
+        assert!(
+            f.iter().any(|d| d.message.contains(label)),
+            "{label}: {f:#?}"
+        );
+    }
+}
+
+/// Exactly the lines marked `// !` are reported Asserted, the ones marked
+/// `// ?` Inconclusive, and nothing else.
+fn assert_marked_lines(name: &str) {
     let src = std::fs::read_to_string(format!(
         "{}/tests/fixtures/{name}/src/lib.rs",
         env!("CARGO_MANIFEST_DIR")

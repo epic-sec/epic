@@ -923,6 +923,11 @@ const SITE_METHODS: &[&str] = &[
     "update",
     "try_update",
     "transfer",
+    "transfer_from",
+    "burn",
+    "burn_from",
+    "approve",
+    "mint",
 ];
 
 /// Could this expression hold an authorization, a sink, or a call that

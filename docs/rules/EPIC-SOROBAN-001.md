@@ -9,6 +9,21 @@ Flags a storage write (`env.storage().{instance,persistent,temporary}()
 that is reachable, on some completing path, without passing a
 `require_auth`/`require_auth_for_args` call.
 
+Four more token calls are sinks when they spend **this contract's**
+authority:
+
+| Call | Reported when |
+|---|---|
+| `transfer_from(&spender, &from, &to, &amount)` | `spender` is the contract: it spends an allowance a user granted it |
+| `burn(&from, &amount)`, `burn_from(&spender, &from, &amount)` | the first address is the contract |
+| `approve(&from, &spender, &amount, &expiry)` | `from` is the contract: it opens its own balance to a spender |
+| `mint(&to, &amount)` | always: the token admin signs, which is this contract wherever it issues the token |
+
+"The contract" means `env.current_contract_address()` or a local bound
+to it. With any other address in that position the token contract itself
+runs `require_auth` on it, so the call cannot happen without that
+signature and nothing is reported.
+
 ## Threat Model
 Every `pub fn` in a `#[contractimpl]` block is callable by anyone. If a
 write is reachable on a path with no authorization, anyone can make it:

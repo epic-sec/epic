@@ -6,6 +6,17 @@ All notable changes to the EPIC project will be documented in this file. This pr
 
 ## [Unreleased]
 
+### Added
+*   **Soroban: four more token calls are sinks for EPIC-SOROBAN-001.**
+    `transfer_from`, `burn`, `burn_from` and `approve` are reported when
+    the address the token will ask to sign is this contract
+    (`env.current_contract_address()` or a local bound to it), and
+    `mint(&to, &amount)` always. With a user address in that position the
+    token enforces the signature itself and nothing is reported. On the
+    field corpus (14 repos) and the earlier holdout set (18 repos) this
+    adds no finding in deployable code and three INFO findings in mock
+    crates.
+
 ## [0.6.1] - 2026-12-23
 
 Robustness and recall. No finding on the Solana sweep (248) or the

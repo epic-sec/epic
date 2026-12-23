@@ -32,6 +32,18 @@ pub(crate) enum SinkKind {
     /// `storage.update(key, |old| new)` / `try_update`: a read-modify-write.
     StorageUpdate,
     Transfer,
+    /// `token.transfer_from(&contract, &from, ..)`: this contract spends an
+    /// allowance someone granted it.
+    TransferFrom,
+    /// `token.burn(&contract, ..)` / `burn_from(&contract, ..)`: this
+    /// contract destroys tokens on its own authority.
+    Burn,
+    /// `token.approve(&contract, &spender, ..)`: this contract lets
+    /// someone else spend its balance.
+    Approve,
+    /// `token.mint(&to, &amount)`: new supply, on the token admin's
+    /// authority -- which is this contract's whenever it is the admin.
+    Mint,
     /// A call into another crate, handed `env` and named like a write
     /// (`soroban_kit::storage::set(&env, ..)`): EPIC cannot see into it, so
     /// it may write storage. Never Asserted.
@@ -45,6 +57,10 @@ impl SinkKind {
             SinkKind::StorageRemove => "storage write (.remove)",
             SinkKind::StorageUpdate => "storage write (.update)",
             SinkKind::Transfer => "token transfer (.transfer)",
+            SinkKind::TransferFrom => "allowance spend (.transfer_from)",
+            SinkKind::Burn => "token burn (.burn)",
+            SinkKind::Approve => "token approval (.approve)",
+            SinkKind::Mint => "token mint (.mint)",
             SinkKind::ExternalWrite => "possible storage write via another crate",
         }
     }
@@ -736,7 +752,7 @@ pub(crate) fn scan_nodes(graph: &ControlFlowGraph) -> (Vec<AuthCall>, Vec<Sink>)
     // .instance().get(..)` binds a value read out of storage, and treating
     // it as an alias reported the in-memory `m.set(..)` as a storage write
     // (review finding #4).
-    let mut storage_aliases: HashSet<String> = HashSet::new();
+    let mut aliases = Aliases::default();
     for &node_id in &node_ids {
         let node = &graph.nodes[node_id];
         let mut stmts = Vec::new();
@@ -746,8 +762,14 @@ pub(crate) fn scan_nodes(graph: &ControlFlowGraph) -> (Vec<AuthCall>, Vec<Sink>)
                 name, initializer, ..
             } = &stmt.kind
             {
-                if is_storage_handle(initializer, &storage_aliases) {
-                    storage_aliases.insert(name.clone());
+                if is_storage_handle(initializer, &aliases.storage) {
+                    aliases.storage.insert(name.clone());
+                }
+                // `let this = env.current_contract_address();` -- the same
+                // one idiom, for the token sinks that ask whose authority
+                // a call spends.
+                if is_contract_address(initializer, &aliases.contract) {
+                    aliases.contract.insert(name.clone());
                 }
             }
         }
@@ -767,7 +789,7 @@ pub(crate) fn scan_nodes(graph: &ControlFlowGraph) -> (Vec<AuthCall>, Vec<Sink>)
                 expr,
                 *node_id,
                 stmt.line_number,
-                &storage_aliases,
+                &aliases,
                 &mut auth_calls,
                 &mut sinks,
             );
@@ -776,11 +798,69 @@ pub(crate) fn scan_nodes(graph: &ControlFlowGraph) -> (Vec<AuthCall>, Vec<Sink>)
     (auth_calls, sinks)
 }
 
+/// Locals that stand for something the sink walk asks about: a storage
+/// handle, or this contract's own address.
+#[derive(Default)]
+struct Aliases {
+    storage: HashSet<String>,
+    contract: HashSet<String>,
+}
+
+/// Is `expr` this contract's own address -- `env.current_contract_address()`
+/// or a local bound to it, behind any `&` / `.clone()`?
+fn is_contract_address(expr: &ExpressionNode, aliases: &HashSet<String>) -> bool {
+    match &expr.kind {
+        ExpressionKind::Identifier(n) => aliases.contains(n),
+        ExpressionKind::Reference { expression, .. } | ExpressionKind::Dereference(expression) => {
+            is_contract_address(expression, aliases)
+        }
+        ExpressionKind::MethodCall {
+            object,
+            method,
+            arguments,
+        } => {
+            (method == "current_contract_address" && arguments.is_empty())
+                || (method == "clone"
+                    && arguments.is_empty()
+                    && is_contract_address(object, aliases))
+        }
+        _ => false,
+    }
+}
+
+/// The SEP-41 calls, other than `transfer`, that move value on *this
+/// contract's* authority. The token itself runs `require_auth` on the
+/// address in the first argument (`from` for `burn`/`approve`, `spender`
+/// for `transfer_from`/`burn_from`), so the call is a sink only when that
+/// address is the contract: nobody signs for it, and the entrypoint's own
+/// check is all that stands between a caller and the funds. With a user
+/// address there the token enforces that user's signature, and it is not
+/// reported. `mint(&to, &amount)` names no authorizer -- the token admin
+/// signs, which is this contract wherever it issues the token -- so every
+/// two-argument `.mint` is a sink.
+fn token_sink(method: &str, arguments: &[ExpressionNode], aliases: &Aliases) -> Option<SinkKind> {
+    let (kind, arity) = match method {
+        "transfer_from" => (SinkKind::TransferFrom, 4),
+        "burn" => (SinkKind::Burn, 2),
+        "burn_from" => (SinkKind::Burn, 3),
+        "approve" => (SinkKind::Approve, 4),
+        "mint" => (SinkKind::Mint, 2),
+        _ => return None,
+    };
+    if arguments.len() != arity {
+        return None;
+    }
+    if kind != SinkKind::Mint && !is_contract_address(&arguments[0], &aliases.contract) {
+        return None;
+    }
+    Some(kind)
+}
+
 fn walk_expr_for_sites(
     expr: &ExpressionNode,
     node: usize,
     line: usize,
-    storage_aliases: &HashSet<String>,
+    aliases: &Aliases,
     auth_calls: &mut Vec<AuthCall>,
     sinks: &mut Vec<Sink>,
 ) {
@@ -813,7 +893,7 @@ fn walk_expr_for_sites(
                 address_text: method.clone(),
             });
         } else if method == "set" || method == "remove" {
-            if is_storage_handle(object, storage_aliases) {
+            if is_storage_handle(object, &aliases.storage) {
                 let kind = if method == "set" {
                     SinkKind::StorageSet
                 } else {
@@ -837,7 +917,7 @@ fn walk_expr_for_sites(
                 });
             }
         } else if (method == "update" || method == "try_update")
-            && is_storage_handle(object, storage_aliases)
+            && is_storage_handle(object, &aliases.storage)
         {
             sinks.push(Sink {
                 node,
@@ -856,36 +936,45 @@ fn walk_expr_for_sites(
                 key: None,
                 via: None,
             });
+        } else if let Some(kind) = token_sink(method, arguments, aliases) {
+            sinks.push(Sink {
+                node,
+                line,
+                kind,
+                value: None,
+                key: None,
+                via: None,
+            });
         }
-        walk_expr_for_sites(object, node, line, storage_aliases, auth_calls, sinks);
+        walk_expr_for_sites(object, node, line, aliases, auth_calls, sinks);
         for a in arguments {
-            walk_expr_for_sites(a, node, line, storage_aliases, auth_calls, sinks);
+            walk_expr_for_sites(a, node, line, aliases, auth_calls, sinks);
         }
         return;
     }
     match &expr.kind {
         ExpressionKind::FieldAccess { object, .. } => {
-            walk_expr_for_sites(object, node, line, storage_aliases, auth_calls, sinks)
+            walk_expr_for_sites(object, node, line, aliases, auth_calls, sinks)
         }
         ExpressionKind::BinaryOp { op, lhs, rhs } => {
-            walk_expr_for_sites(lhs, node, line, storage_aliases, auth_calls, sinks);
+            walk_expr_for_sites(lhs, node, line, aliases, auth_calls, sinks);
             if op == "&&" || op == "||" {
                 // The right side may not run: a sink there is still a
                 // sink, but an authorization there guards nothing.
                 let mut skipped = Vec::new();
-                walk_expr_for_sites(rhs, node, line, storage_aliases, &mut skipped, sinks);
+                walk_expr_for_sites(rhs, node, line, aliases, &mut skipped, sinks);
             } else {
-                walk_expr_for_sites(rhs, node, line, storage_aliases, auth_calls, sinks);
+                walk_expr_for_sites(rhs, node, line, aliases, auth_calls, sinks);
             }
         }
         ExpressionKind::Assign { left, right } => {
-            walk_expr_for_sites(left, node, line, storage_aliases, auth_calls, sinks);
-            walk_expr_for_sites(right, node, line, storage_aliases, auth_calls, sinks);
+            walk_expr_for_sites(left, node, line, aliases, auth_calls, sinks);
+            walk_expr_for_sites(right, node, line, aliases, auth_calls, sinks);
         }
         ExpressionKind::Reference { expression, .. }
         | ExpressionKind::Dereference(expression)
         | ExpressionKind::Try(expression) => {
-            walk_expr_for_sites(expression, node, line, storage_aliases, auth_calls, sinks)
+            walk_expr_for_sites(expression, node, line, aliases, auth_calls, sinks)
         }
         _ => {}
     }
