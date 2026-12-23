@@ -1,8 +1,19 @@
 # EPIC v0.6: Soroban precision and recall
 
-## v0.6.1
+## v0.6.2
 
 `cargo install epic --locked` installs this release.
+
+- **Soroban: a test-only crate is no longer audited as contract code.**
+  When a file starts with `#![cfg(test)]`, the modules it declares are
+  skipped with it.
+- **Soroban: more token calls are sinks for EPIC-SOROBAN-001.**
+  `transfer_from`, `burn`, `burn_from` and `approve` are reported when they
+  spend the contract's own authority, and `mint` always.
+
+The Solana side is unchanged.
+
+## v0.6.1
 
 - **Soroban: more writes are seen.** A storage write or transfer nested in
   a `let` initializer, `let .. else`, closure, condition or bare block is

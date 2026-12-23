@@ -6,6 +6,8 @@ All notable changes to the EPIC project will be documented in this file. This pr
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-23
+
 ### Fixed
 *   **Soroban: a test-only crate was audited as contract code.** When a
     file starts with `#![cfg(test)]` (a workspace's integration-test
