@@ -29,6 +29,8 @@ const SIG_VERIFY_METHODS: &[&str] = &["ed25519_verify", "secp256r1_verify", "sec
 pub(crate) enum SinkKind {
     StorageSet,
     StorageRemove,
+    /// `storage.update(key, |old| new)` / `try_update`: a read-modify-write.
+    StorageUpdate,
     Transfer,
     /// A call into another crate, handed `env` and named like a write
     /// (`soroban_kit::storage::set(&env, ..)`): EPIC cannot see into it, so
@@ -41,6 +43,7 @@ impl SinkKind {
         match self {
             SinkKind::StorageSet => "storage write (.set)",
             SinkKind::StorageRemove => "storage write (.remove)",
+            SinkKind::StorageUpdate => "storage write (.update)",
             SinkKind::Transfer => "token transfer (.transfer)",
             SinkKind::ExternalWrite => "possible storage write via another crate",
         }
@@ -176,6 +179,21 @@ pub(crate) fn analyze_entrypoint(
                     });
                 }
             }
+        }
+    }
+
+    // An authorization inside a closure (or a macro's arguments) runs only
+    // if that code does, which EPIC cannot tell: a route around it is
+    // unknown, neither a confirmed bypass nor a guard.
+    for region in builder.may_run_regions.iter().filter(|r| !r.conditional) {
+        if let Some(a) = confirmed_auth
+            .iter()
+            .copied()
+            .filter(|&n| region.holds(n))
+            .min()
+        {
+            uncertain.insert(region.skip);
+            uncertain_reasons.insert(region.skip, may_run_reason(graph, a));
         }
     }
 
@@ -409,6 +427,15 @@ fn check_sink(
     })
 }
 
+pub(crate) fn may_run_reason(graph: &ControlFlowGraph, auth_node: usize) -> String {
+    let at = node_line(graph, auth_node)
+        .map(|l| format!(" (line {l})"))
+        .unwrap_or_default();
+    format!(
+        "an authorization sits inside a closure or macro argument{at}, and whether that code always runs cannot be confirmed"
+    )
+}
+
 /// The concrete entry -> sink -> normal-exit route, one step per CFG node.
 pub(crate) fn witness(
     graph: &ControlFlowGraph,
@@ -429,7 +456,7 @@ pub(crate) fn witness(
 /// Compiles a body and registers its fall-through end as an exit.
 pub(crate) fn finish(builder: &mut SorobanCfgBuilder, stmts: &[syn::Stmt]) {
     let end = builder.compile(stmts, 0);
-    if !builder.graph.exit_nodes.contains(&end) {
+    if !builder.is_closed(end) {
         builder.graph.exit_nodes.push(end);
     }
 }
@@ -618,7 +645,7 @@ fn analyze_helper(
 
     let mut unknown: Option<String> = None;
     for (site, resolved) in guard_sites(&builder, free, assoc) {
-        if site.conditional {
+        if site.conditional || builder.runs_sometimes(site.node) {
             continue;
         }
         let name = &site.name;
@@ -642,6 +669,12 @@ fn analyze_helper(
             Resolved::OpaqueAuth => opaque_auth_reason(site),
         };
         unknown.get_or_insert(reason);
+    }
+
+    for region in builder.may_run_regions.iter().filter(|r| !r.conditional) {
+        if let Some(a) = guards.iter().copied().filter(|&n| region.holds(n)).min() {
+            unknown.get_or_insert_with(|| may_run_reason(graph, a));
+        }
     }
 
     let dom = DominanceChecker::new(graph);
@@ -803,6 +836,17 @@ fn walk_expr_for_sites(
                     via: None,
                 });
             }
+        } else if (method == "update" || method == "try_update")
+            && is_storage_handle(object, storage_aliases)
+        {
+            sinks.push(Sink {
+                node,
+                line,
+                kind: SinkKind::StorageUpdate,
+                value: None,
+                key: None,
+                via: None,
+            });
         } else if method == "transfer" {
             sinks.push(Sink {
                 node,
@@ -823,9 +867,16 @@ fn walk_expr_for_sites(
         ExpressionKind::FieldAccess { object, .. } => {
             walk_expr_for_sites(object, node, line, storage_aliases, auth_calls, sinks)
         }
-        ExpressionKind::BinaryOp { lhs, rhs, .. } => {
+        ExpressionKind::BinaryOp { op, lhs, rhs } => {
             walk_expr_for_sites(lhs, node, line, storage_aliases, auth_calls, sinks);
-            walk_expr_for_sites(rhs, node, line, storage_aliases, auth_calls, sinks);
+            if op == "&&" || op == "||" {
+                // The right side may not run: a sink there is still a
+                // sink, but an authorization there guards nothing.
+                let mut skipped = Vec::new();
+                walk_expr_for_sites(rhs, node, line, storage_aliases, &mut skipped, sinks);
+            } else {
+                walk_expr_for_sites(rhs, node, line, storage_aliases, auth_calls, sinks);
+            }
         }
         ExpressionKind::Assign { left, right } => {
             walk_expr_for_sites(left, node, line, storage_aliases, auth_calls, sinks);

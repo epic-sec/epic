@@ -120,6 +120,19 @@ fn auth_count_for(auths: &[AuthCall], aliases: &HashMap<String, String>, who: &s
         .count()
 }
 
+/// Is some authorization of `who` inside code that may not run (a closure
+/// body, a macro's arguments)?
+fn in_may_run(
+    b: &SorobanCfgBuilder,
+    auths: &[AuthCall],
+    aliases: &HashMap<String, String>,
+    who: &str,
+) -> bool {
+    auth_nodes_for(auths, aliases, who)
+        .iter()
+        .any(|&n| b.may_run_regions.iter().any(|r| r.holds(n)))
+}
+
 fn auth_nodes_for(
     auths: &[AuthCall],
     aliases: &HashMap<String, String>,
@@ -405,7 +418,8 @@ fn summarize(h: &Helper, free_names: &HashSet<String>) -> Summary {
             .calls
             .iter()
             .any(|c| c.args.iter().flatten().any(|a| root(&aliases, a) == p));
-        let unplaced = raw.get(p).copied().unwrap_or(0) > auth_count_for(&auths, &aliases, p);
+        let unplaced = raw.get(p).copied().unwrap_or(0) > auth_count_for(&auths, &aliases, p)
+            || in_may_run(&b, &auths, &aliases, p);
         s.uncertain.push(passed_on || unplaced);
     }
     s
@@ -567,13 +581,14 @@ pub(crate) fn analyze_entrypoint(
         let mut avoid = own.clone();
         avoid.extend(doubts.into_iter().flat_map(|d| d.keys()));
         let strict = bypass(graph, &avoid, w.node, &exits);
-        let unplaced =
-            raw.get(w.param).copied().unwrap_or(0) > auth_count_for(&auths, &aliases, w.param);
+        let unplaced = raw.get(w.param).copied().unwrap_or(0)
+            > auth_count_for(&auths, &aliases, w.param)
+            || in_may_run(&b, &auths, &aliases, w.param);
 
         let reason = if w.role == KeyRole::Unknown {
             Some(format!("the storage key `{}` is written to could not be read, so whether this replaces an admin/owner slot or grants a third-party role cannot be told", w.param))
         } else if unplaced {
-            Some(format!("`{}.require_auth()` appears where the CFG cannot place it (a closure or loop body), so whether it always runs cannot be confirmed", w.param))
+            Some(format!("`{}.require_auth()` sits inside a closure or macro argument, so whether it always runs cannot be confirmed", w.param))
         } else if strict.is_none() {
             doubts.and_then(|d| d.values().next().cloned())
         } else {

@@ -423,6 +423,47 @@ fn test_proof_shadowed_recipient_is_not_clean() {
     assert_eq!(f.len(), 1, "{f:#?}");
 }
 
+/// Sinks and authorizations nested inside another statement are placed on
+/// the paths they run on: exactly the lines marked `// !` are reported
+/// Asserted, the one marked `// ?` Inconclusive, and nothing else.
+#[test]
+fn test_nested_control_flow_sinks_and_auth() {
+    let name = "soroban-001-nested-control-flow";
+    let src = std::fs::read_to_string(format!(
+        "{}/tests/fixtures/{name}/src/lib.rs",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let marked = |mark: &str| -> Vec<usize> {
+        src.lines()
+            .enumerate()
+            .filter(|(_, l)| l.trim_end().ends_with(mark))
+            .map(|(i, _)| i + 1)
+            .collect()
+    };
+    let f = findings(name);
+    let lines = |c: FactConfidence| -> Vec<usize> {
+        let mut v: Vec<usize> = f
+            .iter()
+            .filter(|d| d.confidence == c)
+            .map(|d| d.location.line)
+            .collect();
+        v.sort_unstable();
+        v
+    };
+    assert_eq!(lines(FactConfidence::Asserted), marked("// !"), "{f:#?}");
+    assert_eq!(
+        lines(FactConfidence::Inconclusive),
+        marked("// ?"),
+        "{f:#?}"
+    );
+    assert_eq!(
+        f.len(),
+        marked("// !").len() + marked("// ?").len(),
+        "{f:#?}"
+    );
+}
+
 /// D1 review: a helper call that may not run (right of `||`, in a closure,
 /// in a nested `if`) is not confirmed auth.
 #[test]
@@ -552,6 +593,12 @@ fn test_002_closure_auth_is_inconclusive() {
         "soroban-002-closure-auth-inconclusive",
         FactConfidence::Inconclusive,
     );
+}
+
+/// A closure called on the spot always runs, so the nominee did authorize.
+#[test]
+fn test_002_called_closure_auth_is_clean() {
+    assert!(findings_002("soroban-002-iife-auth-clean").is_empty());
 }
 
 #[test]

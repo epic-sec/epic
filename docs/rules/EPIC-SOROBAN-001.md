@@ -4,7 +4,8 @@
 
 ## Description
 Flags a storage write (`env.storage().{instance,persistent,temporary}()
-.set/.remove`) or token `.transfer(..)` in a `#[contractimpl]` entrypoint
+.set/.remove/.update/.try_update`) or token `.transfer(..)` in a
+`#[contractimpl]` entrypoint
 that is reachable, on some completing path, without passing a
 `require_auth`/`require_auth_for_args` call.
 
@@ -89,5 +90,12 @@ These apply to the Soroban frontend as a whole (both rules unless noted).
   `verify_and_set_claimed`, is a proof gate. It authorizes only the writes
   bound to the values it verifies, so a misnamed function cannot clear an
   unrelated write; a verifier under another name is missed.
-- Loop bodies and closures are opaque to the CFG. Auth inside them is
-  never credited (002 reports INCONCLUSIVE instead).
+- **Closures.** A write inside a closure is reported. An authorization
+  inside a closure counts only when the closure is called on the spot
+  (`(|| { .. })()`). In the closure of an `Option`/`Result`/iterator
+  method (`map`, `and_then`, `for_each`, ..) it may not run, so it guards
+  nothing. In a callback handed to any other function, whether it runs is
+  unknown and the finding is INCONCLUSIVE. Macro arguments are treated
+  the same way.
+- **Loops are one pass.** `break` and `continue` leave the pass; an
+  authorization that only a second iteration would reach is not modelled.
