@@ -1,0 +1,48 @@
+[package]
+name = "epic-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+proc-macro2 = { version = "1.0", features = ["span-locations"] }
+serde_json = "1.0"
+epic-core = { package = "epic-ir", path = "../crates/epic-core" }
+epic-soroban = { path = "../crates/epic-soroban" }
+epic-solana = { path = "../crates/epic-solana" }
+
+# Its own workspace: needs nightly and libFuzzer, so it stays out of the
+# main workspace's build, tests, clippy and fmt.
+[workspace]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "soroban_source"
+path = "fuzz_targets/soroban_source.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "soroban_crate"
+path = "fuzz_targets/soroban_crate.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "solana_source"
+path = "fuzz_targets/solana_source.rs"
+test = false
+doc = false
+bench = false
+
+# `fuzz/run.sh` builds without `--cfg fuzzing`; `cargo fuzz` sets it.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }
