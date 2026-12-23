@@ -5,7 +5,7 @@
       "column": 0,
       "file": "contracts/mux-permissions/src/lib.rs",
       "line": 583,
-      "node_id": 7,
+      "node_id": 13,
       "statement_index": null
     },
     "message": "storage write (.set) in `approve_admin` stores caller-supplied address `new_admin`, but `new_admin` never authorizes on this path: the `require_auth` guarding it is on `approver` (line 550). The role or record it lands in changes hands without the new holder proving control of it.",
@@ -23,12 +23,12 @@
           "line": 549
         },
         {
-          "label": "node 2",
-          "line": 0
+          "label": "node 3",
+          "line": 556
         },
         {
-          "label": "node 3",
-          "line": 561
+          "label": "node 2",
+          "line": 552
         },
         {
           "label": "node 5",
@@ -36,22 +36,46 @@
         },
         {
           "label": "node 6",
-          "line": 570
-        },
-        {
-          "label": "node 7",
-          "line": 583
-        },
-        {
-          "label": "node 10",
-          "line": 591
-        },
-        {
-          "label": "node 12",
-          "line": 593
+          "line": 0
         },
         {
           "label": "node 9",
+          "line": 565
+        },
+        {
+          "label": "node 8",
+          "line": 561
+        },
+        {
+          "label": "node 11",
+          "line": 0
+        },
+        {
+          "label": "node 12",
+          "line": 570
+        },
+        {
+          "label": "node 13",
+          "line": 583
+        },
+        {
+          "label": "node 18",
+          "line": 589
+        },
+        {
+          "label": "node 17",
+          "line": 585
+        },
+        {
+          "label": "node 19",
+          "line": 591
+        },
+        {
+          "label": "node 21",
+          "line": 593
+        },
+        {
+          "label": "node 15",
           "line": 600
         }
       ]

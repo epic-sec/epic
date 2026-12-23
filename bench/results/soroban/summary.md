@@ -49,5 +49,5 @@ so the flagged function is recorded for every case.
 | missing-new-admin-auth | vulnerable | vulnerable-6 | 2 | `001:initialize,002:set_admin` | FIRES |
 | missing-new-admin-auth | remediated | remediated-1 | 1 | `001:initialize` | STILL-FIRES |
 | missing-new-admin-auth | remediated | remediated-2 | 1 | `001:initialize` | STILL-FIRES |
-| missing-new-admin-auth | remediated | remediated-3 | 2 | `001:initialize,002:set_admin?` | STILL-FIRES |
+| missing-new-admin-auth | remediated | remediated-3 | 1 | `001:initialize` | STILL-FIRES |
 | missing-new-admin-auth | remediated | remediated-4 | 1 | `001:initialize` | STILL-FIRES |

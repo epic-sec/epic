@@ -199,7 +199,7 @@ done
     echo
     echo "| Detector | Kind | Case | Findings | Flagged fn | Verdict |"
     echo "|---|---|---|---|---|---|"
-    awk -F'\t' '{print "| " $1 " | " $2 " | " $3 " | " $4 " | \`" $5 "\` | " $6 " |"}' "$RESULTS_DIR/recall.tsv"
+    awk -F'\t' '{print "| " $1 " | " $2 " | " $3 " | " $4 " | `" $5 "` | " $6 " |"}' "$RESULTS_DIR/recall.tsv"
 } > "$SUMMARY"
 
 echo

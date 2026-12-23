@@ -5,8 +5,8 @@
   "files_failed_to_parse": [],
   "handlers": [
     {
-      "name": "create_validator_manager",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/validator/src/lib.rs",
+      "name": "create_program_manager",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/program-manager/src/lib.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
@@ -17,8 +17,8 @@
       }
     },
     {
-      "name": "create_managed_validator",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/validator/src/lib.rs",
+      "name": "create_managed_program",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/program-manager/src/lib.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
@@ -26,6 +26,162 @@
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
         "unresolved_delegate_calls": 1
+      }
+    },
+    {
+      "name": "create_program_upgrade",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/program-manager/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "close_managed_program_account",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/program-manager/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "close_upgrade_account",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/program-manager/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "set_as_executed",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/program-manager/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "create_manager",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 1
+      }
+    },
+    {
+      "name": "add_user",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 1
+      }
+    },
+    {
+      "name": "change_role",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "create_proxy",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 7
+      }
+    },
+    {
+      "name": "add_proxy",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 7
+      }
+    },
+    {
+      "name": "activate_proxy",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 2
+      }
+    },
+    {
+      "name": "approve_proxy",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 2
+      }
+    },
+    {
+      "name": "reject_proxy",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 2
+      }
+    },
+    {
+      "name": "execute_tx_proxy",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 2
       }
     },
     {
@@ -215,186 +371,6 @@
       }
     },
     {
-      "name": "create_manager",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 1
-      }
-    },
-    {
-      "name": "add_user",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 1
-      }
-    },
-    {
-      "name": "change_role",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "create_proxy",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 7
-      }
-    },
-    {
-      "name": "add_proxy",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 7
-      }
-    },
-    {
-      "name": "activate_proxy",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 2
-      }
-    },
-    {
-      "name": "approve_proxy",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 2
-      }
-    },
-    {
-      "name": "reject_proxy",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 2
-      }
-    },
-    {
-      "name": "execute_tx_proxy",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/roles/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 2
-      }
-    },
-    {
-      "name": "create_program_manager",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/program-manager/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 1
-      }
-    },
-    {
-      "name": "create_managed_program",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/program-manager/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 1
-      }
-    },
-    {
-      "name": "create_program_upgrade",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/program-manager/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "close_managed_program_account",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/program-manager/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "close_upgrade_account",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/program-manager/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "set_as_executed",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/program-manager/src/lib.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
       "name": "track_meta",
       "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/txmeta/src/lib.rs",
       "status": {
@@ -404,6 +380,30 @@
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
         "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "create_validator_manager",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/validator/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 1
+      }
+    },
+    {
+      "name": "create_managed_validator",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-mpl/programs/validator/src/lib.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 1
       }
     }
   ]

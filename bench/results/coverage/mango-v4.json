@@ -5,20 +5,53 @@
   "files_failed_to_parse": [],
   "handlers": [
     {
-      "name": "perp_cancel_all_orders_by_side",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_cancel_all_orders_by_side.rs",
+      "name": "account_buyback_fees_with_mngo",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/account_buyback_fees_with_mngo.rs",
       "status": {
-        "status": "FullyAnalyzed"
+        "status": "PartiallyAnalyzed",
+        "boundary_warnings": [
+          "LoopDetected"
+        ]
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 3
+        "unresolved_delegate_calls": 10
       }
     },
     {
-      "name": "group_change_insurance_fund",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/group_change_insurance_fund.rs",
+      "name": "account_close",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/account_close.rs",
+      "status": {
+        "status": "PartiallyAnalyzed",
+        "boundary_warnings": [
+          "LoopDetected"
+        ]
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 1
+      }
+    },
+    {
+      "name": "account_edit",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/account_edit.rs",
+      "status": {
+        "status": "PartiallyAnalyzed",
+        "boundary_warnings": [
+          "MatchExpression"
+        ]
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 1
+      }
+    },
+    {
+      "name": "account_expand",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/account_expand.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
@@ -29,32 +62,20 @@
       }
     },
     {
-      "name": "token_withdraw",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_withdraw.rs",
+      "name": "account_size_migration",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/account_size_migration.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 7
+        "unresolved_delegate_calls": 4
       }
     },
     {
-      "name": "perp_cancel_order_by_client_order_id",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_cancel_order_by_client_order_id.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 3
-      }
-    },
-    {
-      "name": "group_withdraw_insurance_fund",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/group_withdraw_insurance_fund.rs",
+      "name": "account_toggle_freeze",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/account_toggle_freeze.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
@@ -65,35 +86,8 @@
       }
     },
     {
-      "name": "perp_settle_fees",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_settle_fees.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 7
-      }
-    },
-    {
-      "name": "token_deregister",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_deregister.rs",
-      "status": {
-        "status": "PartiallyAnalyzed",
-        "boundary_warnings": [
-          "LoopDetected"
-        ]
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 4
-      }
-    },
-    {
-      "name": "perp_update_funding",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_update_funding.rs",
+      "name": "admin_perp_withdraw_fees",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/admin_perp_withdraw_fees.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
@@ -104,15 +98,15 @@
       }
     },
     {
-      "name": "serum3_cancel_order_by_client_order_id",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_cancel_order_by_client_order_id.rs",
+      "name": "admin_token_withdraw_fees",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/admin_token_withdraw_fees.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 3
+        "unresolved_delegate_calls": 2
       }
     },
     {
@@ -128,27 +122,39 @@
       }
     },
     {
-      "name": "token_register",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_register.rs",
+      "name": "alt_set",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/alt_set.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 6
+        "unresolved_delegate_calls": 3
       }
     },
     {
-      "name": "token_add_bank",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_add_bank.rs",
+      "name": "benchmark",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/benchmark.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 6
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "compute_account_data",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/compute_account_data.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 3
       }
     },
     {
@@ -180,8 +186,20 @@
       }
     },
     {
-      "name": "perp_cancel_order",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_cancel_order.rs",
+      "name": "group_change_insurance_fund",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/group_change_insurance_fund.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 4
+      }
+    },
+    {
+      "name": "group_close",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/group_close.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
@@ -192,19 +210,54 @@
       }
     },
     {
-      "name": "serum3_place_order",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_place_order.rs",
+      "name": "group_create",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/group_create.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 5
+      }
+    },
+    {
+      "name": "group_edit",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/group_edit.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 1
+      }
+    },
+    {
+      "name": "group_withdraw_insurance_fund",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/group_withdraw_insurance_fund.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 1
+      }
+    },
+    {
+      "name": "health_check",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/health_check.rs",
       "status": {
         "status": "PartiallyAnalyzed",
         "boundary_warnings": [
-          "MatchExpression",
-          "LoopDetected"
+          "MatchExpression"
         ]
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 9
+        "unresolved_delegate_calls": 2
       }
     },
     {
@@ -236,57 +289,6 @@
       }
     },
     {
-      "name": "perp_cancel_all_orders",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_cancel_all_orders.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 3
-      }
-    },
-    {
-      "name": "group_edit",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/group_edit.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 1
-      }
-    },
-    {
-      "name": "account_buyback_fees_with_mngo",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/account_buyback_fees_with_mngo.rs",
-      "status": {
-        "status": "PartiallyAnalyzed",
-        "boundary_warnings": [
-          "LoopDetected"
-        ]
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 10
-      }
-    },
-    {
-      "name": "token_charge_collateral_fees",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_charge_collateral_fees.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 4
-      }
-    },
-    {
       "name": "ix_gate_set",
       "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/ix_gate_set.rs",
       "status": {
@@ -302,8 +304,56 @@
       }
     },
     {
-      "name": "benchmark",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/benchmark.rs",
+      "name": "perp_cancel_all_orders",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_cancel_all_orders.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 3
+      }
+    },
+    {
+      "name": "perp_cancel_all_orders_by_side",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_cancel_all_orders_by_side.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 3
+      }
+    },
+    {
+      "name": "perp_cancel_order",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_cancel_order.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 3
+      }
+    },
+    {
+      "name": "perp_cancel_order_by_client_order_id",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_cancel_order_by_client_order_id.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 3
+      }
+    },
+    {
+      "name": "perp_close_market",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_close_market.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
@@ -314,32 +364,8 @@
       }
     },
     {
-      "name": "token_conditional_swap_cancel",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_conditional_swap_cancel.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 5
-      }
-    },
-    {
-      "name": "token_conditional_swap_create",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_conditional_swap_create.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 4
-      }
-    },
-    {
-      "name": "token_update_index_and_rate",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_update_index_and_rate.rs",
+      "name": "perp_consume_events",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_consume_events.rs",
       "status": {
         "status": "PartiallyAnalyzed",
         "boundary_warnings": [
@@ -354,27 +380,51 @@
       }
     },
     {
-      "name": "token_conditional_swap_start",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_conditional_swap_start.rs",
+      "name": "perp_create_market",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_create_market.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 5
+        "unresolved_delegate_calls": 2
       }
     },
     {
-      "name": "group_create",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/group_create.rs",
+      "name": "perp_deactivate_position",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_deactivate_position.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 5
+        "unresolved_delegate_calls": 3
+      }
+    },
+    {
+      "name": "perp_edit_market",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_edit_market.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 3
+      }
+    },
+    {
+      "name": "perp_force_close_position",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_force_close_position.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 8
       }
     },
     {
@@ -387,6 +437,262 @@
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
         "unresolved_delegate_calls": 5
+      }
+    },
+    {
+      "name": "perp_liq_base_or_positive_pnl",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_liq_base_or_positive_pnl.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 10
+      }
+    },
+    {
+      "name": "perp_liq_force_cancel_orders",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_liq_force_cancel_orders.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 3
+      }
+    },
+    {
+      "name": "perp_liq_negative_pnl_or_bankruptcy",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_liq_negative_pnl_or_bankruptcy.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 15
+      }
+    },
+    {
+      "name": "perp_place_order",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_place_order.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 7
+      }
+    },
+    {
+      "name": "perp_settle_fees",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_settle_fees.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 7
+      }
+    },
+    {
+      "name": "perp_settle_pnl",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_settle_pnl.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 13
+      }
+    },
+    {
+      "name": "perp_settle_unmatched",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_settle_unmatched.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 7
+      }
+    },
+    {
+      "name": "perp_update_funding",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_update_funding.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 2
+      }
+    },
+    {
+      "name": "sequence_check",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/sequence_check.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 1
+      }
+    },
+    {
+      "name": "serum3_cancel_all_orders",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_cancel_all_orders.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 4
+      }
+    },
+    {
+      "name": "serum3_cancel_order",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_cancel_order.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 3
+      }
+    },
+    {
+      "name": "serum3_cancel_order_by_client_order_id",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_cancel_order_by_client_order_id.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 3
+      }
+    },
+    {
+      "name": "serum3_close_open_orders",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_close_open_orders.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 2
+      }
+    },
+    {
+      "name": "serum3_create_open_orders",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_create_open_orders.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 3
+      }
+    },
+    {
+      "name": "serum3_deregister_market",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_deregister_market.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "serum3_edit_market",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_edit_market.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 2
+      }
+    },
+    {
+      "name": "serum3_liq_force_cancel_orders",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_liq_force_cancel_orders.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 12
+      }
+    },
+    {
+      "name": "serum3_place_order",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_place_order.rs",
+      "status": {
+        "status": "PartiallyAnalyzed",
+        "boundary_warnings": [
+          "MatchExpression",
+          "LoopDetected"
+        ]
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 9
+      }
+    },
+    {
+      "name": "serum3_register_market",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_register_market.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 6
+      }
+    },
+    {
+      "name": "stub_oracle_close",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/stub_oracle_close.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "stub_oracle_create",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/stub_oracle_create.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 3
       }
     },
     {
@@ -414,56 +720,32 @@
       }
     },
     {
-      "name": "perp_liq_negative_pnl_or_bankruptcy",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_liq_negative_pnl_or_bankruptcy.rs",
+      "name": "token_add_bank",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_add_bank.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 15
+        "unresolved_delegate_calls": 6
       }
     },
     {
-      "name": "serum3_close_open_orders",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_close_open_orders.rs",
+      "name": "token_charge_collateral_fees",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_charge_collateral_fees.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 2
+        "unresolved_delegate_calls": 4
       }
     },
     {
-      "name": "perp_close_market",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_close_market.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "perp_edit_market",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_edit_market.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 3
-      }
-    },
-    {
-      "name": "token_liq_with_token",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_liq_with_token.rs",
+      "name": "token_conditional_swap_cancel",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_conditional_swap_cancel.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
@@ -474,50 +756,10 @@
       }
     },
     {
-      "name": "admin_perp_withdraw_fees",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/admin_perp_withdraw_fees.rs",
+      "name": "token_conditional_swap_create",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_conditional_swap_create.rs",
       "status": {
         "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 2
-      }
-    },
-    {
-      "name": "perp_settle_pnl",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_settle_pnl.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 13
-      }
-    },
-    {
-      "name": "account_toggle_freeze",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/account_toggle_freeze.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 1
-      }
-    },
-    {
-      "name": "perp_consume_events",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_consume_events.rs",
-      "status": {
-        "status": "PartiallyAnalyzed",
-        "boundary_warnings": [
-          "LoopDetected",
-          "MatchExpression"
-        ]
       },
       "mutation": {
         "visible_writes": 0,
@@ -526,27 +768,15 @@
       }
     },
     {
-      "name": "serum3_deregister_market",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_deregister_market.rs",
+      "name": "token_conditional_swap_start",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_conditional_swap_start.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "serum3_liq_force_cancel_orders",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_liq_force_cancel_orders.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 12
+        "unresolved_delegate_calls": 5
       }
     },
     {
@@ -559,57 +789,6 @@
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
         "unresolved_delegate_calls": 5
-      }
-    },
-    {
-      "name": "serum3_register_market",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_register_market.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 6
-      }
-    },
-    {
-      "name": "token_force_close_borrows_with_token",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_force_close_borrows_with_token.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 5
-      }
-    },
-    {
-      "name": "account_close",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/account_close.rs",
-      "status": {
-        "status": "PartiallyAnalyzed",
-        "boundary_warnings": [
-          "LoopDetected"
-        ]
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 1
-      }
-    },
-    {
-      "name": "stub_oracle_create",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/stub_oracle_create.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 3
       }
     },
     {
@@ -637,8 +816,8 @@
       }
     },
     {
-      "name": "token_liq_bankruptcy",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_liq_bankruptcy.rs",
+      "name": "token_deregister",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_deregister.rs",
       "status": {
         "status": "PartiallyAnalyzed",
         "boundary_warnings": [
@@ -648,217 +827,7 @@
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 8
-      }
-    },
-    {
-      "name": "account_edit",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/account_edit.rs",
-      "status": {
-        "status": "PartiallyAnalyzed",
-        "boundary_warnings": [
-          "MatchExpression"
-        ]
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 1
-      }
-    },
-    {
-      "name": "perp_liq_force_cancel_orders",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_liq_force_cancel_orders.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 3
-      }
-    },
-    {
-      "name": "alt_set",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/alt_set.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 3
-      }
-    },
-    {
-      "name": "serum3_edit_market",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_edit_market.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 2
-      }
-    },
-    {
-      "name": "perp_settle_unmatched",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_settle_unmatched.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 7
-      }
-    },
-    {
-      "name": "stub_oracle_close",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/stub_oracle_close.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "admin_token_withdraw_fees",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/admin_token_withdraw_fees.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 2
-      }
-    },
-    {
-      "name": "serum3_create_open_orders",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_create_open_orders.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 3
-      }
-    },
-    {
-      "name": "token_force_withdraw",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_force_withdraw.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 9
-      }
-    },
-    {
-      "name": "compute_account_data",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/compute_account_data.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 3
-      }
-    },
-    {
-      "name": "perp_deactivate_position",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_deactivate_position.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 3
-      }
-    },
-    {
-      "name": "account_expand",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/account_expand.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
         "unresolved_delegate_calls": 4
-      }
-    },
-    {
-      "name": "token_register_trustless",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_register_trustless.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 7
-      }
-    },
-    {
-      "name": "group_close",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/group_close.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 3
-      }
-    },
-    {
-      "name": "health_check",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/health_check.rs",
-      "status": {
-        "status": "PartiallyAnalyzed",
-        "boundary_warnings": [
-          "MatchExpression"
-        ]
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 2
-      }
-    },
-    {
-      "name": "sequence_check",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/sequence_check.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 1
-      }
-    },
-    {
-      "name": "perp_place_order",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_place_order.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 7
       }
     },
     {
@@ -877,58 +846,37 @@
       }
     },
     {
-      "name": "serum3_cancel_all_orders",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_cancel_all_orders.rs",
+      "name": "token_force_close_borrows_with_token",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_force_close_borrows_with_token.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 4
+        "unresolved_delegate_calls": 5
       }
     },
     {
-      "name": "account_size_migration",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/account_size_migration.rs",
+      "name": "token_force_withdraw",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_force_withdraw.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 4
+        "unresolved_delegate_calls": 9
       }
     },
     {
-      "name": "perp_liq_base_or_positive_pnl",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_liq_base_or_positive_pnl.rs",
+      "name": "token_liq_bankruptcy",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_liq_bankruptcy.rs",
       "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 10
-      }
-    },
-    {
-      "name": "serum3_cancel_order",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/serum3_cancel_order.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 3
-      }
-    },
-    {
-      "name": "perp_force_close_position",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_force_close_position.rs",
-      "status": {
-        "status": "FullyAnalyzed"
+        "status": "PartiallyAnalyzed",
+        "boundary_warnings": [
+          "LoopDetected"
+        ]
       },
       "mutation": {
         "visible_writes": 0,
@@ -937,15 +885,67 @@
       }
     },
     {
-      "name": "perp_create_market",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/perp_create_market.rs",
+      "name": "token_liq_with_token",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_liq_with_token.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 2
+        "unresolved_delegate_calls": 5
+      }
+    },
+    {
+      "name": "token_register",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_register.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 6
+      }
+    },
+    {
+      "name": "token_register_trustless",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_register_trustless.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 7
+      }
+    },
+    {
+      "name": "token_update_index_and_rate",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_update_index_and_rate.rs",
+      "status": {
+        "status": "PartiallyAnalyzed",
+        "boundary_warnings": [
+          "LoopDetected",
+          "MatchExpression"
+        ]
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 4
+      }
+    },
+    {
+      "name": "token_withdraw",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/mango-v4/programs/mango-v4/src/instructions/token_withdraw.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 7
       }
     },
     {

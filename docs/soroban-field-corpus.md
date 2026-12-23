@@ -377,6 +377,31 @@ field xoxno-lending          1c5428bf27c66a6ac87be2a7b2b5e8d6a63c142faa7a4b7498e
 
 (axelar and reflector still produce `[]`.)
 
+Expected values after v0.6.0 (unreleased; the committed, redacted files):
+
+```
+field allbridge-core         ebb6b8debd5e5491bc7923be5b5cdbcff998a0e52cb037e931ac7aeb26ce4e15
+field axelar-stellar         37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570
+field blend-v2               4eb13db5c16918bdc3bcc72f692b6e82c82e5c40d047c6896f75484068c897a9
+field comet                  0bb60a8a624bfefd405d58fce73b34116e98036402315bdd95e1eac0f6425e75
+field defindex-strategies    cf44a758b8c12095e5fb05e1eb3068a66f0a0acfb49f4bf5ea887cf072d66a66
+field mux                    d7df477d8676928e30fabadb75958f43af2c2c71a3e01a646c42a1bb619e7005
+field nethermind-private-payments 24c97b272cc77284ce0a386b609f35b1553d038808198964a4d0d5d971dda462
+field oz-stellar-contracts   712041450fab2ca06c455c3d24931b4d98b6b465990eb86b2c416b7021cf31c1
+field phoenix                e078cd712b624e5e6817ab2f03b1d7ef63525916879543fb3da236f7bbe05cc5
+field reflector              37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570
+field soneso-agent-wallet    6860a1a061fb854e043bf8491a6b2e1a2bc099223beab655355e48b131082d6f
+field streampay              0bcf531692603fc46011aa3ab662479630ec40a913f03c9f7d20a9a9b37ad04e
+field trustless-work         45af79f14a61347c7db7d88e386f73730d7baf05adb786403df9c5af7fef2e44
+field xoxno-lending          fad05cd897805836a121f9db335b704b896dfd91629b429f3866ec12aa62147e
+```
+
+The findings are the same as at v0.6.0: every finding keeps its file,
+line, rule, severity, confidence and message, and the withheld rows are
+the same rows. Seven digests moved because `node_id` and the witness
+steps changed for functions that nest control flow inside a statement,
+which now gets CFG nodes of its own.
+
 The committed `streampay.findings.json` has one finding withheld pending
 disclosure: its two sinks keep their rule, severity and confidence, but
 their location, symbol, message and witness are replaced. A fresh run of

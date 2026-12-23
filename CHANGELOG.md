@@ -6,6 +6,68 @@ All notable changes to the EPIC project will be documented in this file. This pr
 
 ## [Unreleased]
 
+Robustness and recall. No finding on the Solana sweep (248) or the
+Soroban field corpus changed; see `docs/soroban-eval.md` for the three
+digests that moved and why.
+
+### Fixed
+*   **Soroban: writes nested inside another statement were not seen.** A
+    storage write or transfer in a `let` initializer's `if`/`match`, in
+    the block of a `let .. else`, in a closure (`.for_each(|v| ..set(..))`),
+    in an `if` condition or `match` scrutinee, or in an `if` inside a bare
+    `{ }` block produced no finding at all. Control flow is now compiled
+    wherever it appears.
+*   **Soroban: `break` and `continue`.** An authorization placed after an
+    early `break` (also out of a labeled block) read as covering the path
+    that skipped it.
+*   **Soroban: `storage.update(..)` and `try_update(..)`** are storage
+    writes, like `set` and `remove`.
+*   **A file nested thousands of brackets deep killed the process** with
+    a stack overflow and no report. Such a file is now refused (limit 256
+    levels) and reported as skipped, and the analysis runs on a 256 MB
+    stack.
+*   **Unreadable source files were skipped in silence** (not UTF-8, no
+    permission), so their handlers vanished from a run that still read as
+    complete. They are listed and the run is partial (exit 2).
+*   **`epic check` on a missing path printed "Syntax OK"** and exited 0;
+    `coverage` printed an all-zero report. Every command now exits 3. One
+    unparseable file no longer aborts `check` or `diff`: it is listed.
+*   **`epic audit` audited `target/`.** A `cargo package` copy of the
+    program under `target/` was analysed as a second program, doubling
+    every finding. `target/` next to a `Cargo.toml`, `node_modules/` and
+    `.git/` are skipped.
+*   **Solana findings came out in directory order**, which differs
+    between filesystems, so the sweep digest could not be reproduced on
+    Linux. Findings are sorted by file, line, column and rule.
+*   A panic while analysing one entrypoint or handler no longer ends the
+    run: that function is listed as not analysed and the run is partial.
+*   `scripts/sweep.sh` and `scripts/soroban-eval.sh` run on Linux
+    (`/usr/bin/time -l` and an awk escape were macOS-only).
+
+### Changed
+*   **CLI colours are EPIC's gold** (`#E8B04A`, from the logo) in place of
+    the cyan, blue and magenta: banner, headers, rule ids, file paths and
+    `--help`. 24-bit where the terminal supports it, 256-colour otherwise,
+    plain when piped or under `NO_COLOR`.
+*   The human report states what was measured ("Entrypoints: 12
+    analyzed") in place of the fixed "Files Analyzed: 100% complete" and
+    "IR Nodes: Constructed" lines, and the seven progress steps that were
+    timed sleeps are gone, which also makes `epic audit` about a second
+    faster.
+*   A run with no findings ends in **NO FINDINGS**, not SECURE: no finding
+    from these rules is not a proof that a program is safe.
+*   The bypassing path is printed as source lines (`entry -> line 16 ->
+    line 18 -> return`), not CFG node ids. JSON and SARIF are unchanged.
+*   Soroban: an authorization inside a callback whose execution EPIC
+    cannot follow makes the finding INCONCLUSIVE. Inside a closure that is
+    called on the spot it counts, which clears the last 002 finding on
+    scout's remediated `missing-new-admin-auth` cases.
+*   `epic explain` covers all 14 rules (006, 007, ARITH, PDA and TOKEN
+    were missing), accepts any letter case, and exits 3 on an unknown id.
+*   `epic doctor` reports the version, platform and rule count in place
+    of three fixed "is ready" lines.
+*   Commands other than the two audits exit 3 on an error (was 1).
+
 ## [0.6.0] - 2026-12-21
 
 Soroban precision and recall release, measured on two public corpora:

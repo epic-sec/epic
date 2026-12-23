@@ -5,104 +5,8 @@
   "files_failed_to_parse": [],
   "handlers": [
     {
-      "name": "transaction_buffer_extend",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/transaction_buffer_extend.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "vault_transaction_create_from_buffer",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/vault_transaction_create_from_buffer.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "proposal_create",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/proposal_create.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 1
-      }
-    },
-    {
       "name": "batch_add_transaction",
       "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/batch_add_transaction.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "proposal_approve",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/proposal_vote.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "proposal_reject",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/proposal_vote.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "proposal_cancel",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/proposal_vote.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "proposal_cancel_v2",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/proposal_vote.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 1
-      }
-    },
-    {
-      "name": "multisig_remove_spending_limit",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/multisig_remove_spending_limit.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
@@ -125,8 +29,8 @@
       }
     },
     {
-      "name": "transaction_buffer_create",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/transaction_buffer_create.rs",
+      "name": "batch_execute_transaction",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/batch_execute_transaction.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
@@ -137,20 +41,8 @@
       }
     },
     {
-      "name": "program_config_init",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/program_config_init.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "transaction_buffer_close",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/transaction_buffer_close.rs",
+      "name": "config_transaction_create",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/config_transaction_create.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
@@ -177,18 +69,6 @@
       }
     },
     {
-      "name": "vault_transaction_execute",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/vault_transaction_execute.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 1
-      }
-    },
-    {
       "name": "multisig_add_spending_limit",
       "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/multisig_add_spending_limit.rs",
       "status": {
@@ -198,66 +78,6 @@
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
         "unresolved_delegate_calls": 1
-      }
-    },
-    {
-      "name": "batch_execute_transaction",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/batch_execute_transaction.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "multisig_create",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/multisig_create.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 2
-      }
-    },
-    {
-      "name": "program_config_set_authority",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/program_config.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "program_config_set_multisig_creation_fee",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/program_config.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
-      }
-    },
-    {
-      "name": "program_config_set_treasury",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/program_config.rs",
-      "status": {
-        "status": "FullyAnalyzed"
-      },
-      "mutation": {
-        "visible_writes": 0,
-        "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 0
       }
     },
     {
@@ -333,15 +153,75 @@
       }
     },
     {
-      "name": "spending_limit_use",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/spending_limit_use.rs",
+      "name": "multisig_create",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/multisig_create.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
       "mutation": {
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
-        "unresolved_delegate_calls": 6
+        "unresolved_delegate_calls": 2
+      }
+    },
+    {
+      "name": "multisig_remove_spending_limit",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/multisig_remove_spending_limit.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "program_config_set_authority",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/program_config.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "program_config_set_multisig_creation_fee",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/program_config.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "program_config_set_treasury",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/program_config.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "program_config_init",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/program_config_init.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
       }
     },
     {
@@ -357,8 +237,20 @@
       }
     },
     {
-      "name": "vault_transaction_create",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/vault_transaction_create.rs",
+      "name": "proposal_create",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/proposal_create.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 1
+      }
+    },
+    {
+      "name": "proposal_approve",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/proposal_vote.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
@@ -366,6 +258,54 @@
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
         "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "proposal_reject",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/proposal_vote.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "proposal_cancel",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/proposal_vote.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "proposal_cancel_v2",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/proposal_vote.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 1
+      }
+    },
+    {
+      "name": "spending_limit_use",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/spending_limit_use.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 6
       }
     },
     {
@@ -426,8 +366,8 @@
       }
     },
     {
-      "name": "config_transaction_create",
-      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/config_transaction_create.rs",
+      "name": "transaction_buffer_close",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/transaction_buffer_close.rs",
       "status": {
         "status": "FullyAnalyzed"
       },
@@ -435,6 +375,66 @@
         "visible_writes": 0,
         "reachable_via_resolved_delegate": 0,
         "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "transaction_buffer_create",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/transaction_buffer_create.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "transaction_buffer_extend",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/transaction_buffer_extend.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "vault_transaction_create",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/vault_transaction_create.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "vault_transaction_create_from_buffer",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/vault_transaction_create_from_buffer.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 0
+      }
+    },
+    {
+      "name": "vault_transaction_execute",
+      "file": "/Users/aksh/Documents/Solana EPIC/bench/corpus/squads-v4/programs/squads_multisig_program/src/instructions/vault_transaction_execute.rs",
+      "status": {
+        "status": "FullyAnalyzed"
+      },
+      "mutation": {
+        "visible_writes": 0,
+        "reachable_via_resolved_delegate": 0,
+        "unresolved_delegate_calls": 1
       }
     },
     {

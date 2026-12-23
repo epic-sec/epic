@@ -63,11 +63,17 @@ for i in "${!names[@]}"; do
     (cd "$dest" && { git checkout --quiet "$c" 2>/dev/null || { git fetch --quiet origin "$c" && git checkout --quiet "$c"; }; })
 
     echo "Auditing $n..."
-    /usr/bin/time -l "$EPIC_BIN" audit "$dest" --format json --fail-on never \
-        > "$RAW_DIR/$n.json" 2> "$RAW_DIR/$n.time"
-    secs=$(grep "real" "$RAW_DIR/$n.time" | awk '{print $1}')
-    peak_kb=$(( $(grep "peak memory footprint" "$RAW_DIR/$n.time" | awk '{print $1}') / 1024 ))
-    echo -e "$n\t$secs\t${peak_kb}KB" >> "$RESULTS_DIR/timing.tsv"
+    # `/usr/bin/time -l` (time and peak memory) is the macOS form. Where it
+    # is missing the audit still runs; only the timing row is skipped.
+    if /usr/bin/time -l true >/dev/null 2>&1; then
+        /usr/bin/time -l "$EPIC_BIN" audit "$dest" --format json --fail-on never \
+            > "$RAW_DIR/$n.json" 2> "$RAW_DIR/$n.time"
+        secs=$(grep "real" "$RAW_DIR/$n.time" | awk '{print $1}')
+        peak_kb=$(( $(grep "peak memory footprint" "$RAW_DIR/$n.time" | awk '{print $1}') / 1024 ))
+        echo -e "$n\t$secs\t${peak_kb}KB" >> "$RESULTS_DIR/timing.tsv"
+    else
+        "$EPIC_BIN" audit "$dest" --format json --fail-on never > "$RAW_DIR/$n.json"
+    fi
 
     count=$(jq 'length' "$RAW_DIR/$n.json")
     if [[ "${roles[$i]}" == "sweep" ]]; then

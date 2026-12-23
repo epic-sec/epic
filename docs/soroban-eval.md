@@ -183,6 +183,30 @@ Loop bodies are now compiled, so three `__constructor` writes inside
 44 raw findings, 28 -> 31 INFO. Critical (11) and Medium (2) are
 unchanged, and so are the other three digests.
 
+**After v0.6.0 (unreleased):** three digests change, and the current
+values are
+
+```
+solana-sweep      a5d66531ba60d168dbf7c4cc81767954b6cab0e5517f0503cbcc7954bcfcbaa0
+soroban-001       7fa1ffa09422bdf1e4f9790ef0323ef5f305d05c1fed6f956a8c6e1b923e2868
+soroban-002       083fbaddbbd45a4e5e9ed112e3b56f0ffae490e80ef0d31c0370f1ad32f43bd6
+scout-recall      e037797b3a9bb242acafc18870eca214907da1e1c7d4aa96263655733b6da28a
+```
+
+- `solana-sweep`: findings are now sorted by file, line, column and rule
+  before they are printed. They used to come out in the order the
+  operating system listed the directory, which differs between APFS and
+  ext4, so the v0.5.0 value above could only be reproduced on the machine
+  that produced it. The same 248 findings, as a set, on every protocol.
+- `soroban-001`: the same 44 findings at the same lines with the same
+  messages, severities and confidence. Only `node_id` and the witness
+  steps differ, because control flow nested inside a statement (a `let`
+  initializer, a closure, a `let .. else`) now gets CFG nodes of its own.
+- `scout-recall`: `missing-new-admin-auth/remediated-3` authorizes the
+  new admin inside a closure that is called on the spot. That was an
+  INCONCLUSIVE 002 finding and is now clean, so 002 is silent on all four
+  remediated cases instead of three.
+
 `soroban-001` (before the locale note above) is identical to its value at the end of Deliverable 1: the
 D1 review fixes, 002 and the grant exclusion changed no 001 output on the
 corpus. Each script rewrites `bench/results/`; `git diff bench/results`

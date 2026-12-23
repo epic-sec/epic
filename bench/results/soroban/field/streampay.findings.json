@@ -234,7 +234,7 @@
         },
         {
           "label": "node 9",
-          "line": 1084
+          "line": 1086
         }
       ]
     }
@@ -260,7 +260,7 @@
       "column": 0,
       "file": "contracts/stream-admin/src/lib.rs",
       "line": 1708,
-      "node_id": 3,
+      "node_id": 6,
       "statement_index": null
     },
     "message": "storage write (.remove) in `expire_sender_transfer` is reachable on a path that never calls `require_auth`/`require_auth_for_args`.",
@@ -275,11 +275,19 @@
           "line": 1702
         },
         {
+          "label": "node 3",
+          "line": 1704
+        },
+        {
           "label": "node 2",
+          "line": 1703
+        },
+        {
+          "label": "node 5",
           "line": 0
         },
         {
-          "label": "node 3",
+          "label": "node 6",
           "line": 1708
         }
       ]
@@ -303,7 +311,7 @@
       "path": [
         {
           "label": "node 0",
-          "line": 0
+          "line": 157
         },
         {
           "label": "node 2",
@@ -334,7 +342,7 @@
       "path": [
         {
           "label": "node 0",
-          "line": 0
+          "line": 157
         },
         {
           "label": "node 2",
@@ -365,7 +373,7 @@
       "path": [
         {
           "label": "node 0",
-          "line": 0
+          "line": 157
         },
         {
           "label": "node 2",
@@ -396,7 +404,7 @@
       "path": [
         {
           "label": "node 0",
-          "line": 0
+          "line": 157
         },
         {
           "label": "node 2",
