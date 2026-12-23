@@ -1,14 +1,10 @@
-// print_warning/print_error became dead once `ui` moved from the library into
-// the binary; kept rather than deleted in a move-only commit. See /simplify.
-#[allow(dead_code)]
 mod ui;
 use clap::{builder::Styles, Parser, Subcommand, ValueEnum};
-use colored::Colorize;
-use std::time::Duration;
 
 use crate::ui::{
     create_spinner, print_banner, print_deploy_time_section, print_diagnostics_report,
-    print_doc_card, print_footer, print_info, print_section_header, print_success,
+    print_doc_card, print_error, print_footer, print_info, print_section_header, print_success,
+    print_warning, Scope,
 };
 use epic_solana::{
     compare_workspaces, format_impact_terminal, generate_aggregated_impact, Workspace,
@@ -39,13 +35,17 @@ impl FailOn {
     }
 }
 
+/// `--help` in the logo's gold. 256-colour codes, which every terminal
+/// that shows colour at all understands.
 fn cli_styles() -> Styles {
-    use clap::builder::styling::AnsiColor;
+    use clap::builder::styling::{Ansi256Color, AnsiColor, Color, Style};
+    let gold = Style::new().fg_color(Some(Color::Ansi256(Ansi256Color(179))));
+    let gold_hi = Style::new().fg_color(Some(Color::Ansi256(Ansi256Color(221))));
     Styles::styled()
-        .header(AnsiColor::Blue.on_default().bold())
-        .usage(AnsiColor::Green.on_default().bold())
-        .literal(AnsiColor::Cyan.on_default().bold())
-        .placeholder(AnsiColor::Cyan.on_default())
+        .header(gold.bold())
+        .usage(gold.bold())
+        .literal(gold_hi.bold())
+        .placeholder(gold)
         .error(AnsiColor::Red.on_default().bold())
         .valid(AnsiColor::Green.on_default().bold())
         .invalid(AnsiColor::Yellow.on_default().bold())
@@ -132,15 +132,44 @@ enum OutputFormat {
     Sarif,
 }
 
-fn main() -> anyhow::Result<()> {
+fn main() {
+    #[cfg(windows)]
+    let _ = colored::control::set_virtual_terminal(true);
+
+    // The parser and the CFG builder recurse once per nesting level, so
+    // deeply nested (usually generated) source overflowed the default 8 MB
+    // main-thread stack and killed the process with no report at all.
+    const STACK_BYTES: usize = 256 * 1024 * 1024;
+    let worker = std::thread::Builder::new()
+        .name("epic".into())
+        .stack_size(STACK_BYTES)
+        .spawn(run_cli);
+    let code = match worker.map(|handle| handle.join()) {
+        Ok(Ok(code)) => code,
+        Ok(Err(_)) => {
+            eprintln!();
+            print_error("EPIC hit an internal error and stopped. This run produced no");
+            eprintln!("  result -- it is NOT a clean result. Please report it, with the");
+            eprintln!("  message above, at https://github.com/epic-sec/epic/issues");
+            EXIT_TOOL_ERROR
+        }
+        Err(e) => {
+            print_error(&format!("could not start the analysis thread: {e}"));
+            EXIT_TOOL_ERROR
+        }
+    };
+    std::process::exit(code);
+}
+
+fn run_cli() -> i32 {
     let cli = Cli::parse();
 
-    match cli.command {
+    let result = match cli.command {
         Commands::Audit {
             path,
             format,
             fail_on,
-        } => exit_with(run_audit(&path, format, fail_on)),
+        } => run_audit(&path, format, fail_on),
         Commands::Explain { rule_id } => run_explain(&rule_id),
         Commands::Doctor => run_doctor(),
         Commands::Check { path } => run_check(&path),
@@ -150,64 +179,47 @@ fn main() -> anyhow::Result<()> {
             path,
             format,
             fail_on,
-        } => exit_with(run_soroban_audit(&path, format, fail_on)),
-    }
-}
-
-fn exit_with(result: anyhow::Result<i32>) -> ! {
+        } => run_soroban_audit(&path, format, fail_on),
+    };
     match result {
-        Ok(code) => std::process::exit(code),
+        Ok(code) => code,
         Err(e) => {
-            eprintln!("error: {e:#}");
-            std::process::exit(EXIT_TOOL_ERROR);
+            print_error(&format!("{e:#}"));
+            EXIT_TOOL_ERROR
         }
     }
 }
 
-fn run_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyhow::Result<i32> {
-    if !std::path::Path::new(path).exists() {
-        eprintln!("error: no such path: {path}");
-        return Ok(EXIT_TOOL_ERROR);
+/// `Ok(())` if `path` exists; otherwise the error every command reports
+/// for a missing target, so none of them can call a typo a clean result.
+fn require_path(path: &str) -> anyhow::Result<()> {
+    if std::path::Path::new(path).exists() {
+        Ok(())
+    } else {
+        anyhow::bail!("no such path: {path}")
     }
+}
+
+fn run_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyhow::Result<i32> {
+    require_path(path)?;
 
     let report = match format {
         OutputFormat::Human => {
             print_banner();
             print_info(&format!("Target: {}", path));
-            print_section_header("Analysis Phases");
 
-            let pb_scan = create_spinner("Scanning Files...");
-            std::thread::sleep(Duration::from_millis(150));
-            pb_scan.finish_with_message("Scanning Files... Done.");
-
-            let pb_parse = create_spinner("Parsing Frontend...");
-            std::thread::sleep(Duration::from_millis(150));
-            pb_parse.finish_with_message("Parsing Frontend... Done.");
-
-            let pb_ir = create_spinner("Building EPIC-IR...");
-            std::thread::sleep(Duration::from_millis(150));
-            pb_ir.finish_with_message("Building EPIC-IR... Done.");
-
-            let pb_cfg = create_spinner("Building CFG...");
-            std::thread::sleep(Duration::from_millis(150));
-            pb_cfg.finish_with_message("Building CFG... Done.");
-
-            let pb_ssa = create_spinner("Building SSA...");
-            std::thread::sleep(Duration::from_millis(150));
-            pb_ssa.finish_with_message("Building SSA... Done.");
-
-            let pb_sem = create_spinner("Semantic Analysis...");
-
-            // Run the audit
+            let spinner = create_spinner("Analyzing...");
             let report = epic_solana::audit_report(path);
+            spinner.finish_and_clear();
 
-            pb_sem.finish_with_message("Semantic Analysis... Done.");
-
-            let pb_rules = create_spinner("Running Security Rules...");
-            std::thread::sleep(Duration::from_millis(150));
-            pb_rules.finish_with_message("Running Security Rules... Done.");
-
-            print_diagnostics_report(path, &report.findings, report.is_partial());
+            print_diagnostics_report(
+                &report.findings,
+                &Scope {
+                    unit: "Instruction handlers",
+                    analyzed: report.handlers,
+                    files_skipped: report.parse_failures.len(),
+                },
+            );
             print_footer();
             report
         }
@@ -228,7 +240,7 @@ fn run_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyhow::Resul
 
     if !report.parse_failures.is_empty() {
         eprintln!(
-            "ERROR: {} file(s) failed to parse. This run is INCOMPLETE -- any",
+            "ERROR: {} file(s) could not be analyzed. This run is INCOMPLETE -- any",
             report.parse_failures.len()
         );
         eprintln!("instruction handler they define was not analyzed:");
@@ -269,7 +281,33 @@ fn verdict(
 
 use crate::ui::DocCard;
 
-fn run_explain(rule_id: &str) -> anyhow::Result<()> {
+/// Every rule `explain` has a card for, in display order.
+const EXPLAINABLE: &[&str] = &[
+    "EPIC-SEC-001",
+    "EPIC-SEC-002",
+    "EPIC-SEC-003",
+    "EPIC-SEC-004",
+    "EPIC-SEC-005",
+    "EPIC-SEC-006",
+    "EPIC-SEC-007",
+    "EPIC-SEC-009",
+    "EPIC-SEC-010",
+    "EPIC-SEC-ARITH",
+    "EPIC-SEC-PDA",
+    "EPIC-SEC-TOKEN",
+    "EPIC-SOROBAN-001",
+    "EPIC-SOROBAN-002",
+];
+
+fn run_explain(rule_id: &str) -> anyhow::Result<i32> {
+    // `epic explain epic-sec-001` is the same question.
+    let rule_id = rule_id.trim().to_ascii_uppercase();
+    let rule_id = rule_id.as_str();
+    if !EXPLAINABLE.contains(&rule_id) {
+        print_error(&format!("Unknown rule ID: {rule_id}"));
+        eprintln!("  Known rules: {}", EXPLAINABLE.join(", "));
+        return Ok(EXIT_TOOL_ERROR);
+    }
     print_banner();
     match rule_id {
         "EPIC-SEC-001" => print_doc_card(&DocCard {
@@ -322,6 +360,56 @@ fn run_explain(rule_id: &str) -> anyhow::Result<()> {
             example: "```rust\npub token_program: Program<'info, Token>,\n```",
             references: "- https://docs.rs/anchor-lang/latest/anchor_lang/accounts/program/struct.Program.html",
         }),
+        "EPIC-SEC-006" => print_doc_card(&DocCard {
+            rule_id,
+            name: "Duplicate Mutable Accounts",
+            description: "Two Accounts fields of the same program-defined #[account] type with nothing proving they are different accounts.",
+            risk: "High",
+            impact: "A caller passing the same account for both can corrupt state or bypass logic that assumes two distinct accounts.",
+            mitigation: "Add `constraint = a.key() != b.key()` to one of the fields, or an equivalent early return in the handler.",
+            example: "```rust\n#[account(mut, constraint = from.key() != to.key())]\npub from: Account<'info, Vault>,\n#[account(mut)]\npub to: Account<'info, Vault>,\n```",
+            references: "- docs/rules_reference.md",
+        }),
+        "EPIC-SEC-007" => print_doc_card(&DocCard {
+            rule_id,
+            name: "Unsafe Manual Account Close",
+            description: "An account is drained of lamports by hand with neither Anchor's `close = <dest>` constraint nor a closed-account discriminator write.",
+            risk: "Critical",
+            impact: "The account can be revived later in the same transaction by refunding its rent, and then used again as if it were never closed.",
+            mitigation: "Prefer `#[account(mut, close = destination)]` over a manual close.",
+            example: "```rust\n#[account(mut, close = receiver)]\npub position: Account<'info, Position>,\n```",
+            references: "- docs/rules_reference.md",
+        }),
+        "EPIC-SEC-ARITH" => print_doc_card(&DocCard {
+            rule_id,
+            name: "Unchecked Arithmetic on Untrusted Input",
+            description: "Raw `+`, `-` or `*` on a value that traces back to an instruction parameter or account data, with no bound on every path reaching it.",
+            risk: "Critical",
+            impact: "An overflow or underflow on attacker-chosen input can mint balances, skip limits or drain funds.",
+            mitigation: "Use `checked_add`/`checked_sub`/`checked_mul` (or `saturating_*`), or add an unconditional `require!` bound before every use.",
+            example: "```rust\nvault.balance = vault.balance.checked_add(amount).ok_or(ErrorCode::Overflow)?;\n```",
+            references: "- docs/rules_reference.md",
+        }),
+        "EPIC-SEC-PDA" => print_doc_card(&DocCard {
+            rule_id,
+            name: "PDA Derivation and Bump Canonicality",
+            description: "An account is used as a PDA without a `seeds = [..], bump` constraint, or a caller-supplied (non-canonical) bump is trusted.",
+            risk: "Critical (Warning when compared against `find_program_address`)",
+            impact: "An attacker can pass an account at a different address, or a second valid bump, and have it treated as the program's PDA.",
+            mitigation: "Use `seeds = [..], bump` in the account constraint, or derive with `find_program_address` and check the canonical bump.",
+            example: "```rust\n#[account(seeds = [b\"vault\", user.key().as_ref()], bump = vault.bump)]\npub vault: Account<'info, Vault>,\n```",
+            references: "- docs/rules_reference.md",
+        }),
+        "EPIC-SEC-TOKEN" => print_doc_card(&DocCard {
+            rule_id,
+            name: "Missing Token Account Constraints",
+            description: "A token account has no declarative `mint` and/or `authority` constraint. This rule reads only the #[account(..)] attributes, not the handler body.",
+            risk: "High (mint or authority), Medium (combined)",
+            impact: "A token account of the wrong mint, or owned by someone else, can be passed in. A check written in the handler body is not seen, so review each finding (see KNOWN_LIMITATIONS.md).",
+            mitigation: "Add `token::mint = ..` and `token::authority = ..`, or a `has_one` on another account.",
+            example: "```rust\n#[account(mut, token::mint = mint, token::authority = user)]\npub user_tokens: Account<'info, TokenAccount>,\n```",
+            references: "- docs/rules_reference.md\n- KNOWN_LIMITATIONS.md",
+        }),
         "EPIC-SEC-009" => print_doc_card(&DocCard {
             rule_id,
             name: "Missing Mint Constraint",
@@ -345,7 +433,7 @@ fn run_explain(rule_id: &str) -> anyhow::Result<()> {
         "EPIC-SOROBAN-001" => print_doc_card(&DocCard {
             rule_id,
             name: "State Write or Transfer Without Authorization",
-            description: "A storage write or token transfer in a #[contractimpl] entrypoint is reachable on some completing path without a require_auth/require_auth_for_args call. Reported by `epic soroban-audit`.",
+            description: "A storage write (set, remove, update) or token transfer in a #[contractimpl] entrypoint is reachable on some completing path without a require_auth/require_auth_for_args call. Reported by `epic soroban-audit`.",
             risk: "Critical (writes in __constructor: Info, deploy-time only)",
             impact: "Every pub fn in a #[contractimpl] block is callable by anyone. An unauthorized write lets anyone overwrite the admin, mint balances or move funds.",
             mitigation: "Call `require_auth()` on the authorizing address on every completing path to the write.",
@@ -362,62 +450,118 @@ fn run_explain(rule_id: &str) -> anyhow::Result<()> {
             example: "```rust\nadmin.require_auth();\nnew_admin.require_auth();\nenv.storage().instance().set(&DataKey::Admin, &new_admin);\n```",
             references: "- docs/rules/EPIC-SOROBAN-002.md",
         }),
-        _ => print_info(&format!("Unknown rule ID: {}", rule_id)),
+        _ => unreachable!("every id in EXPLAINABLE has a card"),
     }
     print_footer();
-    Ok(())
+    Ok(EXIT_CLEAN)
 }
 
-fn run_doctor() -> anyhow::Result<()> {
+fn run_doctor() -> anyhow::Result<i32> {
     print_banner();
-    println!("\n{}", "▌ Environment Diagnostics".bold().blue());
+    print_section_header("Environment Diagnostics");
+    print_success(concat!("epic ", env!("CARGO_PKG_VERSION")));
     print_success(&format!(
-        "Built for Rust {} or newer",
-        env!("CARGO_PKG_RUST_VERSION")
+        "Built for Rust {} or newer, running on {}/{}",
+        env!("CARGO_PKG_RUST_VERSION"),
+        std::env::consts::OS,
+        std::env::consts::ARCH
     ));
-    print_success("EPIC Core is configured correctly");
-    print_success("Compiler-grade Semantic Security modules are ready");
-    println!();
-    print_info("Environment is healthy and ready for audits.");
+    print_success(&format!(
+        "{} rules available (`epic explain <RULE-ID>`)",
+        EXPLAINABLE.len()
+    ));
+    let cwd = std::env::current_dir()?;
+    if cwd.join("Anchor.toml").is_file() {
+        print_info("Anchor workspace here: run `epic audit .`");
+    } else if cwd.join("Cargo.toml").is_file() {
+        print_info(
+            "Cargo project here: `epic audit .` (Anchor) or `epic soroban-audit .` (Soroban)",
+        );
+    } else {
+        print_info("No Cargo.toml in this folder: pass a path, e.g. `epic audit path/to/program`");
+    }
     print_footer();
-    Ok(())
+    Ok(EXIT_CLEAN)
 }
 
-fn run_check(path: &str) -> anyhow::Result<()> {
+/// Every `.rs` file under `path`, loaded into a workspace. Files that
+/// cannot be read or parsed are returned, not fatal: one bad file used to
+/// abort `check` and `diff` on the spot. Build output is not source.
+fn load_workspace(path: &str) -> (Workspace, usize, Vec<String>) {
+    let mut workspace = Workspace::new();
+    let (mut files, mut failed) = (0usize, Vec::new());
+    let walk = walkdir::WalkDir::new(path)
+        .sort_by_file_name()
+        .into_iter()
+        .filter_entry(|e| {
+            let name = e.file_name().to_string_lossy();
+            e.depth() == 0
+                || !(e.file_type().is_dir()
+                    && (name == ".git"
+                        || name == "node_modules"
+                        || (name == "target"
+                            && e.path()
+                                .parent()
+                                .is_some_and(|p| p.join("Cargo.toml").is_file()))))
+        })
+        .filter_map(|e| e.ok());
+    for entry in walk {
+        if entry.path().extension().is_none_or(|ext| ext != "rs") {
+            continue;
+        }
+        files += 1;
+        let shown = entry.path().to_string_lossy().into_owned();
+        let content = match std::fs::read_to_string(entry.path()) {
+            Ok(c) => c,
+            Err(e) => {
+                failed.push(format!("{shown}: {e}"));
+                continue;
+            }
+        };
+        let stem = entry
+            .path()
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        if let Err(e) = workspace.add_file("program", &[&stem], &content, Some(&shown)) {
+            failed.push(format!("{shown}: {e:#}"));
+        }
+    }
+    (workspace, files, failed)
+}
+
+fn run_check(path: &str) -> anyhow::Result<i32> {
+    require_path(path)?;
     print_banner();
     print_info(&format!("Running fast syntax check on {}...", path));
 
-    let pb = create_spinner("Parsing workspace...");
+    let spinner = create_spinner("Parsing workspace...");
+    let (_, files, failed) = load_workspace(path);
+    spinner.finish_and_clear();
 
-    let mut workspace = Workspace::new();
-    for entry in walkdir::WalkDir::new(path)
-        .into_iter()
-        .filter_map(|e| e.ok())
-    {
-        if entry.path().extension().is_some_and(|ext| ext == "rs") {
-            let content = std::fs::read_to_string(entry.path())?;
-            let file_stem = entry
-                .path()
-                .file_stem()
-                .unwrap()
-                .to_string_lossy()
-                .into_owned();
-            workspace.add_file(
-                "program",
-                &[&file_stem],
-                &content,
-                Some(&entry.path().to_string_lossy()),
-            )?;
-        }
+    if files == 0 {
+        print_warning("No .rs files found. Nothing was checked.");
+        print_footer();
+        return Ok(EXIT_PARTIAL);
     }
-
-    pb.finish_with_message("Parsing workspace... Done.");
-    print_success("Syntax OK. Workspace parsed successfully.");
+    if failed.is_empty() {
+        print_success(&format!("Syntax OK. {files} file(s) parsed."));
+        print_footer();
+        return Ok(EXIT_CLEAN);
+    }
+    print_error(&format!(
+        "{} of {files} file(s) could not be parsed:",
+        failed.len()
+    ));
+    for f in &failed {
+        eprintln!("  {f}");
+    }
     print_footer();
-    Ok(())
+    Ok(EXIT_PARTIAL)
 }
 
-fn run_coverage(path: &str, format: OutputFormat) -> anyhow::Result<()> {
+fn run_coverage(path: &str, format: OutputFormat) -> anyhow::Result<i32> {
+    require_path(path)?;
     let report = epic_solana::coverage::collect_coverage(path);
 
     match format {
@@ -519,10 +663,10 @@ fn run_coverage(path: &str, format: OutputFormat) -> anyhow::Result<()> {
             print_footer();
         }
     }
-    Ok(())
+    Ok(EXIT_CLEAN)
 }
 
-/// Exit codes shared by `audit` and `soroban-audit`.
+/// Exit codes shared by every command.
 const EXIT_CLEAN: i32 = 0;
 const EXIT_FINDINGS: i32 = 1;
 const EXIT_PARTIAL: i32 = 2;
@@ -555,7 +699,15 @@ fn run_soroban_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyho
         return Ok(EXIT_TOOL_ERROR);
     }
 
+    let spinner = matches!(format, OutputFormat::Human).then(|| {
+        print_banner();
+        print_info(&format!("Target: {} (Soroban)", path));
+        create_spinner("Analyzing...")
+    });
     let report = epic_soroban::audit(path);
+    if let Some(spinner) = spinner {
+        spinner.finish_and_clear();
+    }
     let partial = report.is_partial();
     let status = if partial { "partial" } else { "ok" };
     let failed_paths: Vec<String> = report
@@ -600,16 +752,21 @@ fn run_soroban_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyho
                 .iter()
                 .cloned()
                 .partition(|d| d.severity == RuleSeverity::Info);
-            print_banner();
-            print_info(&format!("Target: {} (Soroban v0)", path));
-            print_diagnostics_report(path, &findings, partial);
+            print_diagnostics_report(
+                &findings,
+                &Scope {
+                    unit: "Entrypoints",
+                    analyzed: report.entrypoints,
+                    files_skipped: report.parse_failures.len(),
+                },
+            );
             if !deploy_time.is_empty() {
                 print_deploy_time_section(&deploy_time);
             }
             if !report.parse_failures.is_empty() {
                 eprintln!();
                 eprintln!(
-                    "ERROR: {} file(s) failed to parse. This run is INCOMPLETE -- any",
+                    "ERROR: {} file(s) could not be analyzed. This run is INCOMPLETE -- any",
                     report.parse_failures.len()
                 );
                 eprintln!("entrypoint or helper they define was not analyzed:");
@@ -629,65 +786,39 @@ fn run_soroban_audit(path: &str, format: OutputFormat, fail_on: FailOn) -> anyho
     Ok(verdict(partial, &report.findings, fail_on))
 }
 
-fn run_diff(old_path: &str, new_path: &str) -> anyhow::Result<()> {
+fn run_diff(old_path: &str, new_path: &str) -> anyhow::Result<i32> {
+    require_path(old_path)?;
+    require_path(new_path)?;
     print_banner();
     print_info(&format!("Diffing {} and {}...", old_path, new_path));
 
-    let pb = create_spinner("Parsing workspaces and generating diff...");
-
-    let mut old_ws = Workspace::new();
-    for entry in walkdir::WalkDir::new(old_path)
-        .into_iter()
-        .filter_map(|e| e.ok())
-    {
-        if entry.path().extension().is_some_and(|ext| ext == "rs") {
-            let content = std::fs::read_to_string(entry.path())?;
-            let file_stem = entry
-                .path()
-                .file_stem()
-                .unwrap()
-                .to_string_lossy()
-                .into_owned();
-            old_ws.add_file(
-                "program",
-                &[&file_stem],
-                &content,
-                Some(&entry.path().to_string_lossy()),
-            )?;
-        }
-    }
-
-    let mut new_ws = Workspace::new();
-    for entry in walkdir::WalkDir::new(new_path)
-        .into_iter()
-        .filter_map(|e| e.ok())
-    {
-        if entry.path().extension().is_some_and(|ext| ext == "rs") {
-            let content = std::fs::read_to_string(entry.path())?;
-            let file_stem = entry
-                .path()
-                .file_stem()
-                .unwrap()
-                .to_string_lossy()
-                .into_owned();
-            new_ws.add_file(
-                "program",
-                &[&file_stem],
-                &content,
-                Some(&entry.path().to_string_lossy()),
-            )?;
-        }
-    }
+    let spinner = create_spinner("Parsing workspaces and generating diff...");
+    let (old_ws, _, mut failed) = load_workspace(old_path);
+    let (new_ws, _, new_failed) = load_workspace(new_path);
+    failed.extend(new_failed);
 
     let diffs = compare_workspaces(&old_ws, &new_ws);
     let aggregated_impact = generate_aggregated_impact(&diffs);
-
-    pb.finish_with_message("Parsing workspaces and generating diff... Done.");
+    spinner.finish_and_clear();
 
     print_section_header("Diff Report");
     let terminal_report = format_impact_terminal("Solana Workspace", &aggregated_impact);
     println!("{}", terminal_report);
+    if !failed.is_empty() {
+        // A type defined in a skipped file is missing from the comparison.
+        print_error(&format!(
+            "{} file(s) could not be parsed, so this diff is INCOMPLETE:",
+            failed.len()
+        ));
+        for f in &failed {
+            eprintln!("  {f}");
+        }
+    }
     print_footer();
 
-    Ok(())
+    Ok(if failed.is_empty() {
+        EXIT_CLEAN
+    } else {
+        EXIT_PARTIAL
+    })
 }

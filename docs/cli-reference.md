@@ -34,6 +34,14 @@ or above `--fail-on`, 2 incomplete run (a file failed to parse, or 0
 instruction handlers found), 3 tool error such as a missing path. Before
 0.5.1 `epic audit` always exited 0.
 
+`check`, `coverage`, `diff` and `explain` use the same codes: 3 for a
+path that does not exist or a rule id `explain` does not know, 2 when a
+file could not be read or parsed.
+
+Human output is coloured in EPIC's gold (24-bit where the terminal sets
+`COLORTERM=truecolor`, the 256-colour palette otherwise). It is plain
+when piped or when `NO_COLOR` is set; `CLICOLOR_FORCE=1` forces colour.
+
 ### 3. `epic doctor` (Environment Diagnostics)
 Run Environment Diagnostics to verify dependencies.
 ```bash
