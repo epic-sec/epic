@@ -8,7 +8,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.6.0"
+version = "0.6.1"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/epic-sec/epic"
@@ -25,5 +25,4 @@ categories = ["development-tools", "command-line-utilities"]
 lto = true
 codegen-units = 1
 opt-level = 3
-panic = "abort"
 strip = true

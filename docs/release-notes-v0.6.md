@@ -1,8 +1,27 @@
 # EPIC v0.6: Soroban precision and recall
 
-## v0.6.0
+## v0.6.1
 
 `cargo install epic --locked` installs this release.
+
+- **Soroban: more writes are seen.** A storage write or transfer nested in
+  a `let` initializer, `let .. else`, closure, condition or bare block is
+  now analysed, `break`/`continue` leave the loop, and `storage.update(..)`
+  counts as a write.
+- **Hostile and unreadable input no longer ends a run.** Very deeply nested
+  files, non-UTF-8 files and a panic in one function are listed and the run
+  is reported as partial (exit 2). A missing path exits 3 everywhere.
+- **`epic audit` skips `target/`, `node_modules/` and `.git/`**, and
+  findings come out in the same order on every machine.
+- **Gold CLI output**, no simulated progress steps, and a clean run ends in
+  NO FINDINGS instead of SECURE. Scripts that match the old text need
+  updating; JSON and SARIF formats are unchanged.
+- `epic explain` covers all 14 rules.
+
+The Solana sweep stays at 248 findings and the Soroban field corpus is
+unchanged. No new precision figure is claimed.
+
+## v0.6.0
 
 - **More of each contract is analysed.** Functions in
   `#[contractimpl] impl Trait for Contract` blocks are entrypoints now

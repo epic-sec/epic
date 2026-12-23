@@ -66,7 +66,7 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
-      # [profile.release] (LTO, strip, panic = abort) lives in the
+      # [profile.release] (LTO, strip) lives in the
       # workspace-root Cargo.toml, so building from the root picks it up.
       - name: Build Release
         run: cargo build --release --locked -p epic --target ${{ matrix.target }}

@@ -6,6 +6,8 @@ All notable changes to the EPIC project will be documented in this file. This pr
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-23
+
 Robustness and recall. No finding on the Solana sweep (248) or the
 Soroban field corpus changed; see `docs/soroban-eval.md` for the three
 digests that moved and why.
@@ -41,6 +43,8 @@ digests that moved and why.
     Linux. Findings are sorted by file, line, column and rule.
 *   A panic while analysing one entrypoint or handler no longer ends the
     run: that function is listed as not analysed and the run is partial.
+    The release profile no longer sets `panic = "abort"`, which would have
+    defeated this in the release binaries.
 *   `scripts/sweep.sh` and `scripts/soroban-eval.sh` run on Linux
     (`/usr/bin/time -l` and an awk escape were macOS-only).
 

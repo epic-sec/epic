@@ -377,7 +377,7 @@ field xoxno-lending          1c5428bf27c66a6ac87be2a7b2b5e8d6a63c142faa7a4b7498e
 
 (axelar and reflector still produce `[]`.)
 
-Expected values after v0.6.0 (unreleased; the committed, redacted files):
+Expected values at v0.6.1 (the committed, redacted files):
 
 ```
 field allbridge-core         ebb6b8debd5e5491bc7923be5b5cdbcff998a0e52cb037e931ac7aeb26ce4e15

@@ -183,7 +183,7 @@ Loop bodies are now compiled, so three `__constructor` writes inside
 44 raw findings, 28 -> 31 INFO. Critical (11) and Medium (2) are
 unchanged, and so are the other three digests.
 
-**After v0.6.0 (unreleased):** three digests change, and the current
+**v0.6.1:** three digests change, and the current
 values are
 
 ```
@@ -473,6 +473,8 @@ arm64). All four `scripts/eval-digests.sh` digests are identical before
 and after, so the sweep is still 248 and the Soroban output is unchanged.
 Timings moved within noise and were re-recorded for the LTO binary. No
 code uses `catch_unwind`, so `panic = "abort"` changes no behaviour.
+(From v0.6.1 the audits do use `catch_unwind`, so `panic = "abort"` is
+removed from the profile: it ended the process at the first panic.)
 
 ### 3. `report.rs` is dead code
 
