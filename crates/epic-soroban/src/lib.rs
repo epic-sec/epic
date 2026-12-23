@@ -623,9 +623,14 @@ fn source_files(root: &Path) -> Vec<(PathBuf, Option<String>)> {
         // A reachable but unparseable file is a genuine parse failure: keep
         // it so `discover` records it. Child modules can't be read from it.
         let Ok(content) = std::fs::read_to_string(&file) else {
+            // There but unreadable (not UTF-8, no permission): `discover`
+            // records it, same as a file that does not parse.
+            if file.is_file() {
+                out.push((file, gate));
+            }
             continue;
         };
-        let Ok(parsed) = syn::parse_file(&content) else {
+        let Ok(parsed) = epic_core::source::parse_file(&content) else {
             out.push((file, gate));
             continue;
         };
@@ -736,11 +741,22 @@ fn discover(
     let mut parse_failures = Vec::new();
 
     for (path, mod_gate) in source_files(root) {
-        let Ok(content) = std::fs::read_to_string(&path) else {
-            continue;
-        };
         let file_path = path.to_string_lossy().into_owned();
-        let file = match syn::parse_file(&content) {
+        let content = match std::fs::read_to_string(&path) {
+            Ok(c) => c,
+            Err(e) => {
+                // Skipping it silently would let its entrypoints vanish
+                // from a run that still reads as complete.
+                if path.is_file() {
+                    parse_failures.push(ParseFailure {
+                        file: file_path,
+                        error: format!("could not be read: {e}"),
+                    });
+                }
+                continue;
+            }
+        };
+        let file = match epic_core::source::parse_file(&content) {
             Ok(f) => f,
             Err(e) => {
                 // A lexer failure ("cannot parse string into token stream")
@@ -1111,19 +1127,31 @@ impl SorobanReport {
 }
 
 pub fn audit(root_path: &str) -> SorobanReport {
-    let (entrypoints, helper_index, assoc_index, parse_failures) = discover(root_path);
+    let (entrypoints, helper_index, assoc_index, mut parse_failures) = discover(root_path);
     let mut findings = Vec::new();
     for ep in &entrypoints {
-        findings.extend(analysis::analyze_entrypoint(
-            ep,
-            &helper_index,
-            &assoc_index,
-        ));
-        findings.extend(wrong_auth::analyze_entrypoint(
-            ep,
-            &helper_index,
-            &assoc_index,
-        ));
+        // A bug in the analysis of one entrypoint must not take the whole
+        // audit down, and must not pass silently either: the entrypoint is
+        // listed as not analyzed and the run is partial.
+        let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let mut found = analysis::analyze_entrypoint(ep, &helper_index, &assoc_index);
+            found.extend(wrong_auth::analyze_entrypoint(
+                ep,
+                &helper_index,
+                &assoc_index,
+            ));
+            found
+        }));
+        match run {
+            Ok(found) => findings.extend(found),
+            Err(_) => parse_failures.push(ParseFailure {
+                file: ep.file_path.clone(),
+                error: format!(
+                    "internal error while analyzing `{}`; it was not analyzed (please report it)",
+                    ep.name
+                ),
+            }),
+        }
     }
     SorobanReport {
         entrypoints: entrypoints.len(),

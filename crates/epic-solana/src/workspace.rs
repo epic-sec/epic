@@ -265,7 +265,7 @@ impl Workspace {
         source: &str,
         file_path: Option<&str>,
     ) -> anyhow::Result<()> {
-        let file = syn::parse_str::<syn::File>(source)?;
+        let file = epic_core::source::parse_file(source)?;
         let mut full_path = vec![program_name.to_string()];
         for m in module_path {
             full_path.push(m.to_string());

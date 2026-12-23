@@ -235,7 +235,7 @@ impl TypeRegistry {
 
 fn get_imports_from_source(source: &str) -> Vec<Vec<String>> {
     let mut imports = Vec::new();
-    if let Ok(file) = syn::parse_str::<syn::File>(source) {
+    if let Ok(file) = crate::source::parse_file(source) {
         for item in file.items {
             if let syn::Item::Use(item_use) = item {
                 let mut prefix = Vec::new();

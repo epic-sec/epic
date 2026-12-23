@@ -21,6 +21,7 @@ pub mod findings;
 pub mod ir;
 pub mod ir_converter;
 pub mod sarif;
+pub mod source;
 pub mod types;
 
 pub use ast::{

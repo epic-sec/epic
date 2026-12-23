@@ -16,7 +16,6 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 use syn::visit::Visit;
-use walkdir::WalkDir;
 
 /// Identifies a function/method uniquely enough for single-crate, name-based
 /// call resolution: its source file, the type of its enclosing inherent
@@ -255,7 +254,7 @@ pub fn build_call_graph(root_path: &str) -> CallGraph {
     let root = Path::new(root_path);
     let mut functions: HashMap<FunctionId, FunctionInfo> = HashMap::new();
 
-    for entry in WalkDir::new(root).into_iter().filter_map(|e| e.ok()) {
+    for entry in crate::audit::source_walk(Path::new(root)) {
         if entry.path().extension().is_none_or(|ext| ext != "rs") {
             continue;
         }
@@ -263,7 +262,7 @@ pub fn build_call_graph(root_path: &str) -> CallGraph {
         let Ok(content) = fs::read_to_string(&file_path) else {
             continue;
         };
-        let Ok(file_ast) = syn::parse_str::<syn::File>(&content) else {
+        let Ok(file_ast) = epic_core::source::parse_file(&content) else {
             continue;
         };
 

@@ -365,7 +365,7 @@ pub(crate) fn discover_raw_functions(
     let mut parse_failures = Vec::new();
 
     // 1. Walk directory recursively to find all Rust files and parse them
-    for entry in WalkDir::new(root).into_iter().filter_map(|e| e.ok()) {
+    for entry in source_walk(root) {
         if entry.path().extension().is_some_and(|ext| ext == "rs") {
             let file_path = entry.path();
 
@@ -419,7 +419,12 @@ pub(crate) fn discover_raw_functions(
 
             let content = match fs::read_to_string(file_path) {
                 Ok(c) => c,
-                Err(_) => continue,
+                Err(_) => {
+                    // Unreadable or not UTF-8: its handlers were never
+                    // seen, so the run must not read as complete.
+                    parse_failures.push(file_path.to_string_lossy().into_owned());
+                    continue;
+                }
             };
 
             let mod_path_refs: Vec<&str> = module_path.iter().map(|s| s.as_str()).collect();
@@ -436,7 +441,7 @@ pub(crate) fn discover_raw_functions(
             }
 
             // Also parse file to extract raw Context-based functions
-            if let Ok(file_ast) = syn::parse_str::<syn::File>(&content) {
+            if let Ok(file_ast) = epic_core::source::parse_file(&content) {
                 let mut function_visitor = RawFunctionVisitor {
                     file_path: file_path.to_string_lossy().into_owned(),
                     program_name: program_name.clone(),
@@ -453,6 +458,36 @@ pub(crate) fn discover_raw_functions(
     }
 
     (workspace, raw_functions, parse_failures)
+}
+
+/// Every file under `root` in a fixed order, skipping build output and
+/// vendored code. Directory order from the OS differs between filesystems
+/// (APFS, ext4), which made the order of findings, and so every digest of
+/// them, depend on the machine. `target/` next to a `Cargo.toml` holds
+/// `cargo package` copies of the program itself, which were audited a
+/// second time as if they were source.
+pub(crate) fn source_walk(root: &Path) -> impl Iterator<Item = walkdir::DirEntry> {
+    WalkDir::new(root)
+        .sort_by_file_name()
+        .into_iter()
+        .filter_entry(|e| !is_non_source_dir(e))
+        .filter_map(|e| e.ok())
+}
+
+fn is_non_source_dir(entry: &walkdir::DirEntry) -> bool {
+    // Depth 0 is the path the user asked for, whatever it is called.
+    if entry.depth() == 0 || !entry.file_type().is_dir() {
+        return false;
+    }
+    let name = entry.file_name().to_string_lossy();
+    name == ".git"
+        || name == "node_modules"
+        || (name == "target"
+            && (entry.path().join("CACHEDIR.TAG").is_file()
+                || entry
+                    .path()
+                    .parent()
+                    .is_some_and(|p| p.join("Cargo.toml").is_file())))
 }
 
 /// Recursively discovers all programs, compiles CFG & SSA, extracts GuardFacts, and
@@ -688,9 +723,22 @@ pub fn audit_report(root_path: &str) -> AuditReport {
     crate::rules::register_standard_rules(&mut rule_engine);
 
     let mut diagnostics = Vec::new();
-    let (handlers, parse_failures) = analyze_contexts(root_path, |ctx| {
-        diagnostics.extend(rule_engine.run_all(ctx));
+    let mut crashed = Vec::new();
+    let (handlers, mut parse_failures) = analyze_contexts(root_path, |ctx| {
+        // A bug in one rule on one handler must not take the whole audit
+        // down, and must not pass silently either: the handler is listed
+        // as not analyzed and the run is partial.
+        let run =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| rule_engine.run_all(ctx)));
+        match run {
+            Ok(found) => diagnostics.extend(found),
+            Err(_) => crashed.push(format!(
+                "{} (internal error while analyzing `{}`; please report it)",
+                ctx.instruction_context.file_path, ctx.instruction_context.name
+            )),
+        }
     });
+    parse_failures.extend(crashed);
 
     // Final safety-net deduplication pass: drop exact duplicate diagnostics on
     // (rule_id, file, line, column, target_symbol / message)
@@ -709,6 +757,23 @@ pub fn audit_report(root_path: &str) -> AuditReport {
             deduped_diagnostics.push(diag);
         }
     }
+
+    // One order on every machine: by place, then rule. Stable, so findings
+    // that tie keep the order the rules produced them in.
+    deduped_diagnostics.sort_by(|a, b| {
+        (
+            &a.location.file,
+            a.location.line,
+            a.location.column,
+            &a.rule_id,
+        )
+            .cmp(&(
+                &b.location.file,
+                b.location.line,
+                b.location.column,
+                &b.rule_id,
+            ))
+    });
 
     AuditReport {
         findings: deduped_diagnostics,

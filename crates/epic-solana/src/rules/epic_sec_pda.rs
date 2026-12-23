@@ -653,7 +653,7 @@ fn find_program_address_verified_accounts(
         Ok(c) => c,
         Err(_) => return result,
     };
-    let file = match syn::parse_file(&content) {
+    let file = match epic_core::source::parse_file(&content) {
         Ok(f) => f,
         Err(_) => return result,
     };
