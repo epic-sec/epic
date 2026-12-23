@@ -23,6 +23,72 @@ so a role named otherwise (`Manager`, `Administrator`) is missed, and it
 skips token-movement entrypoints (`transfer`, `transfer_from`, `mint`,
 `mint_*`), where the recipient never signs by design.
 
+### Input limits and run time (all commands)
+
+EPIC reads source it did not write, so it refuses input it cannot analyze
+safely instead of crashing on it. Each refusal is reported as a file that
+could not be read or parsed, and the run exits 2 (incomplete).
+
+- **Bracket nesting over 256 levels**, or **one expression or type that
+  runs more than 4,096 tokens with no `;` or `,`** (`a = a = a = ..`,
+  `x.f().f().f()..`, `Vec<Vec<Vec<..`, `else if` repeated thousands of
+  times). Rust's parser and every pass after it recurse once per level,
+  and a long enough chain overflowed even the 256 MB analysis stack. The
+  count is taken on tokens before parsing, so it is an approximation: a
+  flat run with no separator at all in 4,096 tokens (one `a + b + c + ..`
+  of 2,000 terms, say) is refused although it would have parsed. The
+  longest run in 4,303 real Rust files surveyed was 390 tokens.
+- **Files over 64 MiB**, and anything named `*.rs` that is **not a regular
+  file** (a device, a named pipe, a directory). A symbolic link to a
+  regular file is read.
+
+Limits that remain:
+
+- **Time grows with (number of sinks) x (size of the function)** for
+  `soroban-audit`: each storage write or transfer is traced through its
+  function's control-flow graph separately. A function with 2,000
+  unguarded writes takes about a second and one with 5,000 about eight;
+  generated code with 20,000 or more writes, loops or match arms in a
+  single function takes minutes. Nothing hand-written is near this, and
+  the run does finish, but there is no time budget that would cut it
+  short and report it incomplete.
+- **Memory for SARIF.** A route is capped at 64 steps on each side of the
+  write, but SARIF repeats every route in full for every finding: 2,000
+  findings with maximum-length routes need about 3 GB and print 140 MB.
+  JSON for the same input needs about 250 MB.
+- **A route longer than 64 steps a side is shortened** in the report (both
+  ends are kept and the middle is one step labelled `... N steps omitted
+  ...`). The verdict is not affected; only the printed route is.
+- **Very many files.** There is no cap on the number of files or on their
+  total size; a folder with millions of small `.rs` files is read in
+  full.
+
+These were found by fuzzing and stress tests (`fuzz/README.md`).
+
+### EPIC-SEC-002: dead code after a guard that always returns (Solana)
+
+Found by fuzzing, not fixed. When a guard block ends in statements that
+can never run,
+
+```rust
+if !ctx.accounts.manager.is_signer {
+    if cond { return Err(..) } else { return Err(..) }
+    msg!("never runs");
+}
+// write
+```
+
+the Anchor control-flow graph still joins the dead statement to the code
+after the block, so the signer check is judged not to cover the write.
+`epic audit` reports the write with an empty route and prints
+`EPIC-SEC-002 internal error: no bypassing path found ..` on stderr. It
+is a false positive. It needs unreachable code in a handler and does not
+occur anywhere on the 5-protocol sweep. `soroban-audit` is not affected:
+it searches paths from the function's entry and never starts from dead
+code.
+
+---
+
 ### EPIC-SEC-002: Mutable Write Detection Scope
 
 **Behavior:**  

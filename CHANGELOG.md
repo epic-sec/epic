@@ -6,6 +6,44 @@ All notable changes to the EPIC project will be documented in this file. This pr
 
 ## [Unreleased]
 
+### Fixed
+*   **A long chain with no brackets killed the process.** Source such
+    as `a = a = a = ..`, `x.f().f().f()..`, `Vec<Vec<Vec<..` or thousands
+    of `else if` arms nests as deeply as brackets do without using any,
+    so it passed the 256-level check added in 0.6.1 and overflowed the
+    stack (even the 256 MB one) with no report. A file with one
+    expression or type longer than 4,096 tokens without a `;` or `,` is
+    now refused and listed as skipped, like a deeply bracketed one.
+*   **A source path that is not a file could hang the run or take all
+    the memory.** A symlink named `x.rs` pointing at `/dev/zero`, a named
+    pipe, or a sparse multi-gigabyte file was read as source. Only
+    regular files up to 64 MiB are read now; anything else is reported
+    as unreadable.
+*   **Soroban: very large functions took minutes or ran out of memory.**
+    The path search rescanned every edge at every step, dominators were
+    kept as one set per block, an `else if` chain was copied once per
+    arm, and the helper-name set was copied once per function. A
+    function with 2,000 unguarded writes went from over a minute to
+    about a second, 20,000 early returns from 13 s to 1 s, 20,000
+    entrypoints from a timeout to 1.5 s. Results are unchanged: the new
+    dominator computation is checked against the old one on 4,000 random
+    graphs, and no finding on the pinned corpora moved.
+*   **Soroban: a finding's route is capped at 64 steps on each side of
+    the write.** A longer one keeps both ends and says how many steps
+    were left out. The longest route on 63 real crates was 7 steps;
+    uncapped, a generated function produced gigabytes of report.
+
+### Added
+*   **A fuzzing harness** (`fuzz/`, not part of the workspace or of any
+    published crate): three coverage-guided targets that mutate real
+    contract source token by token and check that an audit never
+    crashes, hangs or reports an internal error, that it is
+    deterministic, and that its findings are well formed. See
+    `fuzz/README.md`.
+*   `docs/cli-reference.md` rewritten against the 0.6 binary. It
+    described `epic check <old> <new>`, `epic analyze` and `epic rules`,
+    none of which exist, and nothing of `soroban-audit`.
+
 ## [0.6.2] - 2026-12-23
 
 ### Fixed
