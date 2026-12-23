@@ -159,7 +159,7 @@ impl TypeRegistry {
             }
         }
 
-        let source = std::fs::read_to_string(&file_path).ok()?;
+        let source = crate::source::read_file(&file_path).ok()?;
         let imports = get_imports_from_source(&source);
 
         let current_module_segs: Vec<&str> = current_module.split("::").collect();

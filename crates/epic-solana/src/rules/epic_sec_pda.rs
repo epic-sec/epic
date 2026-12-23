@@ -649,7 +649,7 @@ fn find_program_address_verified_accounts(
 ) -> ManualPdaVerification {
     let mut result = ManualPdaVerification::default();
 
-    let content = match std::fs::read_to_string(file_path) {
+    let content = match epic_core::source::read_file(file_path) {
         Ok(c) => c,
         Err(_) => return result,
     };

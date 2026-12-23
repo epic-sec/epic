@@ -12,7 +12,6 @@ use epic_core::cfg::ssa::SSAComputer;
 use epic_core::cfg::CFGBuilder;
 use epic_core::types::{StructDef, TypeDef, TypeRef, TypeRegistry};
 use std::collections::HashMap;
-use std::fs;
 use std::path::Path;
 use syn::visit::Visit;
 use walkdir::WalkDir;
@@ -417,7 +416,7 @@ pub(crate) fn discover_raw_functions(
                 }
             }
 
-            let content = match fs::read_to_string(file_path) {
+            let content = match epic_core::source::read_file(file_path) {
                 Ok(c) => c,
                 Err(_) => {
                     // Unreadable or not UTF-8: its handlers were never

@@ -50,7 +50,7 @@ impl Rule for PdaSeedCollisionRule {
 
         // 1. Collect all local and module constants in the file
         let mut constants = HashMap::new();
-        if let Ok(content) = std::fs::read_to_string(&instruction_context.file_path) {
+        if let Ok(content) = epic_core::source::read_file(&instruction_context.file_path) {
             if let Ok(file) = epic_core::source::parse_file(&content) {
                 let mut collector = ConstCollector {
                     constants: HashMap::new(),
