@@ -6,6 +6,19 @@ All notable changes to the EPIC project will be documented in this file. This pr
 
 ## [Unreleased]
 
+### Fixed
+*   **Soroban: a test-only crate was audited as contract code.** When a
+    file starts with `#![cfg(test)]` (a workspace's integration-test
+    crate, or a `test.rs` with its own child modules), the modules it
+    declares were still followed and their harness contracts reported as
+    Critical. They are now skipped with the file. On 15 repositories
+    EPIC had not seen before, this one cause was 40 of 60 false
+    positives. It also stops test-only helpers from making a production
+    helper's name ambiguous, which turns some INCONCLUSIVE findings into
+    asserted ones.
+*   `scripts/soroban-field.sh` skipped a contract crate at the
+    repository root.
+
 ### Added
 *   **Soroban: four more token calls are sinks for EPIC-SOROBAN-001.**
     `transfer_from`, `burn`, `burn_from` and `approve` are reported when
