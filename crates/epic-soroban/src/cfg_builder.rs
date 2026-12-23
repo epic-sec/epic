@@ -74,7 +74,7 @@ pub(crate) struct SorobanCfgBuilder {
     /// arguments. EPIC-SOROBAN-002 needs to know where an address is
     /// handed to code that might authorize or store it.
     pub calls: Vec<HelperCallSite>,
-    helper_names: HashSet<String>,
+    helper_names: std::rc::Rc<HashSet<String>>,
     /// CFG nodes holding an `if` whose condition is a cryptographic proof
     /// comparison and at least one of whose branches aborts -- so passing
     /// the node implies the proof matched. Fed into the same
@@ -87,6 +87,12 @@ pub(crate) struct SorobanCfgBuilder {
     /// Nodes that end in `break`/`continue`, or a `return` inside a closure:
     /// control leaves the block there, but not the function.
     jumped: HashSet<usize>,
+    /// `graph.exit_nodes` and the targets of `graph.edges`, as sets. The
+    /// builder asks "is this node an exit?" and "does anything reach this
+    /// node?" once per block; scanning the lists each time made a function
+    /// with thousands of early returns or loops quadratic.
+    exits: HashSet<usize>,
+    reached: HashSet<usize>,
     /// Enclosing `break` targets, innermost last.
     scopes: Vec<Scope>,
     /// Where a `return` inside each enclosing closure body lands.
@@ -125,7 +131,7 @@ struct Scope {
 }
 
 impl SorobanCfgBuilder {
-    pub fn new(helper_names: HashSet<String>) -> Self {
+    pub fn new(helper_names: std::rc::Rc<HashSet<String>>) -> Self {
         let mut graph = ControlFlowGraph::default();
         graph.nodes.insert(
             0,
@@ -145,6 +151,8 @@ impl SorobanCfgBuilder {
             proof_gate_sites: Vec::new(),
             proof_locals: None,
             jumped: HashSet::new(),
+            exits: HashSet::new(),
+            reached: HashSet::new(),
             scopes: Vec::new(),
             closure_after: Vec::new(),
             may_run_regions: Vec::new(),
@@ -191,6 +199,7 @@ impl SorobanCfgBuilder {
     }
 
     fn add_edge(&mut self, from: usize, to: usize) {
+        self.reached.insert(to);
         self.graph.edges.push(CFGEdge {
             from,
             to,
@@ -210,8 +219,8 @@ impl SorobanCfgBuilder {
             .push(converted);
     }
 
-    fn mark_exit(&mut self, node: usize, is_abort: bool) {
-        if !self.graph.exit_nodes.contains(&node) {
+    pub(crate) fn mark_exit(&mut self, node: usize, is_abort: bool) {
+        if self.exits.insert(node) {
             self.graph.exit_nodes.push(node);
         }
         if is_abort {
@@ -222,7 +231,7 @@ impl SorobanCfgBuilder {
     /// Has execution already left this block at `node` (function exit,
     /// abort, `break`/`continue`)? Nothing falls through from such a node.
     pub fn is_closed(&self, node: usize) -> bool {
-        self.graph.exit_nodes.contains(&node) || self.jumped.contains(&node)
+        self.exits.contains(&node) || self.jumped.contains(&node)
     }
 
     /// A node nothing reaches, for code written after a block that never
@@ -632,6 +641,7 @@ impl SorobanCfgBuilder {
         };
         if literal != Some(false) {
             let cond = convert_expr(&expr_if.cond);
+            self.reached.insert(then_id);
             self.graph.edges.push(CFGEdge {
                 from: current,
                 to: then_id,
@@ -650,7 +660,18 @@ impl SorobanCfgBuilder {
             None => else_id,
             Some((_, else_expr)) => match &**else_expr {
                 syn::Expr::Block(b) => self.compile(&b.block.stmts, else_id),
-                // else-if chain: recurse as a single-statement block.
+                // else-if chain: the nested `if` as a one-statement block.
+                // Compiled in place -- cloning it into a block copied the
+                // whole rest of the chain at every link, which made a long
+                // chain quadratic in time and memory.
+                syn::Expr::If(nested) => {
+                    let end = self.compile_if(nested, else_id);
+                    if self.is_closed(end) {
+                        self.dead_node()
+                    } else {
+                        end
+                    }
+                }
                 other => {
                     let wrapped = vec![syn::Stmt::Expr(other.clone(), None)];
                     self.compile(&wrapped, else_id)
@@ -737,7 +758,7 @@ impl SorobanCfgBuilder {
         self.scopes.pop();
         if !self.is_closed(body_end) {
             self.add_edge(body_end, exit_id);
-        } else if !self.graph.edges.iter().any(|e| e.to == exit_id) {
+        } else if !self.reached.contains(&exit_id) {
             // The body always leaves the function and nothing breaks out:
             // nothing follows the loop.
             self.mark_exit(exit_id, true);

@@ -369,7 +369,7 @@ struct Summary {
     uncertain: Vec<bool>,
 }
 
-fn summarize(h: &Helper, free_names: &HashSet<String>) -> Summary {
+fn summarize(h: &Helper, free_names: &std::rc::Rc<HashSet<String>>) -> Summary {
     let mut b = SorobanCfgBuilder::new(free_names.clone());
     finish(&mut b, &h.stmts);
     let graph = &b.graph;

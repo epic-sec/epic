@@ -116,26 +116,35 @@ impl Helper {
 /// already uses -- so a call to it is always treated as unresolved
 /// (INCONCLUSIVE), never a guess at which one.
 #[derive(Default)]
-pub(crate) struct HelperIndex(HashMap<String, Option<Helper>>);
+pub(crate) struct HelperIndex {
+    by_name: HashMap<String, Option<Helper>>,
+    /// `names()`, built on first use. Every entrypoint and helper analysed
+    /// asks for it, several times; copying the whole set for each made a
+    /// crate with thousands of functions quadratic.
+    names: std::cell::OnceCell<std::rc::Rc<HashSet<String>>>,
+}
 
 impl HelperIndex {
     fn record(&mut self, name: String, helper: Helper) {
-        match self.0.get(&name) {
+        self.names.take();
+        match self.by_name.get(&name) {
             None => {
-                self.0.insert(name, Some(helper));
+                self.by_name.insert(name, Some(helper));
             }
             Some(_) => {
-                self.0.insert(name, None);
+                self.by_name.insert(name, None);
             }
         }
     }
 
     pub(crate) fn resolve(&self, name: &str) -> Option<&Helper> {
-        self.0.get(name).and_then(|s| s.as_ref())
+        self.by_name.get(name).and_then(|s| s.as_ref())
     }
 
-    pub(crate) fn names(&self) -> HashSet<String> {
-        self.0.keys().cloned().collect()
+    pub(crate) fn names(&self) -> std::rc::Rc<HashSet<String>> {
+        self.names
+            .get_or_init(|| std::rc::Rc::new(self.by_name.keys().cloned().collect()))
+            .clone()
     }
 }
 
@@ -310,7 +319,7 @@ fn non_deployed_crate(file: &Path, root: &Path) -> Option<String> {
     let (dir, root) = (canon(manifest_dir), canon(root));
     let project = dir.ancestors().skip(1).find(|d| {
         d.join(".git").exists()
-            || std::fs::read_to_string(d.join("Cargo.toml"))
+            || epic_core::source::read_file(d.join("Cargo.toml"))
                 .is_ok_and(|t| t.contains("[workspace]"))
     });
     let base = project.or(root.parent()).unwrap_or(&root);
@@ -389,7 +398,7 @@ fn default_features(file: &Path) -> Option<HashSet<String>> {
         .skip(1)
         .map(|d| d.join("Cargo.toml"))
         .find(|m| m.is_file())?;
-    let text = std::fs::read_to_string(manifest).ok()?;
+    let text = epic_core::source::read_file(manifest).ok()?;
     let mut in_features = false;
     let mut value: Option<String> = None;
     for line in text.lines() {
@@ -622,7 +631,7 @@ fn source_files(root: &Path) -> Vec<(PathBuf, Option<String>)> {
         }
         // A reachable but unparseable file is a genuine parse failure: keep
         // it so `discover` records it. Child modules can't be read from it.
-        let Ok(content) = std::fs::read_to_string(&file) else {
+        let Ok(content) = epic_core::source::read_file(&file) else {
             // There but unreadable (not UTF-8, no permission): `discover`
             // records it, same as a file that does not parse.
             if file.is_file() {
@@ -750,7 +759,7 @@ fn discover(
 
     for (path, mod_gate) in source_files(root) {
         let file_path = path.to_string_lossy().into_owned();
-        let content = match std::fs::read_to_string(&path) {
+        let content = match epic_core::source::read_file(&path) {
             Ok(c) => c,
             Err(e) => {
                 // Skipping it silently would let its entrypoints vanish
