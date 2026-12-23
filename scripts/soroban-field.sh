@@ -51,6 +51,9 @@ while read -r name repo commit; do
     while IFS= read -r ct; do
         d=$(dirname "$ct")
         rel="${d#"$dest"/}"
+        # A contract crate at the repository root: `d` is `dest` itself,
+        # listed as an empty line and audited as "$dest".
+        [[ "$d" == "$dest" ]] && rel=""
         # Mock and test-support crates build only for a repo's own tests and
         # are never deployed; every field FP-MOCKCRATE lived under one of
         # these dirs (docs/soroban-field-corpus.md). A `tests/` segment also
@@ -63,7 +66,7 @@ while read -r name repo commit; do
     # `soroban-audit` exits non-zero on findings or a partial run; the JSON
     # envelope's status is what records completeness.
     while IFS= read -r c; do
-        "$EPIC" soroban-audit "$dest/$c" --format json 2>/dev/null |
+        "$EPIC" soroban-audit "$dest${c:+/$c}" --format json 2>/dev/null |
             jq -c --arg c "$c" '. + {crate: $c}'
     done < "$OUT/$name.crates.txt" |
         jq -s --arg p "$dest/" 'walk(if type == "string" then ltrimstr($p) else . end)' > "$OUT/$name.all.json"

@@ -210,6 +210,14 @@ fn test_file_level_cfg_test_is_not_an_entrypoint() {
     assert!(f.is_empty(), "{f:#?}");
 }
 
+/// A crate whose root is `#![cfg(test)]` is test-only all the way down:
+/// the modules it declares are not deployable code either.
+#[test]
+fn test_cfg_test_crate_root_gates_its_modules() {
+    let f = findings("soroban-test-crate-root");
+    assert!(f.is_empty(), "{f:#?}");
+}
+
 /// Item (a) / leak #15: a `__constructor` write is deploy-time
 /// informational, while the same write in an ordinary entrypoint stays
 /// Critical. Both directions in one fixture.

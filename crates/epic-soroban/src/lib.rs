@@ -634,6 +634,14 @@ fn source_files(root: &Path) -> Vec<(PathBuf, Option<String>)> {
             out.push((file, gate));
             continue;
         };
+        // `#![cfg(test)]` at the top of a file gates everything declared
+        // in it, its `mod`s included: a test-only crate root (a workspace's
+        // integration-test crate) must not hand its harness contracts to
+        // the audit as deployable code. `discover` skips the file itself.
+        if is_cfg_test(&parsed.attrs) {
+            out.push((file, gate));
+            continue;
+        }
         let defaults = default_features(&file);
         let gate = gate.or_else(|| off_cfg(&parsed.attrs, defaults.as_ref()));
         collect_child_modules(
