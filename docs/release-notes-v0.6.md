@@ -1,5 +1,27 @@
 # EPIC v0.6: Soroban precision and recall
 
+## v0.6.3
+
+A noise and hardening release. No new rules.
+
+* **Auditing a workspace root no longer reports test code.**
+  `epic soroban-audit .` at the top of a workspace used to read every
+  `.rs` file, including each member's `tests/` directory and
+  test-harness crates, and report them as Critical. A workspace is now
+  audited member by member, with the same result as auditing each
+  contract crate in turn. On one field repository a root run went from
+  138 Critical findings to none.
+* **Hostile or very large input is handled.** Files that are not
+  regular files, files over 64 MiB, and expressions longer than 4,096
+  tokens are refused and listed as skipped instead of hanging or
+  crashing the run. Very large functions that took minutes or ran out
+  of memory now finish in about a second, with unchanged results.
+* The CLI reference is rewritten for the current commands, and a
+  coverage-guided fuzzing harness is included.
+
+No finding changed on the pinned corpora. See `CHANGELOG.md` for the
+full list.
+
 ## v0.6.2
 
 `cargo install epic --locked` installs this release.

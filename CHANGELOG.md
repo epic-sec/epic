@@ -6,6 +6,8 @@ All notable changes to the EPIC project will be documented in this file. This pr
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-24
+
 ### Fixed
 *   **Soroban: auditing a workspace root reported test code as Critical.**
     `epic soroban-audit .` at the top of a workspace found no crate root
